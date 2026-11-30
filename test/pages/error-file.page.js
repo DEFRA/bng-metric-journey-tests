@@ -48,6 +48,11 @@ export class ErrorFilePage extends BasePage {
     this.serviceEligibilityHeading = page.getByRole('heading', {
       name: 'Service eligibility'
     })
+    // IRREPLACEABLE_HABITAT: a habitat or tree that is, or may be,
+    // irreplaceable, alone.
+    this.irreplaceableHelpText = page.getByText(
+      'Irreplaceable habitats are not yet included in this service.'
+    )
     this.unenhanceableHelpText = page.getByText(
       'Your project contains habitats that have been enhanced to a level which is not yet included in this service.'
     )

@@ -31,6 +31,8 @@ import {
   DUPLICATE_HABITAT_REF,
   HABITAT_REF_INVALID_CHARACTERS,
   HABITAT_REF_MISSING_EVERY_LAYER,
+  IRREPLACEABLE_AREA_HABITAT,
+  IRREPLACEABLE_AREA_HABITAT_BLANK,
   IRREPLACEABLE_TREE,
   NO_AREA_HABITATS_TABLE,
   OVERLAPPING_PARCELS,
@@ -1230,50 +1232,6 @@ function describeUploaderRejection() {
 // test/specs/resilience/file-check-messages.spec.js, where a stub uploader keeps
 // reporting the upload as still scanning.
 
-// ─── Irreplaceable habitat (not yet built) ────────────────────────────────────
-
-function describeIrreplaceableHabitat() {
-  test.describe(
-    'Upload baseline — irreplaceable habitat',
-    { tag: ['@regression', LEGACY_ONLY] },
-    () => {
-      // The irreplaceable-habitat eligibility filter is NOT implemented: there is
-      // no error code in ../bng-metric-backend/src/validation/baseline/errors.js
-      // and no fixture in ../bng-metric-harness/example-files. The distinctiveness
-      // eligibility gate IS covered by describeDistinctivenessError() above.
-      // To enable once the filter ships:
-      //   1. copy the irreplaceable-habitat fixture into test/example-files/
-      //   2. replace the fixture name below and remove this test.skip
-      test.skip('uploading a file with an irreplaceable habitat is rejected on the error-file page', async ({
-        createProjectFlow,
-        projectDashboardPage,
-        uploadBaselineFileFlow,
-        errorFilePage,
-        page
-      }) => {
-        const { id } = await setupProject(
-          createProjectFlow,
-          projectDashboardPage,
-          PROJECT_LABEL
-        )
-
-        await uploadBaselineFileFlow.uploadFile(
-          id,
-          'Baseline - irreplaceable habitat.gpkg'
-        )
-
-        await page.waitForURL('/error-file', { timeout: UPLOAD_TIMEOUT })
-
-        await expect(errorFilePage.errorSummary).toBeVisible()
-        await expect(errorFilePage.uploadDifferentFileLink).toHaveAttribute(
-          'href',
-          `/projects/${id}/upload-baseline-file`
-        )
-      })
-    }
-  )
-}
-
 // ─── BNG Service template file checks ───────────────────────────────────────
 
 // The BNG Service template's counterparts of the legacy file checks above,
@@ -1292,9 +1250,8 @@ const ST_REDLINE_MULTIPLE_BODY =
   'This file contains multiple red line boundaries. Draw the red line boundary again and'
 const ST_AREA_SUM_MISMATCH =
   'Sum of area habitat polygons (11600.00 sq m) does not equal redline boundary area (160000.00 sq m)'
-const ST_IRREPLACEABLE_TREE_HEADING =
-  'Irreplaceable Habitat must be "No" for every tree, because the service does not accept irreplaceable trees, such as ancient and veteran trees. These trees have Irreplaceable Habitat "Yes", blank or another value'
-const ST_IRREPLACEABLE_TREE_ROW = 'Individual Trees Baseline Habitat Ref T025'
+const ST_METRIC_TOOL_URL =
+  'https://www.gov.uk/government/publications/statutory-biodiversity-metric-tools-and-guides'
 const ST_CROSSED_PARCEL_HEADING = 'This parcel H002 contains an error'
 const ST_CROSSED_PARCEL_BODY =
   'This parcel is overlapping itself. Draw the parcel again and'
@@ -1858,31 +1815,51 @@ function describeServiceTemplateChecks() {
         )
       })
 
-      // The service does not accept irreplaceable habitats. A tree is the one
-      // it checks so far: the corpus's irreplaceable area habitat is still
-      // accepted, a known gap.
-      test('an irreplaceable tree is refused, naming the tree', async ({
-        createProjectFlow,
-        projectDashboardPage,
-        uploadBaselineFileFlow,
-        errorFilePage,
-        page
-      }) => {
-        const id = await uploadToErrorFile(
-          {
-            createProjectFlow,
-            projectDashboardPage,
-            uploadBaselineFileFlow,
-            page
-          },
-          IRREPLACEABLE_TREE
-        )
+      // The service does not accept irreplaceable habitats: a habitat marked
+      // Yes, or a tree or woodland not marked No, alone, is refused on the
+      // service eligibility page, which sends the user to the metric tool.
+      for (const [what, fixture] of [
+        ['an irreplaceable tree', IRREPLACEABLE_TREE],
+        ['an irreplaceable area habitat', IRREPLACEABLE_AREA_HABITAT],
+        [
+          'a woodland whose Irreplaceable Habitat is blank',
+          IRREPLACEABLE_AREA_HABITAT_BLANK
+        ]
+      ]) {
+        test(`${what} is refused on the service eligibility page`, async ({
+          createProjectFlow,
+          projectDashboardPage,
+          uploadBaselineFileFlow,
+          errorFilePage,
+          page
+        }) => {
+          await uploadToErrorFile(
+            {
+              createProjectFlow,
+              projectDashboardPage,
+              uploadBaselineFileFlow,
+              page
+            },
+            fixture
+          )
 
-        await expectProblemsList(errorFilePage, id, [
-          ST_IRREPLACEABLE_TREE_HEADING
-        ])
-        await expect(listItem(page, ST_IRREPLACEABLE_TREE_ROW)).toBeVisible()
-      })
+          await expect(errorFilePage.errorSummary).not.toBeVisible()
+          await expect(errorFilePage.genericHeading).toBeVisible()
+          await expect(errorFilePage.serviceEligibilityHeading).toBeVisible()
+          await expect(errorFilePage.irreplaceableHelpText).toBeVisible()
+          await expect(errorFilePage.metricToolLink).toHaveAttribute(
+            'href',
+            ST_METRIC_TOOL_URL
+          )
+          // As on the other service eligibility page, the link opens in the
+          // same tab.
+          await expect(errorFilePage.metricToolLink).not.toHaveAttribute(
+            'target',
+            '_blank'
+          )
+          await expect(errorFilePage.uploadDifferentFileLink).not.toBeVisible()
+        })
+      }
     }
   )
 }
@@ -1911,6 +1888,5 @@ test.describe('upload-baseline', { tag: '@upload-baseline' }, () => {
   describeGeometricGateErrors()
   describeSingleErrorDropout()
   describeUploaderRejection()
-  describeIrreplaceableHabitat()
   describeServiceTemplateChecks()
 })

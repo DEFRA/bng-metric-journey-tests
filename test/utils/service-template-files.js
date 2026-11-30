@@ -59,6 +59,11 @@ export const DISTINCTIVENESS_OUT_OF_SCOPE = `${DIR}/distinctiveness-out-of-scope
 export const DISTINCTIVENESS_OUT_OF_SCOPE_AND_COMMENT_INVALID = `${DIR}/distinctiveness-out-of-scope-and-comment-invalid.gpkg`
 // T025, a Retained tree marked irreplaceable.
 export const IRREPLACEABLE_TREE = `${DIR}/irreplaceable-tree.gpkg`
+// The default site's woodland parcel marked irreplaceable, in both stages.
+export const IRREPLACEABLE_AREA_HABITAT = `${DIR}/irreplaceable-area-habitat.gpkg`
+// H002, a Retained woodland, with Irreplaceable Habitat left blank in both
+// stages: a woodland can be irreplaceable, so it must say No.
+export const IRREPLACEABLE_AREA_HABITAT_BLANK = `${DIR}/irreplaceable-area-habitat-blank.gpkg`
 export const REDLINE_SELF_INTERSECTING = `${DIR}/self-intersecting-redline-baseline.gpkg`
 export const REDLINE_NOT_IN_ENGLAND = `${DIR}/redline-not-in-england-baseline.gpkg`
 // An empty Red Line Boundary table.

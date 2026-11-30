@@ -120,7 +120,19 @@
       "file": "irreplaceable-tree.gpkg",
       "source": "attribute-problems/irreplaceable-tree.gpkg",
       "sha256": "008fba644b4dceabdafde506ab0e244abc811a1775ae28dec833028589d3ef9d",
-      "for": "T025, a Retained tree marked irreplaceable in both stages: refused (IRREPLACEABLE_TREE)"
+      "for": "T025, a Retained tree marked irreplaceable in both stages: refused on the service eligibility page (IRREPLACEABLE_HABITAT)"
+    },
+    {
+      "file": "irreplaceable-area-habitat.gpkg",
+      "source": "attribute-problems/irreplaceable-area-habitat.gpkg",
+      "sha256": "5fbe4ea595d15b3aa521b1eff87b1d39793e3288b3f153539c98d2380acacd4e",
+      "for": "The default site's woodland parcel marked irreplaceable in both stages: refused on the service eligibility page (IRREPLACEABLE_HABITAT)"
+    },
+    {
+      "file": "irreplaceable-area-habitat-blank.gpkg",
+      "source": "attribute-problems/irreplaceable-area-habitat-blank.gpkg",
+      "sha256": "ff773924875d8d11c6eead707f799936c11daf406cebdb6ddb2b83cdd30ef1b7",
+      "for": "H002, a Retained woodland, with Irreplaceable Habitat left blank in both stages: a woodland can be irreplaceable, so it is refused on the service eligibility page (IRREPLACEABLE_HABITAT)"
     },
     {
       "file": "advance-delay-both-set-every-layer.gpkg",
