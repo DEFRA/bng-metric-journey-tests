@@ -21,7 +21,7 @@ Added by **BMD-870** (frontend PR#219, 2026-08-14), which built the baseline-onl
 | **BMD-849**     | #514 | 2026-11-19 | A "Project details" item in the left navigation, just before Reports, links to `/project-details/{id}` with `returnUrl`                                         |
 | **BMD-849**     | #545 | 2026-11-23 | The "View project details" section at the foot of the page was removed (PO review); the nav item is the way in                                                  |
 | **BMD-1141**    | #558 | 2026-11-27 | An "Actions" table above the unit-type sections, holding one row: "Download metric calculation spreadsheet", with a link for each format                        |
-| **BMD-1111**    | #561 | open       | Rows above the download row for what is left to do: incomplete baseline habitats, incomplete Enhanced and Created habitats, incomplete project details (Step 4) |
+| **BMD-1111**    | #561 | 2026-11-30 | Rows above the download row for what is left to do: incomplete baseline habitats, incomplete Enhanced and Created habitats, incomplete project details (Step 4) |
 
 BMD-849 did not make the "View project details" section a link: the left navigation's
 "Project details" item replaced it, and PR#545 removed the section.
@@ -187,7 +187,7 @@ the API response and are rendered **nowhere** — do not expect to assert them f
 - **Template:** `src/server/project-summary/index.njk`, rows built by `src/server/project-summary/action-rows.js`
 - **Auth required:** Yes — as Step 1
 - **Backend endpoint:** `GET /projects/{id}`
-- **Description:** **BMD-1111 (frontend PR#561, open at the time of writing — these tests fail until it is merged and deployed).** The Actions table (`<table>` captioned "Actions", BMD-1141) lists, above its download row, one row for each thing the user still has to do. Each row is a description and a link:
+- **Description:** **BMD-1111 (frontend PR#561, 2026-11-30).** The Actions table (`<table>` captioned "Actions", BMD-1141) lists, above its download row, one row for each thing the user still has to do. Each row is a description and a link:
 
   | Row                                   | Shown when                                                                                                           | Link text                                                     | Link target                                                            |
   | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------- |
