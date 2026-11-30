@@ -59,6 +59,9 @@ const PROJECT_LABEL = 'Upload baseline flow test'
 // CDP Uploader must be running; meta-refresh polling can take up to 120 s in the
 // worst case (esp. the real uploader in e2e), so allow the full window.
 const UPLOAD_TIMEOUT = 120_000
+// Where a page the service cannot help with sends the user.
+const METRIC_TOOL_URL =
+  'https://www.gov.uk/government/publications/statutory-biodiversity-metric-tools-and-guides'
 const UPLOADER_REJECTION_FILE = 'Uploader rejected - virus.gpkg'
 const UPLOADER_REJECTION_SKIP_REASON =
   'Relies on the mock uploader rejecting filenames containing "virus" — CDP runs the real scanner'
@@ -743,7 +746,7 @@ function describeDistinctivenessError() {
         await expect(errorFilePage.metricToolLink).toBeVisible()
         await expect(errorFilePage.metricToolLink).toHaveAttribute(
           'href',
-          'https://www.gov.uk/government/publications/statutory-biodiversity-metric-tools-and-guides'
+          METRIC_TOOL_URL
         )
         // BMD-405 AC6b: the statutory metric link opens in a new window
         await expect(errorFilePage.metricToolLink).toHaveAttribute(
@@ -1250,8 +1253,6 @@ const ST_REDLINE_MULTIPLE_BODY =
   'This file contains multiple red line boundaries. Draw the red line boundary again and'
 const ST_AREA_SUM_MISMATCH =
   'Sum of area habitat polygons (11600.00 sq m) does not equal redline boundary area (160000.00 sq m)'
-const ST_METRIC_TOOL_URL =
-  'https://www.gov.uk/government/publications/statutory-biodiversity-metric-tools-and-guides'
 const ST_CROSSED_PARCEL_HEADING = 'This parcel H002 contains an error'
 const ST_CROSSED_PARCEL_BODY =
   'This parcel is overlapping itself. Draw the parcel again and'
@@ -1754,7 +1755,7 @@ function describeServiceTemplateChecks() {
         await expect(errorFilePage.errorSummary).not.toBeVisible()
         await expect(errorFilePage.metricToolLink).toHaveAttribute(
           'href',
-          'https://www.gov.uk/government/publications/statutory-biodiversity-metric-tools-and-guides'
+          METRIC_TOOL_URL
         )
         await expect(errorFilePage.metricToolLink).toHaveAttribute(
           'target',
@@ -1849,7 +1850,7 @@ function describeServiceTemplateChecks() {
           await expect(errorFilePage.irreplaceableHelpText).toBeVisible()
           await expect(errorFilePage.metricToolLink).toHaveAttribute(
             'href',
-            ST_METRIC_TOOL_URL
+            METRIC_TOOL_URL
           )
           // As on the other service eligibility page, the link opens in the
           // same tab.
