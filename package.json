@@ -32,10 +32,10 @@
     "@playwright/test": "1.65.1",
     "dotenv": "18.0.10",
     "eslint": "9.39.5",
-    "eslint-config-prettier": "10.1.8",
+    "eslint-config-prettier": "10.1.9",
     "eslint-plugin-prettier": "5.5.7",
     "husky": "9.1.7",
-    "ioredis": "6.0.0",
+    "ioredis": "6.1.0",
     "neostandard": "0.14.1",
     "pg": "8.23.1",
     "prettier": "3.10.1"
