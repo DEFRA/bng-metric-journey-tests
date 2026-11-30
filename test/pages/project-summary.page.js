@@ -238,12 +238,11 @@ export class ProjectSummaryPage extends BasePage {
       .getByRole('row')
       .filter({ has: this.page.getByRole('cell') })
       .all()
-    const descriptions = []
-    for (const row of rows) {
-      const description = await row.getByRole('cell').first().innerText()
-      descriptions.push(description.trim())
-    }
-    return descriptions
+    // Promise.all keeps the rows' order.
+    const descriptions = await Promise.all(
+      rows.map((row) => row.getByRole('cell').first().innerText())
+    )
+    return descriptions.map((description) => description.trim())
   }
 
   /** An action's link, by its text — "View baseline hedgerows list". */
