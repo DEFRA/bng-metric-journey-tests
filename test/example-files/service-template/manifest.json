@@ -1,6 +1,6 @@
 {
   "description": "Each file here is a copy of a file in bng-metric-harness/example-files/service-template/ (source), built by the harness's corpus recipes or bng-library's generator; its README says how. Refresh them with npm run check:fixtures -- --sync, never by hand.",
-  "harnessCommit": "65924f23b0563f5510e1ce95d5d80cc06320a3e3",
+  "harnessCommit": "10ebb8ac01807fd150224c59cd7edf8a1bd0c08e",
   "files": [
     {
       "file": "small-site-baseline.gpkg",
@@ -120,7 +120,25 @@
       "file": "irreplaceable-tree.gpkg",
       "source": "attribute-problems/irreplaceable-tree.gpkg",
       "sha256": "008fba644b4dceabdafde506ab0e244abc811a1775ae28dec833028589d3ef9d",
-      "for": "T025, a Retained tree marked irreplaceable in both stages: refused (IRREPLACEABLE_TREE)"
+      "for": "T025, a Retained tree marked irreplaceable in both stages: refused on the service eligibility page (IRREPLACEABLE_HABITAT)"
+    },
+    {
+      "file": "irreplaceable-area-habitat.gpkg",
+      "source": "attribute-problems/irreplaceable-area-habitat.gpkg",
+      "sha256": "5fbe4ea595d15b3aa521b1eff87b1d39793e3288b3f153539c98d2380acacd4e",
+      "for": "The default site's woodland parcel marked irreplaceable in both stages: refused on the service eligibility page (IRREPLACEABLE_HABITAT)"
+    },
+    {
+      "file": "irreplaceable-area-habitat-blank.gpkg",
+      "source": "attribute-problems/irreplaceable-area-habitat-blank.gpkg",
+      "sha256": "ff773924875d8d11c6eead707f799936c11daf406cebdb6ddb2b83cdd30ef1b7",
+      "for": "H002, a Retained woodland, with Irreplaceable Habitat left blank in both stages: a woodland can be irreplaceable, so it is refused on the service eligibility page (IRREPLACEABLE_HABITAT)"
+    },
+    {
+      "file": "irreplaceable-area-habitat-and-comment-invalid.gpkg",
+      "source": "attribute-problems/irreplaceable-area-habitat-and-comment-invalid.gpkg",
+      "sha256": "ade41d77384532285dced0c24e4455a7a032c53b739eb993388894487d952878",
+      "for": "H002, a Retained woodland, marked irreplaceable in both stages, and H001's baseline Comment not valid UTF-8: a second problem, so the irreplaceable habitat is listed with the other in the problems list (IRREPLACEABLE_HABITAT, COMMENT_INVALID_CHARACTERS)"
     },
     {
       "file": "advance-delay-both-set-every-layer.gpkg",
@@ -376,7 +394,7 @@
     },
     {
       "file": "baseline-significance-high.gpkg",
-      "source": "attribute-problems/baseline-significance-high.gpkg",
+      "source": "valid/baseline-significance-high.gpkg",
       "sha256": "23872e97b22643de5a07a5cc36c8ce399fc70712b613d6a821525ab7ab02a487",
       "for": "The default site with the Retained H002's Baseline Strategic Significance High in both stages: accepted, priced at Low"
     },
