@@ -1,6 +1,6 @@
 {
   "description": "Each file here is a copy of a file in bng-metric-harness/example-files/service-template/ (source), built by the harness's corpus recipes or bng-library's generator; its README says how. Refresh them with npm run check:fixtures -- --sync, never by hand.",
-  "harnessCommit": "65924f23b0563f5510e1ce95d5d80cc06320a3e3",
+  "harnessCommit": "10ebb8ac01807fd150224c59cd7edf8a1bd0c08e",
   "files": [
     {
       "file": "small-site-baseline.gpkg",
@@ -394,7 +394,7 @@
     },
     {
       "file": "baseline-significance-high.gpkg",
-      "source": "attribute-problems/baseline-significance-high.gpkg",
+      "source": "valid/baseline-significance-high.gpkg",
       "sha256": "23872e97b22643de5a07a5cc36c8ce399fc70712b613d6a821525ab7ab02a487",
       "for": "The default site with the Retained H002's Baseline Strategic Significance High in both stages: accepted, priced at Low"
     },
