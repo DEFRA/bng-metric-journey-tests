@@ -33,6 +33,7 @@ import {
   HABITAT_REF_MISSING_EVERY_LAYER,
   IRREPLACEABLE_AREA_HABITAT,
   IRREPLACEABLE_AREA_HABITAT_BLANK,
+  IRREPLACEABLE_AREA_HABITAT_AND_COMMENT_INVALID,
   IRREPLACEABLE_TREE,
   NO_AREA_HABITATS_TABLE,
   OVERLAPPING_PARCELS,
@@ -1268,6 +1269,12 @@ const ST_OUT_OF_SCOPE_HABITATS = [
 const ST_COMMENT_INVALID_ROW = 'fid 4'
 const ST_ALLOWED_DISTINCTIVENESS =
   'Allowed distinctiveness: Medium, Low and Very low.'
+const ST_IRREPLACEABLE_HEADING =
+  'The service does not accept irreplaceable habitats, such as ancient and veteran trees. These habitats have Irreplaceable Habitat "Yes", or are a tree, woodland or other habitat that can be irreplaceable and do not have "No"'
+const ST_IRREPLACEABLE_ROW =
+  'Area Habitats Baseline H002 — Other woodland; broadleaved'
+// H001's baseline row.
+const ST_IRREPLACEABLE_COMMENT_INVALID_ROW = 'fid 1'
 
 // A refusal listed with others: the problems list, with the way back.
 async function expectProblemsList(errorFilePage, id, headings) {
@@ -1861,6 +1868,41 @@ function describeServiceTemplateChecks() {
           await expect(errorFilePage.uploadDifferentFileLink).not.toBeVisible()
         })
       }
+
+      // The same woodland with a second problem, a comment that is not valid
+      // UTF-8: the problems list, where the irreplaceable habitat is named
+      // under a heading of its own rather than on the service eligibility page.
+      test('an irreplaceable area habitat among other problems is listed, naming the habitat', async ({
+        createProjectFlow,
+        projectDashboardPage,
+        uploadBaselineFileFlow,
+        errorFilePage,
+        page
+      }) => {
+        const id = await uploadToErrorFile(
+          {
+            createProjectFlow,
+            projectDashboardPage,
+            uploadBaselineFileFlow,
+            page
+          },
+          IRREPLACEABLE_AREA_HABITAT_AND_COMMENT_INVALID
+        )
+
+        await expectProblemsList(errorFilePage, id, [
+          ST_IRREPLACEABLE_HEADING,
+          ST_COMMENT_INVALID_HEADING
+        ])
+        await expect(errorFilePage.serviceEligibilityHeading).not.toBeVisible()
+        await expect(listItem(page, ST_IRREPLACEABLE_ROW)).toBeVisible()
+        await expect(
+          listItem(page, ST_IRREPLACEABLE_COMMENT_INVALID_ROW)
+        ).toBeVisible()
+        await expect(errorFilePage.backToProjectLink).toHaveAttribute(
+          'href',
+          `/projects/${id}/project-summary`
+        )
+      })
     }
   )
 }
