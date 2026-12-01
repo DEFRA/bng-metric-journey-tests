@@ -8,18 +8,20 @@ Added by **BMD-870** (frontend PR#219, 2026-08-14), which built the baseline-onl
 
 **Further tickets have since changed this page** — check the [Deferred elements](#deferred-elements) and [Known deviations](#known-deviations-from-the-design) sections before trusting any older assertion about it:
 
-| Ticket          | PR   | Date       | Effect on this page                                                                                                                               |
-| --------------- | ---- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **BMD-854**     | #237 | 2026-08-25 | Nav items, section headings and the area baseline tile became links; empty sections now hidden                                                    |
-| **BMD-897**     | #238 | 2026-08-25 | Post-intervention-only variant — `Not applicable`, no status tag, no baseline action                                                              |
-| **BMD-898**     | #233 | 2026-08-24 | Shared `buildUnitSummary` refactor behind the above; owns the ACs for the suppressed state                                                        |
-| **BMD-859/861** | #258 | 2026-09-02 | Hedgerow and watercourse baseline pages: their baseline tiles became links, and every unit type now expands a Baseline nav child on its own pages |
-| **BMD-1008**    | #317 | 2026-09-22 | The Trading Rules tile gained a `Met` / `Not met` status tag — **area habitats only**                                                             |
-| **BMD-1002**    | #327 | 2026-09-25 | The **Watercourses** Trading Rules tile gained the same tag, read from `tradingRuleStatuses.watercourses.overall`; hedgerows still have none      |
-| **BMD-1003**    | #362 | 2026-10-06 | The **Hedgerows** Trading Rules tile gained the same tag, read from `tradingRuleStatuses.hedgerows.overall` (backend PR#453)                      |
-| **BMD-1076**    | #396 | 2026-10-16 | A project with no baseline is redirected to `/upload-file` instead of rendering the upload prompt; the prompt and `hasBaseline` were removed      |
-| **BMD-849**     | #514 | 2026-11-19 | A "Project details" item in the left navigation, just before Reports, links to `/project-details/{id}` with `returnUrl`                           |
-| **BMD-849**     | #545 | 2026-11-23 | The "View project details" section at the foot of the page was removed (PO review); the nav item is the way in                                    |
+| Ticket          | PR   | Date       | Effect on this page                                                                                                                                             |
+| --------------- | ---- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **BMD-854**     | #237 | 2026-08-25 | Nav items, section headings and the area baseline tile became links; empty sections now hidden                                                                  |
+| **BMD-897**     | #238 | 2026-08-25 | Post-intervention-only variant — `Not applicable`, no status tag, no baseline action                                                                            |
+| **BMD-898**     | #233 | 2026-08-24 | Shared `buildUnitSummary` refactor behind the above; owns the ACs for the suppressed state                                                                      |
+| **BMD-859/861** | #258 | 2026-09-02 | Hedgerow and watercourse baseline pages: their baseline tiles became links, and every unit type now expands a Baseline nav child on its own pages               |
+| **BMD-1008**    | #317 | 2026-09-22 | The Trading Rules tile gained a `Met` / `Not met` status tag — **area habitats only**                                                                           |
+| **BMD-1002**    | #327 | 2026-09-25 | The **Watercourses** Trading Rules tile gained the same tag, read from `tradingRuleStatuses.watercourses.overall`; hedgerows still have none                    |
+| **BMD-1003**    | #362 | 2026-10-06 | The **Hedgerows** Trading Rules tile gained the same tag, read from `tradingRuleStatuses.hedgerows.overall` (backend PR#453)                                    |
+| **BMD-1076**    | #396 | 2026-10-16 | A project with no baseline is redirected to `/upload-file` instead of rendering the upload prompt; the prompt and `hasBaseline` were removed                    |
+| **BMD-849**     | #514 | 2026-11-19 | A "Project details" item in the left navigation, just before Reports, links to `/project-details/{id}` with `returnUrl`                                         |
+| **BMD-849**     | #545 | 2026-11-23 | The "View project details" section at the foot of the page was removed (PO review); the nav item is the way in                                                  |
+| **BMD-1141**    | #558 | 2026-11-27 | An "Actions" table above the unit-type sections, holding one row: "Download metric calculation spreadsheet", with a link for each format                        |
+| **BMD-1111**    | #561 | 2026-11-30 | Rows above the download row for what is left to do: incomplete baseline habitats, incomplete Enhanced and Created habitats, incomplete project details (Step 4) |
 
 BMD-849 did not make the "View project details" section a link: the left navigation's
 "Project details" item replaced it, and PR#545 removed the section.
@@ -176,6 +178,34 @@ the API response and are rendered **nowhere** — do not expect to assert them f
 - **Validation:** See [`../upload-file/choose-upload-type.flow.md`](../upload-file/choose-upload-type.flow.md)
 - **On success:** Selection page behaviour is documented in [`../upload-file/choose-upload-type.flow.md`](../upload-file/choose-upload-type.flow.md)
 - **On error:** As above
+
+---
+
+### Step 4 — Follow an Actions row to what is left to do `[IMPLEMENTED]`
+
+- **Route:** `GET /projects/{id}/project-summary` (same route), then the row's link
+- **Template:** `src/server/project-summary/index.njk`, rows built by `src/server/project-summary/action-rows.js`
+- **Auth required:** Yes — as Step 1
+- **Backend endpoint:** `GET /projects/{id}`
+- **Description:** **BMD-1111 (frontend PR#561, 2026-11-30).** The Actions table (`<table>` captioned "Actions", BMD-1141) lists, above its download row, one row for each thing the user still has to do. Each row is a description and a link:
+
+  | Row                                   | Shown when                                                                                                           | Link text                                                     | Link target                                                            |
+  | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------- |
+  | Incomplete baseline habitats          | a baseline area habitat, hedgerow or watercourse has status `Incomplete` — one row per unit type                     | `View baseline {area habitats\|hedgerows\|watercourses} list` | `area-baseline`, `hedgerows-baseline`, `watercourses-baseline-summary` |
+  | Incomplete post-intervention habitats | an Enhanced or Created habitat has status `Incomplete` — one row per intervention type and unit type, Enhanced first | `View {enhanced\|created} {…} list`                           | the unit type's post-intervention page, `#enhanced` or `#created`      |
+  | Incomplete project details            | the project name, survey completer, survey date, applicant or local planning authority is blank                      | `View and update project details`                             | `/project-details/{id}?returnUrl=` this page                           |
+
+  The description reads `{n} incomplete {baseline|enhanced|created} {area habitat|hedgerow habitat|watercourse habitat} record(s). (Entries may have been removed as part of the data validation process)`, with "record" for one and "records" otherwise. "Area habitats" counts parcels, vertical habitats and trees, as the area lists do, so **a row's count is the number of Incomplete tags on the list or tab its link opens**. A count of zero gives no row, and a Retained habitat never gives one. The `#enhanced` / `#created` fragment is what makes GOV.UK Tabs open the page on that tab; the default tab is the first one present, usually Retained.
+
+  The project details row's description is `Complete your project details`, with no count.
+
+  The page does not itself stop baseline rows and post-intervention rows showing together: it counts what the project holds. BMD-1195 refuses a post-intervention file whose baseline has an incomplete area habitat, hedgerow or watercourse, which is what normally keeps them apart.
+
+- **Validation:** As Step 1
+- **On success:** The linked list or tab
+- **On error:** As Step 1
+
+> **Why this needs a journey test.** The frontend unit tests hand `action-rows.js` a fabricated project, so they cannot see whether the backend still saves `status: 'Incomplete'` and the retention category the rows count on, and nothing short of a browser shows whether the fragment selects the tab. Covered in `project-summary.spec.js`, "Project summary — actions still to do", in the BNG Service template run. The habitat rows use two projects other specs already build; the project details row, which reads the saved details and so is a separate thing to witness, builds its own, as its test saves.
 
 ---
 

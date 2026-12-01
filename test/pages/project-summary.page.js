@@ -57,6 +57,9 @@ export class ProjectSummaryPage extends BasePage {
     this.projectDetailsLink = page.getByRole('link', {
       name: 'View project details'
     })
+    // The Actions table (BMD-1141, BMD-1111), named by its caption: a row for
+    // each thing left to do, then the metric download row.
+    this.actionsTable = page.getByRole('table', { name: 'Actions' })
   }
 
   async open(id) {
@@ -222,6 +225,29 @@ export class ProjectSummaryPage extends BasePage {
   /** A unit-type section heading rendered as a link to its drill-down page. */
   sectionHeadingLink(label) {
     return this.sectionHeading(label).getByRole('link', { name: label })
+  }
+
+  /**
+   * Every action's description, in rendered order: the first cell of each
+   * body row of the Actions table. Read row by row, so a row may hold any
+   * number of cells after its description. The header row holds column
+   * headers, not cells, so the filter leaves it out.
+   */
+  async actionDescriptions() {
+    const rows = await this.actionsTable
+      .getByRole('row')
+      .filter({ has: this.page.getByRole('cell') })
+      .all()
+    // Promise.all keeps the rows' order.
+    const descriptions = await Promise.all(
+      rows.map((row) => row.getByRole('cell').first().innerText())
+    )
+    return descriptions.map((description) => description.trim())
+  }
+
+  /** An action's link, by its text — "View baseline hedgerows list". */
+  actionLink(name) {
+    return this.actionsTable.getByRole('link', { name, exact: true })
   }
 
   navItem(text) {

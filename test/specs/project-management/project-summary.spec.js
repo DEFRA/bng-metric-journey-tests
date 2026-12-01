@@ -31,9 +31,12 @@ import {
   getRunTargetMetProject,
   getRunWatercourseGainProject,
   getRunWatercourseTradingMetProject,
+  getServiceTemplateBlankProposedEncroachmentProject,
+  getServiceTemplateIncompleteBaselineProject,
   getServiceTemplateNetGainMetProject,
   getServiceTemplateWatercourseBelowTargetProject
 } from '@utils/run-projects.js'
+import { SMALL_SITE_BASELINE } from '@utils/service-template-files.js'
 import {
   SERVICE_TEMPLATE_ONLY,
   isServiceTemplateRun
@@ -42,7 +45,10 @@ import {
   noBaselineSummaryRedirectHref,
   uploadFileHref
 } from '@utils/upload-file-navigation.js'
-import { VIEW_TRADING_RULES } from '@utils/unit-type-labels.js'
+import {
+  STATUS_INCOMPLETE,
+  VIEW_TRADING_RULES
+} from '@utils/unit-type-labels.js'
 import { reportPdfPath } from '@utils/report-navigation.js'
 import {
   expectStatusTag,
@@ -83,6 +89,51 @@ const NET_LOSS_UNIT_TYPES = isServiceTemplateRun()
 // habitats". `buildUnitTypeNavigation` now shares the section's constant, so
 // both read "Area habitats" — which is why the nav assertions below reuse the
 // section labels directly rather than keeping a separate NAV_ITEMS list.
+
+// The Actions table's rows (BMD-1111), above its download row (BMD-1141).
+const ACTION_NOTE =
+  '(Entries may have been removed as part of the data validation process)'
+const DOWNLOAD_ACTION = 'Download metric calculation spreadsheet'
+const BASELINE_ACTIONS = [
+  {
+    description: `1 incomplete baseline area habitat record. ${ACTION_NOTE}`,
+    link: 'View baseline area habitats list',
+    path: 'area-baseline'
+  },
+  {
+    description: `1 incomplete baseline hedgerow habitat record. ${ACTION_NOTE}`,
+    link: 'View baseline hedgerows list',
+    path: 'hedgerows-baseline'
+  },
+  {
+    description: `1 incomplete baseline watercourse habitat record. ${ACTION_NOTE}`,
+    link: 'View baseline watercourses list',
+    path: 'watercourses-baseline-summary'
+  }
+]
+const PROJECT_DETAILS_ACTION = 'Complete your project details'
+const PROJECT_DETAILS_ACTION_LINK = 'View and update project details'
+// The five details a project needs before it is complete. The project name is
+// set when the project is created; the other four are entered here. The
+// planning application's reference and type are optional and left blank.
+const MANDATORY_PROJECT_DETAILS = {
+  surveyCompletedBy: 'A Surveyor',
+  day: '1',
+  month: '6',
+  year: '2026',
+  applicant: 'An Applicant',
+  localPlanningAuthority: 'Adur LPA'
+}
+const ENHANCED_TAB = 'Enhanced'
+const CREATED_TAB = 'Created'
+// The count is read off the row and compared with the tab it links to, so
+// these match any count, and "record" or "records" with it.
+const POST_INTERVENTION_WATERCOURSE_ACTION = {
+  [ENHANCED_TAB]:
+    /^\d+ incomplete enhanced watercourse habitat records?\. \(Entries may have been removed as part of the data validation process\)$/,
+  [CREATED_TAB]:
+    /^\d+ incomplete created watercourse habitat records?\. \(Entries may have been removed as part of the data validation process\)$/
+}
 
 const ZERO_UNITS = '0.00 units'
 const UNITS_2DP = /^\d+\.\d{2} units$/
@@ -1733,6 +1784,185 @@ test.describe('project-management', { tag: '@project-management' }, () => {
   )
 
   // ─── Route parameter validation ──────────────────────────────────────────────
+
+  // ─── Actions still to do (BMD-1111) ──────────────────────────────────────────
+  //
+  // SOLE WITNESS that the Actions rows count what the backend really saves.
+  // The frontend unit tests hand `action-rows.js` a fabricated project, so a
+  // backend that stopped saving `status: 'Incomplete'`, or changed how it
+  // records Enhanced and Created, would leave them passing while the rows
+  // vanished. They also cannot show that a row's `#enhanced` / `#created`
+  // fragment opens the list on that tab. Do not delete without another test
+  // of both.
+  //
+  // Each row's count is checked against the Incomplete tags on the list it
+  // links to, which is what the row promises the user. The two habitat-row
+  // tests use projects other specs build, so they cost no upload of their own;
+  // the project details test saves, so it builds and uploads its own. BNG Service
+  // template only: the legacy template is being retired.
+
+  test.describe(
+    'Project summary — actions still to do',
+    { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
+    () => {
+      test.use({ storageState: STORAGE_STATE })
+      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+
+      // baseline-incomplete-every-layer-baseline.gpkg: H002 and HG001 with no
+      // Baseline Condition and R007 with no riparian encroachment, so one
+      // Incomplete habitat on each layer and the singular "record".
+      test('each incomplete baseline row links to its baseline list, which shows that many Incomplete habitats', async ({
+        page,
+        projectSummaryPage,
+        areaBaselinePage,
+        hedgerowsBaselinePage,
+        watercoursesBaselinePage,
+        browser
+      }) => {
+        const project =
+          await getServiceTemplateIncompleteBaselineProject(browser)
+        await projectSummaryPage.open(project.id)
+
+        // AC2: baseline rows first, area then hedgerows then watercourses,
+        // and the download row last.
+        const descriptions = await projectSummaryPage.actionDescriptions()
+        expect(descriptions.slice(0, BASELINE_ACTIONS.length)).toEqual(
+          BASELINE_ACTIONS.map(({ description }) => description)
+        )
+        expect(descriptions.at(-1)).toBe(DOWNLOAD_ACTION)
+
+        const listPages = {
+          'area-baseline': areaBaselinePage,
+          'hedgerows-baseline': hedgerowsBaselinePage,
+          'watercourses-baseline-summary': watercoursesBaselinePage
+        }
+        for (const { link, path } of BASELINE_ACTIONS) {
+          await projectSummaryPage.open(project.id)
+          await projectSummaryPage.actionLink(link).click()
+
+          await expect(page).toHaveURL(
+            new RegExp(`/projects/${project.id}/${path}$`)
+          )
+          await expect(listPages[path].heading).toBeVisible()
+          const statuses = await listPages[path].columnValues('status')
+          expect(
+            statuses.filter((status) => status.trim() === STATUS_INCOMPLETE),
+            `Incomplete habitats listed on ${path}`
+          ).toHaveLength(1)
+        }
+      })
+
+      // watercourse-proposed-encroachment-blank.gpkg: the Enhanced R006 and the
+      // Created R004 each miss a proposed encroachment. Neither tab is the one
+      // the page opens on by default (Retained), so a selected tab here is the
+      // fragment's doing.
+      test(
+        'an incomplete Enhanced and Created watercourse each get a row, Enhanced first, that opens the list on its tab',
+        { tag: '@happy-path' },
+        async ({
+          page,
+          projectSummaryPage,
+          watercoursesPostInterventionPage: grid,
+          browser
+        }) => {
+          const project =
+            await getServiceTemplateBlankProposedEncroachmentProject(browser)
+          await projectSummaryPage.open(project.id)
+
+          const descriptions = await projectSummaryPage.actionDescriptions()
+          const rowIndex = (tab) =>
+            descriptions.findIndex((description) =>
+              POST_INTERVENTION_WATERCOURSE_ACTION[tab].test(description)
+            )
+          expect(rowIndex(ENHANCED_TAB), 'the Enhanced row').toBeGreaterThan(-1)
+          expect(rowIndex(CREATED_TAB), 'the Created row').toBeGreaterThan(
+            rowIndex(ENHANCED_TAB)
+          )
+          // A Retained habitat is never incomplete, so never has a row.
+          expect(
+            descriptions.filter((description) => /retained/i.test(description))
+          ).toEqual([])
+
+          for (const tab of [ENHANCED_TAB, CREATED_TAB]) {
+            await projectSummaryPage.open(project.id)
+            await projectSummaryPage
+              .actionLink(`View ${tab.toLowerCase()} watercourses list`)
+              .click()
+
+            await expect(page).toHaveURL(
+              new RegExp(
+                `/projects/${project.id}/watercourses-post-intervention#${tab.toLowerCase()}$`
+              )
+            )
+            await expect(grid.tab(tab)).toHaveAttribute('aria-selected', 'true')
+            await expect(grid.panelHeading(tab)).toBeVisible()
+
+            const statuses = await grid.columnValues(tab, 'Status')
+            const incomplete = statuses.filter(
+              (status) => status === STATUS_INCOMPLETE
+            ).length
+            expect(
+              incomplete,
+              `Incomplete rows on the ${tab} tab`
+            ).toBeGreaterThan(0)
+            expect(
+              Number.parseInt(descriptions[rowIndex(tab)], 10),
+              `the ${tab} row's count`
+            ).toBe(incomplete)
+          }
+        }
+      )
+
+      // The project details row reads the details the backend saves, not a
+      // habitat status, so it needs a witness of its own. It saves, so it
+      // builds its own project and no other test shares it.
+      test('a project with details missing has a row that goes once the mandatory details are saved', async ({
+        page,
+        createProjectFlow,
+        projectDashboardPage,
+        uploadBaselineFileFlow,
+        projectSummaryPage,
+        projectDetailsPage
+      }) => {
+        const project = await setupProject(
+          createProjectFlow,
+          projectDashboardPage,
+          PROJECT_LABEL
+        )
+        await uploadBaselineFileFlow.uploadFileAndWaitForSummary(
+          project.id,
+          SMALL_SITE_BASELINE
+        )
+
+        // AC2, AC5: a new project holds only its name, so the row shows, after
+        // any habitat rows and directly above the download row.
+        const before = await projectSummaryPage.actionDescriptions()
+        expect(before.slice(-2)).toEqual([
+          PROJECT_DETAILS_ACTION,
+          DOWNLOAD_ACTION
+        ])
+
+        // AC8: the link opens Project details, naming this page to return to.
+        const summaryPath = `/projects/${project.id}/project-summary`
+        await projectSummaryPage.actionLink(PROJECT_DETAILS_ACTION_LINK).click()
+        await expect(page).toHaveURL(
+          `/project-details/${project.id}?returnUrl=${encodeURIComponent(summaryPath)}`
+        )
+        await expect(projectDetailsPage.heading).toBeVisible()
+
+        await projectDetailsPage.fill(MANDATORY_PROJECT_DETAILS)
+        await projectDetailsPage.submit()
+
+        // Save comes back here, and with the optional details still blank the
+        // row is gone.
+        await expect(page).toHaveURL(summaryPath)
+        await expect(projectSummaryPage.heading).toBeVisible()
+        const after = await projectSummaryPage.actionDescriptions()
+        expect(after).not.toContain(PROJECT_DETAILS_ACTION)
+        expect(after.at(-1)).toBe(DOWNLOAD_ACTION)
+      })
+    }
+  )
 
   test.describe(
     'Project summary — route parameter validation',
