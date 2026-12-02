@@ -1936,6 +1936,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           // never incomplete.
           expect(await projectSummaryPage.actionDescriptions()).toEqual([
             ...POST_INTERVENTION_ACTIONS.map(({ description }) => description),
+            // BMD-1202: this file's flags, after the post-intervention rows.
+            FLAGS_ACTION,
             PROJECT_DETAILS_ACTION,
             DOWNLOAD_ACTION
           ])
