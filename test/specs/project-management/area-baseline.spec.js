@@ -121,7 +121,12 @@ const COLUMN_HEADINGS = [
   'Habitat type',
   'Distinctiveness',
   'Condition',
-  'Strategic significance'
+  'Strategic significance',
+  // BMD-1206: what the post-intervention habitats retain, enhance and lose of
+  // each baseline habitat, after the existing columns.
+  'Retained',
+  'Enhanced',
+  'Lost'
 ]
 
 // Read-only, like every drill-down. The feature-table project comes from
