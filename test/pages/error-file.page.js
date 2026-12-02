@@ -204,7 +204,7 @@ export const UPLOAD_ERRORS = Object.freeze({
 /**
  * One problem as the page shows it: its subheading and its sentence, for the
  * habitat or layer `ref` when its words name one, and the bullets under it
- * (`items`; leave it out to not check them).
+ * (`items`; leave it out to not check them, for every problem in its section).
  *
  * @param {string} code - an UPLOAD_ERRORS key
  * @param {{ ref?: string, several?: boolean, items?: string[] }} [options]
@@ -328,7 +328,13 @@ export class ErrorFilePage extends BasePage {
       for (const sentence of await sentences.all()) {
         await expect(sentence).toBeVisible()
       }
-      if (inSection.every((p) => p.items !== undefined)) {
+      const withItems = inSection.filter((p) => p.items !== undefined)
+      if (withItems.length > 0 && withItems.length < inSection.length) {
+        throw new Error(
+          `Give items for every problem under ${subheading}, or for none`
+        )
+      }
+      if (withItems.length > 0) {
         await expect(section.getByRole('listitem')).toHaveText(
           inSection.flatMap((p) => p.items)
         )
