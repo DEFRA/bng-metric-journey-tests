@@ -1919,6 +1919,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
             hedgerowsPostInterventionPage,
             watercoursesPostInterventionPage
           }
+          // Its project is built for it alone, so this test always uploads.
+          test.setTimeout(UPLOAD_TIMEOUT + 60_000)
           const project =
             await getServiceTemplateAdvanceAndDelayEveryLayerProject(browser)
           await projectSummaryPage.open(project.id)
