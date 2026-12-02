@@ -1755,6 +1755,48 @@ function describeServiceTemplateImports() {
         await errorFilePage.expectMetricToolLink()
       })
 
+      // BMD-1099: H002 is marked irreplaceable in its post-intervention row
+      // only, so the backend's IRREPLACEABLE_HABITAT error carries
+      // stage 'post-intervention' alone.
+      //
+      // Sole witness for that error rendering as the service eligibility page.
+      // The backend rule is covered (import-upload-file.test.js › "refuses a
+      // woodland at post-intervention…"), but the frontend's
+      // error-file/controller.test.js only feeds the code at both stages, from
+      // a mocked backend. Do not delete without adding a post-intervention-only
+      // IRREPLACEABLE_HABITAT case there first.
+      test('an area habitat irreplaceable at post-intervention only is refused on the service eligibility page', async ({
+        createProjectFlow,
+        projectDashboardPage,
+        uploadPostInterventionFileFlow,
+        errorFilePage,
+        page
+      }) => {
+        await uploadToErrorFile(
+          {
+            createProjectFlow,
+            projectDashboardPage,
+            uploadPostInterventionFileFlow,
+            page
+          },
+          IRREPLACEABLE_AREA_HABITAT_POST_INTERVENTION_ONLY
+        )
+
+        await expect(errorFilePage.errorSummary).not.toBeVisible()
+        await expect(errorFilePage.genericHeading).toBeVisible()
+        await expect(errorFilePage.serviceEligibilityHeading).toBeVisible()
+        await expect(errorFilePage.irreplaceableHelpText).toBeVisible()
+        await expect(errorFilePage.metricToolLink).toHaveAttribute(
+          'href',
+          METRIC_TOOL_URL
+        )
+        await expect(errorFilePage.metricToolLink).not.toHaveAttribute(
+          'target',
+          '_blank'
+        )
+        await expect(errorFilePage.uploadDifferentFileLink).not.toBeVisible()
+      })
+
       // Refused after the lineage checks, so the stored project is checked
       // again here.
       test('a file enhancing a Medium area habitat in Good condition is refused and leaves the stored baseline as it was', async ({
