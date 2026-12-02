@@ -112,6 +112,8 @@ const BASELINE_ACTIONS = [
   }
 ]
 const PROJECT_DETAILS_ACTION = 'Complete your project details'
+// BMD-1202: "{count} flag(s) to review", linking to the Flags page.
+const FLAGS_ACTION = expect.stringMatching(/^\d+ flags? to review$/)
 const PROJECT_DETAILS_ACTION_LINK = 'View and update project details'
 // The five details a project needs before it is complete. The project name is
 // set when the project is created; the other four are entered here. The
@@ -1874,6 +1876,9 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         // with a count of zero, or a post-intervention row, would show here.
         expect(await projectSummaryPage.actionDescriptions()).toEqual([
           ...BASELINE_ACTIONS.map(({ description }) => description),
+          // BMD-1202: the orange flags to review come before project details.
+          // Their count is the file's, which this test is not about.
+          FLAGS_ACTION,
           PROJECT_DETAILS_ACTION,
           DOWNLOAD_ACTION
         ])
