@@ -1,87 +1,341 @@
+import { expect } from '@playwright/test'
 import { BasePage } from './base.page.js'
+
+// The drop-out page (/error-file) as BMD-1110 redesigned it: a Back link, one
+// H1, a line saying to fix the problems and upload a new file, then each
+// problem under its subheading (H2), sections divided by a visible break. The
+// words are the upload section of the frontend's
+// src/server/common/error-text/error-text.yaml, copied here as the page shows
+// them.
+
+export const FILE_PROBLEM_HEADING = 'There is a problem with your file'
+export const SERVICE_PROBLEM_HEADING = 'There is a problem with the service'
+export const INTRO_ONE =
+  'You will need to fix the error below and upload a new file to proceed.'
+export const INTRO_SEVERAL =
+  'You will need to fix the errors below and upload a new file to proceed.'
+export const NO_ERRORS_BODY = "We couldn't accept your file. Please try again."
+export const METRIC_TOOL_URL =
+  'https://www.gov.uk/government/publications/statutory-biodiversity-metric-tools-and-guides'
+
+// How the page words a link to the metric tool: it always opens in a new tab.
+const METRIC_TOOL_LINK_TEXT = 'metric tool (spreadsheet) (opens in a new tab)'
+const useMetricTool = (before) =>
+  `${before} Use the ${METRIC_TOOL_LINK_TEXT} to calculate biodiversity value.`
+
+const SHAPE_COLUMN = (ref) =>
+  `${ref} has a shape column that is missing, misnamed, duplicated or of the wrong type.`
+const TEMPLATE_COLUMN =
+  'A column is missing or set up differently from the template.'
+const REDLINE_MISSING = 'The red line boundary is missing.'
+
+const escapeRegExp = (text) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/**
+ * Each upload error the journey tests meet: its subheading and its words, for
+ * one habitat (`body`, a function of the habitat or layer the page names) or
+ * for several (`bodySeveral`, followed on the page by a list of them).
+ */
+export const UPLOAD_ERRORS = Object.freeze({
+  // Eligibility: the page shows these alone, with no line about uploading.
+  HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE: {
+    subheading: 'Service eligibility',
+    body: useMetricTool(
+      'Very high and high distinctiveness habitats are not yet included in this service.'
+    )
+  },
+  IRREPLACEABLE_HABITAT: {
+    subheading: 'Service eligibility',
+    body: useMetricTool(
+      'Irreplaceable habitats are not yet included in this service.'
+    )
+  },
+  BASELINE_NOT_ENHANCEABLE: {
+    subheading: 'Service eligibility',
+    body: useMetricTool(
+      'Your project contains habitats that have been enhanced to a level which is not yet included in this service.'
+    )
+  },
+  REDLINE_OUTSIDE_ENGLAND: {
+    subheading: 'Service eligibility',
+    body: useMetricTool('The red line boundary is outside of England.')
+  },
+
+  // The file's layers and columns.
+  GPKG_MISSING_LAYER: {
+    subheading: 'Geopackage layers',
+    body: 'A required feature layer is missing from your Geopackage file.'
+  },
+  GPKG_BASELINE_GEOMETRY_TYPE_NAME: {
+    subheading: 'Geopackage layers',
+    body: SHAPE_COLUMN
+  },
+  GPKG_BASELINE_MULTIPLE_GEOMETRY_COLUMNS: {
+    subheading: 'Geopackage layers',
+    body: SHAPE_COLUMN
+  },
+  GPKG_BASELINE_MISSING_COLUMN: {
+    subheading: 'Template',
+    body: TEMPLATE_COLUMN
+  },
+  GPKG_BASELINE_COLUMN_SQLITE_TYPE: {
+    subheading: 'Template',
+    body: TEMPLATE_COLUMN
+  },
+  TEXT_TOO_LONG: {
+    subheading: 'Template',
+    body: 'One or more values are longer than their column allows. Shorten them and upload the file again.'
+  },
+
+  // The red line boundary.
+  NO_REDLINE: { subheading: 'Red line boundary', body: REDLINE_MISSING },
+  GPKG_RLB_NO_POLYGON: {
+    subheading: 'Red line boundary',
+    body: REDLINE_MISSING
+  },
+  GPKG_RLB_TOO_MANY_POLYGONS: {
+    subheading: 'Red line boundary',
+    body: 'This file contains more than one red line boundary.'
+  },
+  GPKG_RLB_NO_GEOMETRY_COLUMN: {
+    subheading: 'Red line boundary',
+    body: 'The red line boundary layer has no shapes, or shapes that cannot be read.'
+  },
+  REDLINE_INVALID_GEOMETRY: {
+    subheading: 'Red line boundary',
+    body: 'The red line boundary is overlapping itself.'
+  },
+  AREA_SUM_MISMATCH: {
+    subheading: 'Red line boundary',
+    body: 'The area of your red line boundary does not match the total area of your parcels.'
+  },
+
+  // Habitat parcels.
+  POST_INTERVENTION_TABLES_EMPTY: {
+    subheading: 'Habitat parcels',
+    body: 'Your file does not contain any post-intervention habitats.'
+  },
+  AREA_PARCELS_INVALID_GEOMETRY: {
+    subheading: 'Habitat parcels',
+    body: (ref) => `${ref} is overlapping itself.`
+  },
+  // Always two parcels, so always worded for several, each pair a bullet:
+  // "H002 and H003".
+  PARCEL_OVERLAPS: {
+    subheading: 'Habitat parcels',
+    body: (ref) => `${ref} is overlapping another parcel.`,
+    bodySeveral: 'These parcels are overlapping.'
+  },
+  AREA_PARCELS_TOO_SMALL: {
+    subheading: 'Habitat parcels',
+    body: (ref) => `${ref} is smaller than 1 square metre.`
+  },
+  SLIVERS_OUTSIDE_REDLINE: {
+    subheading: 'Habitat parcels',
+    body: (ref) =>
+      `Part of ${ref} is a thin strip of land (a sliver) outside the red line boundary.`
+  },
+  AREA_PARCELS_OUTSIDE_REDLINE: {
+    subheading: 'Habitat parcels',
+    body: (ref) => `${ref} is outside the red line boundary.`
+  },
+  BASELINE_TYPE_MISSING: {
+    subheading: 'Habitat parcels',
+    body: 'This retained or enhanced habitat does not have a baseline habitat type.'
+  },
+  BASELINE_HABITATS_INCOMPLETE: {
+    subheading: 'Habitat parcels',
+    body: (ref) =>
+      `Baseline habitat ${ref} cannot be processed by the service due to a missing or incompatible value.`,
+    bodySeveral:
+      'These baseline habitats cannot be processed by the service due to missing or incompatible values.'
+  },
+  HABITAT_REF_MISSING: {
+    subheading: 'Habitat parcels',
+    body: 'Your file contains a habitat with no habitat reference.'
+  },
+  HABITAT_REF_INVALID_CHARACTERS: {
+    subheading: 'Habitat parcels',
+    body: 'This habitat reference contains characters that are not allowed.'
+  },
+
+  // Vertical habitats, trees and comments.
+  VERTICAL_HABITAT_AREA_NOT_POSITIVE: {
+    subheading: 'Vertical habitats',
+    body: (ref) =>
+      `${ref} does not have a valid area. Enter the area in hectares.`
+  },
+  TREE_NOT_ENHANCEABLE: {
+    subheading: 'Trees',
+    body: 'One or more trees are enhanced, but their baseline tree is in Good condition, and a tree in Good condition cannot be enhanced. Record each as Retained or, if its condition will get worse, as lost and Created in a lower condition 30+ years in advance.'
+  },
+  COMMENT_INVALID_CHARACTERS: {
+    subheading: 'Comments',
+    body: 'Your file contains a comment which uses invalid characters. Comments can only use UTF8 characters.'
+  },
+
+  // BNG Service template lineage.
+  STAGED_BASELINE_DRIFTED: {
+    subheading: 'Links to the baseline',
+    body: (ref) =>
+      `${ref} has been changed since its post-intervention habitats were created from it.`
+  },
+  STAGED_HABITAT_DEGRADE_NOT_VALID: {
+    subheading: 'Links to the baseline',
+    body: (ref) =>
+      `${ref} is recorded as created but has not changed from its baseline. Record it as retained or enhanced. Additionally, enter 30+ as the years created in advance.`
+  },
+
+  // While uploading.
+  VALIDATION_FAILED: {
+    subheading: 'Service error',
+    body: 'The service is not currently working as expected. Try again later.'
+  }
+})
+
+/**
+ * One problem as the page shows it: its subheading and its sentence, for the
+ * habitat or layer `ref` when its words name one, and the bullets under it
+ * (`items`; leave it out to not check them).
+ *
+ * @param {string} code - an UPLOAD_ERRORS key
+ * @param {{ ref?: string, several?: boolean, items?: string[] }} [options]
+ */
+export function problem(code, { ref, several = false, items } = {}) {
+  const copy = UPLOAD_ERRORS[code]
+  if (!copy) {
+    throw new Error(`No drop-out wording for ${code} in error-file.page.js`)
+  }
+  if (several && !copy.bodySeveral) {
+    throw new Error(
+      `No drop-out wording for several ${code} in error-file.page.js`
+    )
+  }
+  let text = several ? copy.bodySeveral : copy.body
+  if (typeof text === 'function') {
+    if (ref === undefined) {
+      throw new Error(`${code}'s drop-out wording names a habitat: pass ref`)
+    }
+    text = text(ref)
+  }
+  return { subheading: copy.subheading, text, items }
+}
 
 export class ErrorFilePage extends BasePage {
   constructor(page) {
     super(page)
-    this.errorSummary = page.getByRole('alert')
-    this.genericHeading = page.getByRole('heading', {
-      name: 'There is a problem with your file'
-    })
-    this.baselineRejectedHeading = page.getByRole('heading', {
-      name: "We couldn't accept your baseline file"
-    })
-    this.postInterventionRejectedHeading = page.getByRole('heading', {
-      name: "We couldn't accept your post-intervention file"
-    })
-    this.uploadDifferentFileLink = page.getByRole('button', {
-      name: 'Upload a different file'
-    })
-    this.backToStartLink = page.getByRole('link', { name: 'Back to start' })
-    this.backToProjectLink = page.getByRole('link', { name: 'Back to project' })
-    // BMD-405 single-error layout (exactly one validation error)
-    this.geopackageErrorHeading = page.getByRole('heading', {
-      name: 'Your Geopackage (.gpkg) file contains an error',
+    this.main = page.getByRole('main')
+    this.backLink = page.getByRole('link', { name: 'Back', exact: true })
+    this.heading = this.main.getByRole('heading', { level: 1 })
+    this.fileProblemHeading = page.getByRole('heading', {
+      level: 1,
+      name: FILE_PROBLEM_HEADING,
       exact: true
     })
-    this.distinctivenessHeading = page.getByRole('heading', {
-      name: 'Very high and high distinctiveness habitats are not yet included in this service'
-    })
-    // A problem the user cannot fix in the file (BMD-1204, frontend PR#483):
-    // GOV.UK's wording for a service problem, above "Try again later."
     this.serviceProblemHeading = page.getByRole('heading', {
-      name: 'Sorry, there is a problem with the service',
+      level: 1,
+      name: SERVICE_PROBLEM_HEADING,
       exact: true
     })
-    this.uploadNewFileLink = page.getByRole('link', {
-      name: 'upload a new file'
+    // The line under the H1, shown unless every problem is an eligibility
+    // problem or a service fault.
+    this.intro = this.main
+      .locator('p')
+      .filter({ hasText: /^\s*You will need to fix the errors? below/ })
+    this.uploadNewFileLink = this.intro.getByRole('link', {
+      name: 'upload a new file',
+      exact: true
     })
+    this.sectionHeadings = this.main.getByRole('heading', { level: 2 })
+    this.sectionBreaks = this.main.locator('hr.govuk-section-break--visible')
+    this.listItems = this.main.getByRole('listitem')
     this.metricToolLink = page.getByRole('link', {
       name: /metric tool \(spreadsheet\)/
     })
-    // Shared by BMD-1182 and the BMD-1086 habitat reference errors
-    this.projectProblemHeading = page.getByRole('heading', {
-      name: 'There is a problem with your project'
+    this.noErrorsBody = this.main.getByText(NO_ERRORS_BODY, { exact: true })
+    this.more = this.main.getByText(/^… and \d+ more$/)
+    // The controls the page had before BMD-1110, which its design leaves out.
+    this.uploadDifferentFileButton = page.getByRole('button', {
+      name: 'Upload a different file'
     })
-    this.habitatParcelsHeading = page.getByRole('heading', {
-      name: 'Habitat parcels'
-    })
-    this.serviceEligibilityHeading = page.getByRole('heading', {
-      name: 'Service eligibility'
-    })
-    // IRREPLACEABLE_HABITAT: a habitat or tree that is, or may be,
-    // irreplaceable, alone.
-    this.irreplaceableHelpText = page.getByText(
-      'Irreplaceable habitats are not yet included in this service.'
-    )
-    this.unenhanceableHelpText = page.getByText(
-      'Your project contains habitats that have been enhanced to a level which is not yet included in this service.'
-    )
-    // TREE_NOT_ENHANCEABLE (BMD-1172, frontend PR#520, interim wording): a
-    // tree in Good condition, Enhanced, listed with what to record instead.
-    this.treeNotEnhanceableHeading = page.getByRole('heading', {
-      name: /^One or more trees are enhanced, but their baseline tree is in Good condition, and a tree in Good condition cannot be enhanced\. Record each as Retained or, if its condition will get worse, as lost and Created in a lower condition 30\+ years in advance$/
-    })
-    // BMD-1195 (frontend PR#487, interim wording). The single-habitat page puts
-    // the habitat's layer above the text; the several-habitats page has a layer
-    // subheading only when they share one.
-    this.layerHeadings = page.getByRole('heading', {
-      name: /^(Habitat parcels|Hedgerows|Watercourses)$/
-    })
-    this.incompleteBaselineHabitatsText = page.getByText(
-      'Some baseline habitats cannot be processed by the service due to a missing or incompatible value.',
-      { exact: true }
-    )
+    this.backToProjectLink = page.getByRole('link', { name: 'Back to project' })
   }
 
-  incompleteBaselineHabitatText(ref) {
-    return this.page.getByText(
-      `Baseline habitat ${ref} cannot be processed by the service due to a missing or incompatible value.`,
-      { exact: true }
-    )
+  /** The section under the subheading `name`: its H2, problems and bullets. */
+  section(name) {
+    return this.main.locator('.app-dropout-section').filter({
+      has: this.page.getByRole('heading', { level: 2, name, exact: true })
+    })
   }
 
-  singleErrorHeading(name) {
-    return this.page.getByRole('heading', { name })
+  /** The bullet that names exactly `text`. */
+  listItem(text) {
+    return this.listItems.filter({
+      hasText: new RegExp(`^\\s*${escapeRegExp(text)}\\s*$`)
+    })
+  }
+
+  /**
+   * Assert the whole drop-out page: its H1, Back link, the line about
+   * uploading a new file (`intro`: 'one', 'several' or null for none), and
+   * each section in order, with its problems' sentences and bullets.
+   *
+   * @param {{
+   *   backHref: string,
+   *   heading?: string,
+   *   intro: 'one' | 'several' | null,
+   *   problems: Array<{ subheading: string, text: string, items?: string[] }>
+   * }} expected - `problems` from problem(), in the order the page shows them
+   */
+  async expectDropout({
+    backHref,
+    heading = FILE_PROBLEM_HEADING,
+    intro,
+    problems
+  }) {
+    await expect(this.heading).toHaveText(heading)
+    await expect(this.backLink).toHaveAttribute('href', backHref)
+    await expect(this.uploadDifferentFileButton).toHaveCount(0)
+    await expect(this.backToProjectLink).toHaveCount(0)
+
+    if (intro) {
+      await expect(this.intro).toHaveText(
+        intro === 'several' ? INTRO_SEVERAL : INTRO_ONE
+      )
+      await expect(this.uploadNewFileLink).toHaveAttribute('href', backHref)
+    } else {
+      await expect(this.intro).toHaveCount(0)
+    }
+
+    const subheadings = [...new Set(problems.map((p) => p.subheading))]
+    await expect(this.sectionHeadings).toHaveText(subheadings)
+    await expect(this.sectionBreaks).toHaveCount(subheadings.length - 1)
+
+    for (const subheading of subheadings) {
+      const section = this.section(subheading)
+      const inSection = problems.filter((p) => p.subheading === subheading)
+      const sentences = section.locator('p')
+      await expect(sentences).toHaveCount(inSection.length)
+      await expect(sentences).toHaveText(inSection.map((p) => p.text))
+      for (const sentence of await sentences.all()) {
+        await expect(sentence).toBeVisible()
+      }
+      if (inSection.every((p) => p.items !== undefined)) {
+        await expect(section.getByRole('listitem')).toHaveText(
+          inSection.flatMap((p) => p.items)
+        )
+      }
+    }
+  }
+
+  /**
+   * Assert the metric tool link: to the Statutory Biodiversity Metric tools
+   * page, always in a new tab.
+   */
+  async expectMetricToolLink() {
+    await expect(this.metricToolLink).toHaveAttribute('href', METRIC_TOOL_URL)
+    await expect(this.metricToolLink).toHaveAttribute('target', '_blank')
+    await expect(this.metricToolLink).toHaveText(METRIC_TOOL_LINK_TEXT)
   }
 
   async open() {

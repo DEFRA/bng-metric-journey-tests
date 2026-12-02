@@ -104,12 +104,12 @@ distinctiveness eligibility).
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | PI-UV-1  | A valid file uploads and shows the "Checking your file" polling page while validation runs.                                                                                                                                                                                                                                                                                                                                                                                                                     | `Post-intervention - complete.gpkg`                                             | 🟡 upload covered by the happy path; the polling page itself is **not** asserted (see note below) |
 | PI-UV-2  | A non-GeoPackage file is rejected with a format flash error on the upload form.                                                                                                                                                                                                                                                                                                                                                                                                                                 | `Not a valid geopackage.gpkg`                                                   | ✅ format error                                                                                   |
-| PI-UV-3  | A file with a schema error is rejected on the error-file dropout page (single-error catch-all copy).                                                                                                                                                                                                                                                                                                                                                                                                            | `Post-intervention - no geometry column in RLB layer.gpkg`                      | ✅ content validation errors                                                                      |
-| PI-UV-5a | RLB layer with no geometry column → **single-error** dropout, Natural England layer/column catch-all copy.                                                                                                                                                                                                                                                                                                                                                                                                      | `Post-intervention - no geometry column in RLB layer.gpkg`                      | ✅ content validation errors                                                                      |
-| PI-UV-5b | RLB layer with multiple geometry columns → **single-error** dropout, same catch-all copy.                                                                                                                                                                                                                                                                                                                                                                                                                       | `Post-intervention - multiple geometry columns in RLB layer.gpkg`               | ✅ content validation errors                                                                      |
-| PI-UV-5c | RLB layer with the wrong geometry type → **multi-error** dropout, "Zero red line boundaries in GeoPackage (expecting one)".                                                                                                                                                                                                                                                                                                                                                                                     | `Post-intervention - wrong geometry in RLB layer.gpkg`                          | ✅ content validation errors                                                                      |
+| PI-UV-3  | A file with a schema error is rejected on the error-file dropout page (BMD-1110: the problem under its subheading).                                                                                                                                                                                                                                                                                                                                                                                             | `Post-intervention - no geometry column in RLB layer.gpkg`                      | ✅ content validation errors                                                                      |
+| PI-UV-5a | RLB layer with no geometry column → dropout, `GPKG_MISSING_LAYER` under "Geopackage layers", naming "Red Line Boundary".                                                                                                                                                                                                                                                                                                                                                                                        | `Post-intervention - no geometry column in RLB layer.gpkg`                      | ✅ content validation errors                                                                      |
+| PI-UV-5b | RLB layer with multiple geometry columns → dropout, "Red Line Boundary has a shape column that is missing, misnamed, duplicated or of the wrong type."                                                                                                                                                                                                                                                                                                                                                          | `Post-intervention - multiple geometry columns in RLB layer.gpkg`               | ✅ content validation errors                                                                      |
+| PI-UV-5c | RLB layer with the wrong geometry type → dropout, the same shape-column problem (the "Zero red line boundaries" error no longer follows it, BMD-910).                                                                                                                                                                                                                                                                                                                                                           | `Post-intervention - wrong geometry in RLB layer.gpkg`                          | ✅ content validation errors                                                                      |
 | PI-UV-8  | ~~A habitat setting **both** advance and delayed creation → **single-error** dropout (BMD-883).~~ **Superseded by BMD-1060 AC3 (backend PR #498):** the file is accepted, both values are saved as null, and the Created/Enhanced features are left unpriced (null units, BMD-1070). Their Units cell shows `0.00` on Created features (BMD-1048/BMD-1050, frontend PRs #465 and #502) on Enhanced areas and hedgerows (BMD-1046, frontend PR #532), and on Enhanced watercourses (BMD-1047, frontend PR #541). | `invalid-timing-conflicting-created-enhanced-{baseline,post-intervention}.gpkg` | ✅ conflicting advance and delay timing                                                           |
-| PI-UV-9  | A habitat whose **proposed** type is High/Very High distinctiveness → **single-error** distinctiveness dropout with the statutory metric-tool link (BMD-352/BMD-405 AC6a–b).                                                                                                                                                                                                                                                                                                                                    | `Post-intervention - habitat distinctiveness out of scope.gpkg`                 | ✅ high distinctiveness habitat                                                                   |
+| PI-UV-9  | A habitat whose **proposed** type is High/Very High distinctiveness → dropout, "Service eligibility" problem naming it, with the statutory metric-tool link in a new tab and no intro (BMD-352/BMD-405 AC6a–b, BMD-1110).                                                                                                                                                                                                                                                                                       | `Post-intervention - habitat distinctiveness out of scope.gpkg`                 | ✅ high distinctiveness habitat                                                                   |
 | PI-UV-6  | A file containing internal slivers. **Removed (BMD-882)** — the derived check is gone and the fixture is now accepted.                                                                                                                                                                                                                                                                                                                                                                                          | `Post-intervention - complete with slivers.gpkg`                                | ➖ removed (BMD-882)                                                                              |
 | PI-UV-7  | A valid file passing all validation lands on the post-intervention habitat list. _BMD-1043: now the project summary._                                                                                                                                                                                                                                                                                                                                                                                           | `Post-intervention - complete.gpkg`                                             | ✅ happy path (full assert in Happy Path)                                                         |
 
@@ -118,13 +118,11 @@ is **accepted** by post-intervention validation — it passes and reaches the ha
 it is not a rejection scenario (redundant with the happy path). The fixture is no longer
 present in `test/example-files/`.
 
-**Layout per fixture is asserted, not assumed.** The content-validation test is data-driven
-over a `layout: 'single' | 'multi'` flag. A fixture that surfaces exactly one visible backend
-error renders the BMD-405 single-error page (no error summary, inline "upload a new file"
-link pointing at the post-intervention route, **no** "Upload a different file" button and
-**no** "Back to project" link — frontend PR#175); a fixture with several errors keeps the
-grouped multi-error layout ("We couldn't accept your post-intervention file" + error
-summary + per-code blocks). Only `PI-UV-5c` currently exercises the multi-error layout.
+**The page per fixture is asserted, not assumed.** Since BMD-1110 the drop-out page has one
+layout: a Back link and "upload a new file" link to the post-intervention route, H1 "There is
+a problem with your file", and each problem under its subheading. The content-validation test
+asserts each fixture's problem, its words and the habitats or layer it lists
+(`errorFilePage.expectDropout`).
 
 **Removed (BMD-882).** The derived `SLIVERS_INSIDE_REDLINE` check was dropped as redundant:
 internal gaps are now covered by `AREA_SUM_MISMATCH` (≥ 0.5 m²), and a new per-parcel
@@ -165,8 +163,8 @@ eligibility (BMD-352).
 
 **Boundary with Unhappy Path (title 5):** here we assert that validation **rejects** specific
 invalid files (one per available fixture). The error-file dropout **page presentation**
-(rejected upload, timeout, structured-error grouping / "… and N more", SLIVERS suppression,
-"Upload a different file" / "Back to project" links) is the Unhappy Path title.
+(rejected upload, timeout, grouping under subheadings / "… and N more", SLIVERS suppression,
+the Back link) is the Unhappy Path title.
 
 ---
 
@@ -220,16 +218,16 @@ after uploading `Not a valid geopackage.gpkg`).
 
 **Already covered (no new tests):**
 
-- **Multi-error** dropout page for a post-intervention rejection — "We couldn't accept your
-  post-intervention file" + error summary + "Upload a different file"/"Back to project"
-  links: ✅ `upload-post-intervention.spec.js`, PI-UV-5c (the only fixture that reaches the
-  multi-error layout). The **single-error** layout deliberately asserts the _absence_ of
-  those two actions.
+- Dropout page for a post-intervention rejection with **several** problems — "You will need
+  to fix the errors below…" and a section per subheading, the Back link to the
+  post-intervention upload: ✅ `upload-post-intervention.spec.js` (BNG Service template run:
+  wrong RLB geometry type; missing ref with an invalid comment).
 - Generic fallback (no session) + unauthenticated `/error-file`: ✅ shared baseline
   [error-file.spec.js](../../specs/upload-baseline/error-file.spec.js) (the page is shared and upload-type-agnostic here).
 - **Cross-user access (IDOR)**: uploading a valid post-intervention file against another
   user's project id — the form GET renders (200, ownership isn't checked there) but validation
-  can't resolve the project for that user, so it drops out on the catch-all error page and
+  can't resolve the project for that user, so it drops out with `VALIDATION_FAILED` ("There is a
+  problem with the service", kept by BMD-1110) and
   nothing is persisted: ✅ `upload-post-intervention.spec.js` — "cross-user access" (stub-only:
   needs a second profile).
 - **Role enforcement and unauthenticated access** for both
@@ -253,9 +251,9 @@ after uploading `Not a valid geopackage.gpkg`).
   `AREA_PARCELS_OUTSIDE_REDLINE`), and a geospatial-error `.gpkg` can't be generated by
   copy/rename. The suppression/grouping logic is on the **shared** `/error-file` page and is
   baseline-tested.
-- **`AREA_PARCELS_TOO_SMALL` single-error copy** (BMD-882) — no post-intervention fixture
+- **`AREA_PARCELS_TOO_SMALL` wording** (BMD-882) — no post-intervention fixture
   trips the code (it needs a geometry mutation, not an attribute one). Frontend-unit tested
-  (`single-error-copy.test.js`) and backend-integration tested.
+  (`error-file/controller.test.js`) and backend-integration tested.
   (`ADVANCE_AND_DELAY_BOTH_SET` no longer exists — see PI-UV-8 in §3.)
 - **BMD-367 skeleton** (pathname `invalid-file`, "Dropout Page (Skeleton)" placeholder) —
   superseded; the real `/error-file` page is covered.
