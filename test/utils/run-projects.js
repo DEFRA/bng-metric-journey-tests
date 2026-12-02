@@ -6,6 +6,7 @@
 // cache, so a project either module builds is built once per worker.
 import { isServiceTemplateRun } from '@utils/template-run.js'
 import {
+  ADVANCE_AND_DELAY_EVERY_LAYER,
   AREA_CREATED_INCOMPLETE,
   AREA_ENHANCED_INCOMPLETE,
   AREA_ENHANCED_SIGNIFICANCE_BLANK,
@@ -542,6 +543,19 @@ export function getServiceTemplateBlankProposedEncroachmentProject(browser) {
   return getServiceTemplatePostInterventionProject(
     browser,
     WATERCOURSE_PROPOSED_ENCROACHMENT_BLANK
+  )
+}
+
+/**
+ * The default site with advance and delay both set on a Created and an
+ * Enhanced habitat of every unit type, so one of each is saved Incomplete:
+ * advance-delay-both-set-every-layer.gpkg. The default site's own Incomplete
+ * Created watercourse makes two of those.
+ */
+export function getServiceTemplateAdvanceAndDelayEveryLayerProject(browser) {
+  return getServiceTemplatePostInterventionProject(
+    browser,
+    ADVANCE_AND_DELAY_EVERY_LAYER
   )
 }
 
