@@ -477,7 +477,7 @@ function describeCrossUserAccess() {
         'Requires a second stub-auth profile — not available in e2e mode'
       )
 
-      test('uploading a valid file against another user’s project id reaches the misleading "file too large" page, and nothing is persisted', async ({
+      test('uploading a valid file against another user’s project id reaches the misleading service-problem page, and nothing is persisted', async ({
         browser
       }) => {
         const ownerContext = await browser.newContext({
