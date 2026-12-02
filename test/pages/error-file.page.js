@@ -319,26 +319,38 @@ export class ErrorFilePage extends BasePage {
     await expect(this.sectionHeadings).toHaveText(subheadings)
     await expect(this.sectionBreaks).toHaveCount(subheadings.length - 1)
 
-    for (const subheading of subheadings) {
-      const section = this.section(subheading)
-      const inSection = problems.filter((p) => p.subheading === subheading)
-      const sentences = section.locator('p')
-      await expect(sentences).toHaveCount(inSection.length)
-      await expect(sentences).toHaveText(inSection.map((p) => p.text))
-      for (const sentence of await sentences.all()) {
-        await expect(sentence).toBeVisible()
-      }
-      const withItems = inSection.filter((p) => p.items !== undefined)
-      if (withItems.length > 0 && withItems.length < inSection.length) {
-        throw new Error(
-          `Give items for every problem under ${subheading}, or for none`
+    await Promise.all(
+      subheadings.map((subheading) =>
+        this.expectSection(
+          subheading,
+          problems.filter((p) => p.subheading === subheading)
         )
-      }
-      if (withItems.length > 0) {
-        await expect(section.getByRole('listitem')).toHaveText(
-          inSection.flatMap((p) => p.items)
-        )
-      }
+      )
+    )
+  }
+
+  /**
+   * Assert one section's sentences, each visible, and its listed habitats.
+   * @param {string} subheading - the section's H2
+   * @param {Array<{ text: string, items?: string[] }>} inSection - its problems
+   */
+  async expectSection(subheading, inSection) {
+    const withItems = inSection.filter((p) => p.items !== undefined)
+    if (withItems.length > 0 && withItems.length < inSection.length) {
+      throw new Error(
+        `Give items for every problem under ${subheading}, or for none`
+      )
+    }
+    const section = this.section(subheading)
+    const sentences = section.locator('p')
+    await expect(sentences).toHaveCount(inSection.length)
+    await expect(sentences).toHaveText(inSection.map((p) => p.text))
+    const each = await sentences.all()
+    await Promise.all(each.map((sentence) => expect(sentence).toBeVisible()))
+    if (withItems.length > 0) {
+      await expect(section.getByRole('listitem')).toHaveText(
+        inSection.flatMap((p) => p.items)
+      )
     }
   }
 
