@@ -140,8 +140,7 @@ export const UPLOAD_ERRORS = Object.freeze({
   },
   SLIVERS_OUTSIDE_REDLINE: {
     subheading: HABITAT_PARCELS,
-    body: (ref) =>
-      `Part of ${ref} is a thin strip of land (a sliver) outside the red line boundary.`
+    body: 'Part of your habitat parcels is a thin strip of land (a sliver) outside the red line boundary.'
   },
   AREA_PARCELS_OUTSIDE_REDLINE: {
     subheading: HABITAT_PARCELS,
