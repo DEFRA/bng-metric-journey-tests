@@ -141,6 +141,12 @@
       "for": "H002, a Retained woodland, marked irreplaceable in both stages, and H001's baseline Comment not valid UTF-8: a second problem, so the irreplaceable habitat is listed with the other in the problems list (IRREPLACEABLE_HABITAT, COMMENT_INVALID_CHARACTERS)"
     },
     {
+      "file": "irreplaceable-area-habitat-post-intervention-only.gpkg",
+      "source": "attribute-problems/irreplaceable-area-habitat-post-intervention-only.gpkg",
+      "sha256": "606ba3ce988fc5f894532ded293b1245f7f0848ad8883681b297679fa767ba22",
+      "for": "H002, a Retained woodland, marked irreplaceable at post-intervention only, its baseline row left No: refused at the post-intervention upload on the service eligibility page (IRREPLACEABLE_HABITAT)"
+    },
+    {
       "file": "advance-delay-both-set-every-layer.gpkg",
       "source": "incomplete/advance-delay-both-set-every-layer.gpkg",
       "sha256": "2a632bece3b30515a71c1e303fb6cf63eb27ba1b107134a2c5a075f1e7a28ee5",

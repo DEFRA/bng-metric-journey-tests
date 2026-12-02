@@ -67,6 +67,9 @@ export const IRREPLACEABLE_AREA_HABITAT_BLANK = `${DIR}/irreplaceable-area-habit
 // H002 marked irreplaceable, with H001's baseline comment not valid UTF-8 as
 // well, so the page lists both problems.
 export const IRREPLACEABLE_AREA_HABITAT_AND_COMMENT_INVALID = `${DIR}/irreplaceable-area-habitat-and-comment-invalid.gpkg`
+// H002, a Retained woodland, marked irreplaceable (Yes) at post-intervention
+// only, its baseline row left No.
+export const IRREPLACEABLE_AREA_HABITAT_POST_INTERVENTION_ONLY = `${DIR}/irreplaceable-area-habitat-post-intervention-only.gpkg`
 export const REDLINE_SELF_INTERSECTING = `${DIR}/self-intersecting-redline-baseline.gpkg`
 export const REDLINE_NOT_IN_ENGLAND = `${DIR}/redline-not-in-england-baseline.gpkg`
 // An empty Red Line Boundary table.
