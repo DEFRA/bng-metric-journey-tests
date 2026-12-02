@@ -31,7 +31,7 @@ import {
   getRunTargetMetProject,
   getRunWatercourseGainProject,
   getRunWatercourseTradingMetProject,
-  getServiceTemplateBlankProposedEncroachmentProject,
+  getServiceTemplateAdvanceAndDelayEveryLayerProject,
   getServiceTemplateIncompleteBaselineProject,
   getServiceTemplateNetGainMetProject,
   getServiceTemplateWatercourseBelowTargetProject
@@ -126,14 +126,53 @@ const MANDATORY_PROJECT_DETAILS = {
 }
 const ENHANCED_TAB = 'Enhanced'
 const CREATED_TAB = 'Created'
-// The count is read off the row and compared with the tab it links to, so
-// these match any count, and "record" or "records" with it.
-const POST_INTERVENTION_WATERCOURSE_ACTION = {
-  [ENHANCED_TAB]:
-    /^\d+ incomplete enhanced watercourse habitat records?\. \(Entries may have been removed as part of the data validation process\)$/,
-  [CREATED_TAB]:
-    /^\d+ incomplete created watercourse habitat records?\. \(Entries may have been removed as part of the data validation process\)$/
-}
+// The post-intervention rows' unit types, in row order, with how many
+// Incomplete habitats advance-delay-both-set-every-layer.gpkg gives each:
+// one Enhanced and one Created, except two Created watercourses (the default
+// site's own Incomplete R005 as well), so both the singular and the plural
+// wording. `fixture` names the page object that reads the list each row
+// links to.
+const POST_INTERVENTION_UNITS = [
+  {
+    recordNoun: 'area habitat',
+    listNoun: 'area habitats',
+    pagePath: 'area-post-intervention',
+    fixture: 'areaPostInterventionPage',
+    enhancedCount: 1,
+    createdCount: 1
+  },
+  {
+    recordNoun: 'hedgerow habitat',
+    listNoun: 'hedgerows',
+    pagePath: 'hedgerows-post-intervention',
+    fixture: 'hedgerowsPostInterventionPage',
+    enhancedCount: 1,
+    createdCount: 1
+  },
+  {
+    recordNoun: 'watercourse habitat',
+    listNoun: 'watercourses',
+    pagePath: 'watercourses-post-intervention',
+    fixture: 'watercoursesPostInterventionPage',
+    enhancedCount: 1,
+    createdCount: 2
+  }
+]
+// Enhanced rows before Created rows, as AC2 and AC4 give.
+const POST_INTERVENTION_ACTIONS = [ENHANCED_TAB, CREATED_TAB].flatMap((tab) =>
+  POST_INTERVENTION_UNITS.map((unit) => {
+    const count = tab === CREATED_TAB ? unit.createdCount : unit.enhancedCount
+    const records = count === 1 ? 'record' : 'records'
+    return {
+      tab,
+      count,
+      description: `${count} incomplete ${tab.toLowerCase()} ${unit.recordNoun} ${records}. ${ACTION_NOTE}`,
+      link: `View ${tab.toLowerCase()} ${unit.listNoun} list`,
+      path: `${unit.pagePath}#${tab.toLowerCase()}`,
+      fixture: unit.fixture
+    }
+  })
+)
 
 const ZERO_UNITS = '0.00 units'
 const UNITS_2DP = /^\d+\.\d{2} units$/
@@ -1796,10 +1835,17 @@ test.describe('project-management', { tag: '@project-management' }, () => {
   // of both.
   //
   // Each row's count is checked against the Incomplete tags on the list it
-  // links to, which is what the row promises the user. The two habitat-row
-  // tests use projects other specs build, so they cost no upload of their own;
-  // the project details test saves, so it builds and uploads its own. BNG Service
-  // template only: the legacy template is being retired.
+  // links to, which is what the row promises the user. The baseline test uses
+  // a project other specs build, so costs no upload of its own; the
+  // post-intervention test's project is built for it alone (one upload), as no
+  // other file gives a row of every intervention and unit type; the project
+  // details test saves, so it builds and uploads its own. BNG Service template
+  // only: the legacy template is being retired.
+  //
+  // Not witnessed here: an Incomplete tree or vertical habitat counted in the
+  // area habitat rows. The count shares collectAreaFeatures with the area
+  // post-intervention grid, and no journey test shows either one Incomplete
+  // there; see the backend coverage proposal in project-summary.flow.md.
 
   test.describe(
     'Project summary — actions still to do',
@@ -1823,13 +1869,14 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           await getServiceTemplateIncompleteBaselineProject(browser)
         await projectSummaryPage.open(project.id)
 
-        // AC2: baseline rows first, area then hedgerows then watercourses,
-        // and the download row last.
-        const descriptions = await projectSummaryPage.actionDescriptions()
-        expect(descriptions.slice(0, BASELINE_ACTIONS.length)).toEqual(
-          BASELINE_ACTIONS.map(({ description }) => description)
-        )
-        expect(descriptions.at(-1)).toBe(DOWNLOAD_ACTION)
+        // AC2: baseline rows first, area then hedgerows then watercourses, then
+        // project details, and the download row last. The whole list, so a row
+        // with a count of zero, or a post-intervention row, would show here.
+        expect(await projectSummaryPage.actionDescriptions()).toEqual([
+          ...BASELINE_ACTIONS.map(({ description }) => description),
+          PROJECT_DETAILS_ACTION,
+          DOWNLOAD_ACTION
+        ])
 
         const listPages = {
           'area-baseline': areaBaselinePage,
@@ -1852,63 +1899,66 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         }
       })
 
-      // watercourse-proposed-encroachment-blank.gpkg: the Enhanced R006 and the
-      // Created R004 each miss a proposed encroachment. Neither tab is the one
-      // the page opens on by default (Retained), so a selected tab here is the
-      // fragment's doing.
+      // advance-delay-both-set-every-layer.gpkg: an Incomplete Enhanced and
+      // Created habitat on every layer, so all six rows. None of the Enhanced
+      // or Created tabs is the one a page opens on by default (Retained), so a
+      // selected tab here is the fragment's doing, on each of the three pages.
       test(
-        'an incomplete Enhanced and Created watercourse each get a row, Enhanced first, that opens the list on its tab',
+        'every incomplete Enhanced and Created row shows, Enhanced first, and opens its list on its tab',
         { tag: '@happy-path' },
         async ({
           page,
           projectSummaryPage,
-          watercoursesPostInterventionPage: grid,
+          areaPostInterventionPage,
+          hedgerowsPostInterventionPage,
+          watercoursesPostInterventionPage,
           browser
         }) => {
+          const grids = {
+            areaPostInterventionPage,
+            hedgerowsPostInterventionPage,
+            watercoursesPostInterventionPage
+          }
           const project =
-            await getServiceTemplateBlankProposedEncroachmentProject(browser)
+            await getServiceTemplateAdvanceAndDelayEveryLayerProject(browser)
           await projectSummaryPage.open(project.id)
 
-          const descriptions = await projectSummaryPage.actionDescriptions()
-          const rowIndex = (tab) =>
-            descriptions.findIndex((description) =>
-              POST_INTERVENTION_WATERCOURSE_ACTION[tab].test(description)
-            )
-          expect(rowIndex(ENHANCED_TAB), 'the Enhanced row').toBeGreaterThan(-1)
-          expect(rowIndex(CREATED_TAB), 'the Created row').toBeGreaterThan(
-            rowIndex(ENHANCED_TAB)
-          )
-          // A Retained habitat is never incomplete, so never has a row.
-          expect(
-            descriptions.filter((description) => /retained/i.test(description))
-          ).toEqual([])
+          // AC2, AC4: the six rows in order, "record" for one and "records"
+          // for two, then project details and download. No baseline row (the
+          // baseline is complete) and no Retained row: a Retained habitat is
+          // never incomplete.
+          expect(await projectSummaryPage.actionDescriptions()).toEqual([
+            ...POST_INTERVENTION_ACTIONS.map(({ description }) => description),
+            PROJECT_DETAILS_ACTION,
+            DOWNLOAD_ACTION
+          ])
 
-          for (const tab of [ENHANCED_TAB, CREATED_TAB]) {
+          // AC7: each link opens its list on its tab, which shows as many
+          // Incomplete habitats as the row counts.
+          for (const {
+            tab,
+            count,
+            link,
+            path,
+            fixture
+          } of POST_INTERVENTION_ACTIONS) {
             await projectSummaryPage.open(project.id)
-            await projectSummaryPage
-              .actionLink(`View ${tab.toLowerCase()} watercourses list`)
-              .click()
+            await projectSummaryPage.actionLink(link).click()
 
             await expect(page).toHaveURL(
-              new RegExp(
-                `/projects/${project.id}/watercourses-post-intervention#${tab.toLowerCase()}$`
-              )
+              new RegExp(`/projects/${project.id}/${path}$`)
             )
-            await expect(grid.tab(tab)).toHaveAttribute('aria-selected', 'true')
-            await expect(grid.panelHeading(tab)).toBeVisible()
-
+            const grid = grids[fixture]
+            await expect(grid.tab(tab), link).toHaveAttribute(
+              'aria-selected',
+              'true'
+            )
+            await expect(grid.panelHeading(tab), link).toBeVisible()
             const statuses = await grid.columnValues(tab, 'Status')
-            const incomplete = statuses.filter(
-              (status) => status === STATUS_INCOMPLETE
-            ).length
             expect(
-              incomplete,
-              `Incomplete rows on the ${tab} tab`
-            ).toBeGreaterThan(0)
-            expect(
-              Number.parseInt(descriptions[rowIndex(tab)], 10),
-              `the ${tab} row's count`
-            ).toBe(incomplete)
+              statuses.filter((status) => status === STATUS_INCOMPLETE),
+              `Incomplete habitats listed by "${link}"`
+            ).toHaveLength(count)
           }
         }
       )
