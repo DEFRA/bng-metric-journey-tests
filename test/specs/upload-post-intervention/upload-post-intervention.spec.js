@@ -706,8 +706,10 @@ function describeContentValidationErrors() {
       expected: problem('GPKG_MISSING_LAYER', { items: ['Red Line Boundary'] })
     },
     {
-      // Sole witness for the multiple-geometry-column branch of the same parse
-      // layer check — same coverage position as above.
+      // The legacy template's witness for the multiple-geometry-column branch
+      // of the parse layer check. The BNG Service template's
+      // REDLINE_MULTIPLE_GEOMETRY_COLUMNS file, in
+      // describeServiceTemplateImports, is the other witness.
       name: 'a Red Line Boundary layer with multiple geometry columns',
       file: RLB_MULTIPLE_GEOMETRY_FILE,
       expected: problem('GPKG_BASELINE_MULTIPLE_GEOMETRY_COLUMNS', {

@@ -113,7 +113,7 @@ below.
 
 #### Layout (BMD-1110, `error-file/controller.js` `dropoutPage`)
 
-The same page as the baseline flow's, described in full in [the baseline flow, Step 4](../upload-baseline/upload-baseline-file.flow.md). In short: a GOV.UK **Back** link to the upload page; H1 **"There is a problem with your file"** ("There is a problem with the service" for a service fault); the intro "You will need to fix the error(s) below and upload a new file to proceed." unless every problem shown is an eligibility problem or a service fault; then each problem under its H2 subheading, sections divided by a visible break, with a bulleted list of refs when its words are for several habitats or name none. Each code's words are in the `upload:` section of the frontend's `src/server/common/error-text/error-text.yaml`, copied into `test/pages/error-file.page.js` (`UPLOAD_ERRORS`). The metric tool link always opens in a new tab.
+The same page as the baseline flow's, described in full in [the baseline flow, Step 4](../upload-baseline/upload-baseline-file.flow.md). In short: a GOV.UK **Back** link to the upload page; H1 **"There is a problem with your file"** ("There is a problem with the service" for a service fault); the intro "You will need to fix the error(s) below and upload a new file to proceed." unless every problem shown is an eligibility problem or a service fault; then each problem under its H2 subheading, sections divided by a visible break, with a bulleted list of refs when its words are for several habitats or name none and the backend's details name the habitats (`BASELINE_TYPE_MISSING` details carry only `rowCount`, so it lists none). Each code's words are in the `upload:` section of the frontend's `src/server/common/error-text/error-text.yaml`, copied into `test/pages/error-file.page.js` (`UPLOAD_ERRORS`). The metric tool link always opens in a new tab.
 
 Codes the post-intervention journey tests reach, as the page shows them:
 
@@ -246,9 +246,10 @@ baseline_, BMD-1182 automated validation, 2026-11-02). The check sits apart from
 later in the import, so _failed replacement_ does not cover it:
 
 - **Area, tree, watercourse and Very Low hedgerow refusals** `[COVERED]`. One real file per
-  extraction path, each proving that file type is refused but not which habitat caused it, as the
-  page names none (frontend PR #447). These are the only tests that run a real GeoPackage through
-  this check; no backend integration test mentions the code.
+  extraction path, each proving that file type is refused. Since BMD-1110 the page lists the
+  habitat that caused it, and each test asserts that habitat (`H001`, `R001`, `HG001`). These are
+  the only tests that run a real GeoPackage through this check; no backend integration test
+  mentions the code.
 - **A refused file leaves an existing project untouched** `[COVERED]`. The area test uploads onto
   a different baseline (5.67 area units, against 641.73 for the refused file's matching baseline
   file), so replacing it should change the tile.

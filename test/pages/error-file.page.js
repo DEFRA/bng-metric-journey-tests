@@ -6,7 +6,8 @@ import { BasePage } from './base.page.js'
 // problem under its subheading (H2), sections divided by a visible break. The
 // words are the upload section of the frontend's
 // src/server/common/error-text/error-text.yaml, copied here as the page shows
-// them.
+// them. These assertions need that page, from frontend PR #581: merge this
+// with it, and run them against a frontend that has it deployed.
 
 export const FILE_PROBLEM_HEADING = 'There is a problem with your file'
 export const SERVICE_PROBLEM_HEADING = 'There is a problem with the service'
@@ -23,13 +24,20 @@ const METRIC_TOOL_LINK_TEXT = 'metric tool (spreadsheet) (opens in a new tab)'
 const useMetricTool = (before) =>
   `${before} Use the ${METRIC_TOOL_LINK_TEXT} to calculate biodiversity value.`
 
-const SHAPE_COLUMN = (ref) =>
+const shapeColumn = (ref) =>
   `${ref} has a shape column that is missing, misnamed, duplicated or of the wrong type.`
 const TEMPLATE_COLUMN =
   'A column is missing or set up differently from the template.'
 const REDLINE_MISSING = 'The red line boundary is missing.'
 
-const escapeRegExp = (text) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')
+// The subheadings more than two problems share.
+const SERVICE_ELIGIBILITY = 'Service eligibility'
+const GEOPACKAGE_LAYERS = 'Geopackage layers'
+const RED_LINE_BOUNDARY = 'Red line boundary'
+const HABITAT_PARCELS = 'Habitat parcels'
+
+const escapeRegExp = (text) =>
+  text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)
 
 /**
  * Each upload error the journey tests meet: its subheading and its words, for
@@ -39,40 +47,40 @@ const escapeRegExp = (text) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')
 export const UPLOAD_ERRORS = Object.freeze({
   // Eligibility: the page shows these alone, with no line about uploading.
   HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE: {
-    subheading: 'Service eligibility',
+    subheading: SERVICE_ELIGIBILITY,
     body: useMetricTool(
       'Very high and high distinctiveness habitats are not yet included in this service.'
     )
   },
   IRREPLACEABLE_HABITAT: {
-    subheading: 'Service eligibility',
+    subheading: SERVICE_ELIGIBILITY,
     body: useMetricTool(
       'Irreplaceable habitats are not yet included in this service.'
     )
   },
   BASELINE_NOT_ENHANCEABLE: {
-    subheading: 'Service eligibility',
+    subheading: SERVICE_ELIGIBILITY,
     body: useMetricTool(
       'Your project contains habitats that have been enhanced to a level which is not yet included in this service.'
     )
   },
   REDLINE_OUTSIDE_ENGLAND: {
-    subheading: 'Service eligibility',
+    subheading: SERVICE_ELIGIBILITY,
     body: useMetricTool('The red line boundary is outside of England.')
   },
 
   // The file's layers and columns.
   GPKG_MISSING_LAYER: {
-    subheading: 'Geopackage layers',
+    subheading: GEOPACKAGE_LAYERS,
     body: 'A required feature layer is missing from your Geopackage file.'
   },
   GPKG_BASELINE_GEOMETRY_TYPE_NAME: {
-    subheading: 'Geopackage layers',
-    body: SHAPE_COLUMN
+    subheading: GEOPACKAGE_LAYERS,
+    body: shapeColumn
   },
   GPKG_BASELINE_MULTIPLE_GEOMETRY_COLUMNS: {
-    subheading: 'Geopackage layers',
-    body: SHAPE_COLUMN
+    subheading: GEOPACKAGE_LAYERS,
+    body: shapeColumn
   },
   GPKG_BASELINE_MISSING_COLUMN: {
     subheading: 'Template',
@@ -88,74 +96,74 @@ export const UPLOAD_ERRORS = Object.freeze({
   },
 
   // The red line boundary.
-  NO_REDLINE: { subheading: 'Red line boundary', body: REDLINE_MISSING },
+  NO_REDLINE: { subheading: RED_LINE_BOUNDARY, body: REDLINE_MISSING },
   GPKG_RLB_NO_POLYGON: {
-    subheading: 'Red line boundary',
+    subheading: RED_LINE_BOUNDARY,
     body: REDLINE_MISSING
   },
   GPKG_RLB_TOO_MANY_POLYGONS: {
-    subheading: 'Red line boundary',
+    subheading: RED_LINE_BOUNDARY,
     body: 'This file contains more than one red line boundary.'
   },
   GPKG_RLB_NO_GEOMETRY_COLUMN: {
-    subheading: 'Red line boundary',
+    subheading: RED_LINE_BOUNDARY,
     body: 'The red line boundary layer has no shapes, or shapes that cannot be read.'
   },
   REDLINE_INVALID_GEOMETRY: {
-    subheading: 'Red line boundary',
+    subheading: RED_LINE_BOUNDARY,
     body: 'The red line boundary is overlapping itself.'
   },
   AREA_SUM_MISMATCH: {
-    subheading: 'Red line boundary',
+    subheading: RED_LINE_BOUNDARY,
     body: 'The area of your red line boundary does not match the total area of your parcels.'
   },
 
   // Habitat parcels.
   POST_INTERVENTION_TABLES_EMPTY: {
-    subheading: 'Habitat parcels',
+    subheading: HABITAT_PARCELS,
     body: 'Your file does not contain any post-intervention habitats.'
   },
   AREA_PARCELS_INVALID_GEOMETRY: {
-    subheading: 'Habitat parcels',
+    subheading: HABITAT_PARCELS,
     body: (ref) => `${ref} is overlapping itself.`
   },
   // Always two parcels, so always worded for several, each pair a bullet:
   // "H002 and H003".
   PARCEL_OVERLAPS: {
-    subheading: 'Habitat parcels',
+    subheading: HABITAT_PARCELS,
     body: (ref) => `${ref} is overlapping another parcel.`,
     bodySeveral: 'These parcels are overlapping.'
   },
   AREA_PARCELS_TOO_SMALL: {
-    subheading: 'Habitat parcels',
+    subheading: HABITAT_PARCELS,
     body: (ref) => `${ref} is smaller than 1 square metre.`
   },
   SLIVERS_OUTSIDE_REDLINE: {
-    subheading: 'Habitat parcels',
+    subheading: HABITAT_PARCELS,
     body: (ref) =>
       `Part of ${ref} is a thin strip of land (a sliver) outside the red line boundary.`
   },
   AREA_PARCELS_OUTSIDE_REDLINE: {
-    subheading: 'Habitat parcels',
+    subheading: HABITAT_PARCELS,
     body: (ref) => `${ref} is outside the red line boundary.`
   },
   BASELINE_TYPE_MISSING: {
-    subheading: 'Habitat parcels',
+    subheading: HABITAT_PARCELS,
     body: 'This retained or enhanced habitat does not have a baseline habitat type.'
   },
   BASELINE_HABITATS_INCOMPLETE: {
-    subheading: 'Habitat parcels',
+    subheading: HABITAT_PARCELS,
     body: (ref) =>
       `Baseline habitat ${ref} cannot be processed by the service due to a missing or incompatible value.`,
     bodySeveral:
       'These baseline habitats cannot be processed by the service due to missing or incompatible values.'
   },
   HABITAT_REF_MISSING: {
-    subheading: 'Habitat parcels',
+    subheading: HABITAT_PARCELS,
     body: 'Your file contains a habitat with no habitat reference.'
   },
   HABITAT_REF_INVALID_CHARACTERS: {
-    subheading: 'Habitat parcels',
+    subheading: HABITAT_PARCELS,
     body: 'This habitat reference contains characters that are not allowed.'
   },
 
@@ -271,7 +279,7 @@ export class ErrorFilePage extends BasePage {
   /** The bullet that names exactly `text`. */
   listItem(text) {
     return this.listItems.filter({
-      hasText: new RegExp(`^\\s*${escapeRegExp(text)}\\s*$`)
+      hasText: new RegExp(String.raw`^\s*${escapeRegExp(text)}\s*$`)
     })
   }
 
