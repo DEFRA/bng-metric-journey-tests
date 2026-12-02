@@ -9,8 +9,8 @@ import { BasePage } from './base.page.js'
 import { WATERCOURSES } from '@utils/unit-type-labels.js'
 
 // Column order is fixed by `buildColumns` in
-// common/helpers/baseline-habitat-grid.js. Seven columns, not the area page's
-// eight: "Broad habitat" is an extraColumn the linear pages do not pass,
+// common/helpers/baseline-habitat-grid.js. Eleven columns, not the area page's
+// twelve: "Broad habitat" is an extraColumn the linear pages do not pass,
 // because the field does not apply to watercourses.
 const COLUMN = {
   ref: 0,

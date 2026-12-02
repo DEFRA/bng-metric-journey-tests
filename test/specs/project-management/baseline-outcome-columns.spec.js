@@ -49,7 +49,7 @@ async function expectEveryRowAddsUp(baselinePage, suffix) {
 // parents, so it has none, and shows "No data".
 test.describe(
   'Baseline grids — Retained, Enhanced and Lost after a post-intervention upload (BMD-1206)',
-  { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
+  { tag: ['@project-management', '@regression', SERVICE_TEMPLATE_ONLY] },
   () => {
     test.use({ storageState: STORAGE_STATE })
     test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
