@@ -21,7 +21,11 @@ const COLUMN = {
   habitatType: 5,
   distinctiveness: 6,
   condition: 7,
-  strategicSignificance: 8
+  strategicSignificance: 8,
+  // BMD-1206: what the post-intervention habitats retain, enhance and lose.
+  retained: 9,
+  enhanced: 10,
+  lost: 11
 }
 
 /**

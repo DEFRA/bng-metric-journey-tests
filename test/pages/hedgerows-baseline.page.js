@@ -9,8 +9,8 @@ import { BasePage } from './base.page.js'
 import { HEDGEROWS } from '@utils/unit-type-labels.js'
 
 // Column order is fixed by `buildColumns` in
-// common/helpers/baseline-habitat-grid.js. Seven columns, not the area page's
-// eight: "Broad habitat" is an extraColumn the linear pages do not pass, because
+// common/helpers/baseline-habitat-grid.js. Eleven columns, not the area page's
+// twelve: "Broad habitat" is an extraColumn the linear pages do not pass, because
 // the field does not apply to hedgerows.
 const COLUMN = {
   ref: 0,
@@ -20,7 +20,11 @@ const COLUMN = {
   habitatType: 4,
   distinctiveness: 5,
   condition: 6,
-  strategicSignificance: 7
+  strategicSignificance: 7,
+  // BMD-1206: what the post-intervention habitats retain, enhance and lose.
+  retained: 8,
+  enhanced: 9,
+  lost: 10
 }
 
 /**

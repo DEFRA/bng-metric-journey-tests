@@ -89,7 +89,12 @@ const COLUMN_HEADINGS = [
   'Habitat type',
   'Distinctiveness',
   'Condition',
-  'Strategic significance'
+  'Strategic significance',
+  // BMD-1206: what the post-intervention habitats retain, enhance and lose of
+  // each baseline habitat, after the existing columns.
+  'Retained',
+  'Enhanced',
+  'Lost'
 ]
 
 // "{label} ({multiplier})". The score is REQUIRED, not optional: the controller
