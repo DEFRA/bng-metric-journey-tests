@@ -331,6 +331,8 @@ With `SERVICE_TEMPLATE_ENABLED=true` the service takes only BNG Service template
 
 Each code has no single-problem page, so each is the list layout: "We couldn't accept your post-intervention file", the code's text as a heading, and one item per habitat it names.
 
+The service does not accept irreplaceable habitats (BMD-1099, `IRREPLACEABLE_HABITAT`), at either stage: `irreplaceable-area-habitat-post-intervention-only.gpkg`, the woodland H002 marked Yes in its post-intervention row only (its baseline row No), is refused at this upload on the service eligibility page ("There is a problem with your file", H2 "Service eligibility", "Irreplaceable habitats are not yet included in this service. Use the metric tool (spreadsheet) to calculate biodiversity value."), with no way back to uploading; the "BNG Service template refusals" describe holds it. The baseline upload's checks of the same code are in [the baseline flow](../upload-baseline/upload-baseline-file.flow.md).
+
 ### Landing — project summary (separate flow)
 
 On a successful upload the user lands on `GET /projects/{id}/project-summary` (BMD-1043; it was `GET /projects/{id}/post-intervention-habitat-list`, now removed). That page, the unit-type post-intervention pages that list the features, and the post-intervention habitat-detail journey are documented separately and are **out of scope** for this flow:
