@@ -1,3 +1,4 @@
+import { clickAndWaitForDownload } from '@utils/download.js'
 import { readTileUnits, readTileValue } from '@utils/tile-value.js'
 import {
   areaTradingRulesLink,
@@ -269,18 +270,10 @@ export class ProjectSummaryPage extends BasePage {
    * @param {'xlsm'|'xlsx'} format
    */
   async downloadMetric(format) {
-    const download = this.page.waitForEvent('download', {
-      timeout: METRIC_DOWNLOAD_TIMEOUT_MS
+    return clickAndWaitForDownload(this.page, this.metricLink(format), {
+      label: `metric ${format}`,
+      timeoutMs: METRIC_DOWNLOAD_TIMEOUT_MS
     })
-    await this.metricLink(format).click()
-    try {
-      return await download
-    } catch (error) {
-      throw new Error(
-        `No metric ${format} download within ${METRIC_DOWNLOAD_TIMEOUT_MS} ms. The service may have shown an error page instead: "${await this.page.title()}" at ${this.page.url()}`,
-        { cause: error }
-      )
-    }
   }
 
   /** An action's link, by its text — "View baseline hedgerows list". */

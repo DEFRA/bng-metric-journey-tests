@@ -10,6 +10,8 @@ export const SUMMARY = 'Summary'
 // types, and unlike Hedgerows/Watercourses it is not habitat-gated — it renders
 // on every page the nav is built for, always last.
 export const REPORTS = 'Reports'
+// BMD-1137: the Flags page's nav item, landmark and heading.
+export const FLAGS = 'Flags'
 export const BASELINE_NAV_CHILD = 'Baseline'
 
 // The Status tag on the habitat details grids (BMD-1101 baseline, BMD-1102

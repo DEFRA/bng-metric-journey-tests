@@ -1,3 +1,5 @@
+import { FLAGS } from '@utils/unit-type-labels.js'
+
 import { BasePage } from './base.page.js'
 
 // The table's columns, in rendered order (BMD-1137).
@@ -21,8 +23,8 @@ export const FLAGS_COLUMNS = [
 export class FlagsPage extends BasePage {
   constructor(page) {
     super(page)
-    this.heading = page.getByRole('heading', { name: 'Flags', level: 1 })
-    this.navigation = page.getByRole('navigation', { name: 'Flags' })
+    this.heading = page.getByRole('heading', { name: FLAGS, level: 1 })
+    this.navigation = page.getByRole('navigation', { name: FLAGS })
     this.table = page.getByTestId('flags-table')
     this.noFlagsMessage = page.getByTestId('no-flags-message')
     this.notWorkedOutMessage = page.getByTestId('flags-not-worked-out-message')
@@ -39,7 +41,7 @@ export class FlagsPage extends BasePage {
 
   /** The nav item for the current page, rendered as text rather than a link. */
   currentNavItem() {
-    return this.navigation.getByText('Flags', { exact: true })
+    return this.navigation.getByText(FLAGS, { exact: true })
   }
 
   columnHeaders() {

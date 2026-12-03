@@ -1,3 +1,4 @@
+import { clickAndWaitForDownload } from '@utils/download.js'
 import { reportPdfPath } from '@utils/report-navigation.js'
 
 import { BasePage } from './base.page.js'
@@ -66,17 +67,9 @@ export class ProjectReportsPage extends BasePage {
    * That fails here, naming the page the browser showed instead.
    */
   async downloadSiteReport() {
-    const download = this.page.waitForEvent('download', {
-      timeout: DOWNLOAD_TIMEOUT_MS
+    return clickAndWaitForDownload(this.page, this.downloadLink, {
+      label: 'site report',
+      timeoutMs: DOWNLOAD_TIMEOUT_MS
     })
-    await this.downloadLink.click()
-    try {
-      return await download
-    } catch (error) {
-      throw new Error(
-        `No site report download within ${DOWNLOAD_TIMEOUT_MS} ms. The service may have shown an error page instead: "${await this.page.title()}" at ${this.page.url()}`,
-        { cause: error }
-      )
-    }
   }
 }

@@ -12,6 +12,7 @@ import {
   getRunNoWatercoursesProject
 } from '@utils/run-projects.js'
 import { SERVICE_TEMPLATE_ONLY } from '@utils/template-run.js'
+import { FLAGS } from '@utils/unit-type-labels.js'
 import { noBaselineSummaryRedirectHref } from '@utils/upload-file-navigation.js'
 
 const E2E_SKIP_REASON = 'Requires stub auth — not available in e2e mode'
@@ -171,7 +172,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       async ({ projectSummaryPage, flagsPage, page }) => {
         await projectSummaryPage.open(project.id)
 
-        await projectSummaryPage.navLink('Flags').click()
+        await projectSummaryPage.navLink(FLAGS).click()
 
         await expect(page).toHaveURL(`/projects/${project.id}/flags`)
         await expect(flagsPage.heading).toBeVisible()
@@ -298,7 +299,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         expect(
           descriptions.filter((description) => /to review$/.test(description))
         ).toEqual([])
-        await expect(projectSummaryPage.navLink('Flags')).toBeVisible()
+        await expect(projectSummaryPage.navLink(FLAGS)).toBeVisible()
       })
     }
   )
