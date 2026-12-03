@@ -97,8 +97,7 @@ const BASE_DATA_OUT_OF_SCOPE = ['HG001', 'R001']
 const OVERLAPPING_ANOTHER_PARCEL = 'is overlapping another parcel'
 const OUTSIDE_THE_RED_LINE = 'outside the red line boundary'
 const SLIVER = 'a thin strip of land (a sliver)'
-const RED_LINE_OVERLAPPING_ITSELF =
-  'The red line boundary is overlapping itself.'
+const RED_LINE_NOT_VALID = 'The red line boundary is not a valid shape.'
 const COMMENT_INVALID =
   'Your file contains a comment which uses invalid characters.'
 
@@ -997,7 +996,7 @@ const GEOMETRIC_GATE_CASES = [
     title:
       'a self-intersecting redline boundary with out-of-scope habitats shows only the eligibility problem',
     fixture: 'Baseline - self intersecting redline.gpkg',
-    hidden: RED_LINE_OVERLAPPING_ITSELF
+    hidden: RED_LINE_NOT_VALID
   }
 ]
 

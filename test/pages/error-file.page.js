@@ -111,7 +111,7 @@ export const UPLOAD_ERRORS = Object.freeze({
   },
   REDLINE_INVALID_GEOMETRY: {
     subheading: RED_LINE_BOUNDARY,
-    body: 'The red line boundary is overlapping itself.'
+    body: 'The red line boundary is not a valid shape. For example, its outline crosses itself.'
   },
   AREA_SUM_MISMATCH: {
     subheading: RED_LINE_BOUNDARY,
@@ -125,7 +125,8 @@ export const UPLOAD_ERRORS = Object.freeze({
   },
   AREA_PARCELS_INVALID_GEOMETRY: {
     subheading: HABITAT_PARCELS,
-    body: (ref) => `${ref} is overlapping itself.`
+    body: (ref) =>
+      `${ref} is not a valid shape. For example, its outline crosses itself.`
   },
   // Always two parcels, so always worded for several, each pair a bullet:
   // "H002 and H003".
@@ -190,7 +191,7 @@ export const UPLOAD_ERRORS = Object.freeze({
   STAGED_HABITAT_DEGRADE_NOT_VALID: {
     subheading: 'Links to the baseline',
     body: (ref) =>
-      `${ref} is recorded as created but has not changed from its baseline. Record it as retained or enhanced. Additionally, enter 30+ as the years created in advance.`
+      `${ref} is recorded as created, in the same habitat type as its baseline habitat. If its condition gets worse, enter a lower condition and 30+ as the years created in advance. If it is cleared and put back, enter its delay in starting habitat creation. If it does not change, record it as retained or enhanced.`
   },
 
   // While uploading.

@@ -129,7 +129,7 @@ Codes the post-intervention journey tests reach, as the page shows them:
 | `TEXT_TOO_LONG`                                                     | Template              | "One or more values are longer than their column allows. Shorten them and upload the file again.", the habitat listed            |
 | `COMMENT_INVALID_CHARACTERS`                                        | Comments              | "Your file contains a comment which uses invalid characters. Comments can only use UTF8 characters.", listed by fid              |
 | `TREE_NOT_ENHANCEABLE`                                              | Trees                 | "One or more trees are enhanced, but their baseline tree is in Good condition ...", the tree listed                              |
-| `STAGED_BASELINE_DRIFTED`, `STAGED_HABITAT_DEGRADE_NOT_VALID`       | Links to the baseline | "{ref} has been changed since ...", "{ref} is recorded as created but has not changed from its baseline ..."                     |
+| `STAGED_BASELINE_DRIFTED`, `STAGED_HABITAT_DEGRADE_NOT_VALID`       | Links to the baseline | "{ref} has been changed since ...", "{ref} is recorded as created, in the same habitat type as its baseline habitat ..."         |
 | `HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE`, `BASELINE_NOT_ENHANCEABLE`  | Service eligibility   | Eligibility: shown alone, no intro, the habitats listed, with the metric tool link                                               |
 | `VALIDATION_FAILED` (e.g. a 404 for another user's project)         | Service error         | "The service is not currently working as expected. Try again later."                                                             |
 
@@ -295,7 +295,7 @@ With `SERVICE_TEMPLATE_ENABLED=true` the service takes only BNG Service template
 - **BNG Service template only (`@service-template-only`, "BNG Service template file checks"):**
   - a baseline-stage file (`small-site-baseline.gpkg`) → `/error-file`, `POST_INTERVENTION_TABLES_EMPTY`: "Your file does not contain any post-intervention habitats.";
   - a changed parent shape (`lineage-parent-geom-mismatch.gpkg`), over a stored small site → `/error-file`, `STAGED_BASELINE_DRIFTED`: "H001 has been changed since its post-intervention habitats were created from it."; the stored project keeps HG005a;
-  - a hedgerow that gets worse with no years in advance (`degrade-hedgerow-advance-missing.gpkg`) → `/error-file`, `STAGED_HABITAT_DEGRADE_NOT_VALID`: "HG017 is recorded as created but has not changed from its baseline. …";
+  - a hedgerow that gets worse with no years in advance (`degrade-hedgerow-advance-missing.gpkg`) → `/error-file`, `STAGED_HABITAT_DEGRADE_NOT_VALID`: "HG017 is recorded as created, in the same habitat type as its baseline habitat. …";
   - a watercourse whose encroachment alone gets worse, 10 years in advance (`watercourse-degraded.gpkg`) → accepted, R003 listed.
 
 Each is the one problem on the page, under "Habitat parcels" or "Links to the baseline", its words naming the habitat (BMD-1110).
