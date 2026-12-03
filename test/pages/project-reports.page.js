@@ -15,9 +15,10 @@ const DOWNLOAD_TIMEOUT_MS = 45_000
  * reasons it does NOT extend `UnitTypeSummaryPage` despite sharing the layout:
  *
  *  - The navigation landmark is named **"Reports"**, not "Project summary".
- *    `appProjectNavigation` renders `<nav aria-label="{{ params.label }}">` and
- *    this is the only template in the service passing anything else, so
- *    `UnitTypeSummaryPage`'s nav locator finds nothing here.
+ *    `appProjectNavigation` renders `<nav aria-label="{{ params.label }}">`.
+ *    Reports, Flags ("Flags", BMD-1137) and Project details (its heading)
+ *    each pass their own label, so `UnitTypeSummaryPage`'s nav locator finds
+ *    nothing on any of them.
  *  - The download control is a `govukButton` rendered as an **anchor**. It has
  *    a link role, not a button role; `data-testid="site-report-link"` is the
  *    stable hook and is what this page object uses.

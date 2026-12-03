@@ -79,8 +79,9 @@ test.describe('project-management', { tag: '@project-management' }, () => {
     )
 
     // The navigation landmark on THIS page is named "Reports", not "Project
-    // summary" — project-reports/index.njk is the only template in the service
-    // passing a different label to appProjectNavigation. Asserted here so the
+    // summary". The Reports and Flags pages (and Project details, by its
+    // heading) pass their own label to appProjectNavigation; the summary and
+    // unit-type pages pass "Project summary". Asserted here so the
     // day it is made consistent, this test says so rather than the page object
     // silently matching nothing.
     test('the navigation landmark is named after the page, not the summary', async ({
