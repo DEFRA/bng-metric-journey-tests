@@ -12,6 +12,15 @@ export const FLAGS_COLUMNS = [
   'Supporting information'
 ]
 
+// The Flag cell is a list, one item per flag; every other cell is text.
+async function readCell(cell, column) {
+  if (column === 'Flag') {
+    const lines = await cell.getByRole('listitem').allInnerTexts()
+    return lines.map((text) => text.trim())
+  }
+  return (await cell.innerText()).trim()
+}
+
 /**
  * The Flags page (`/projects/{id}/flags`, BMD-1137): every orange flag in the
  * project, one row per flagged habitat.
@@ -74,17 +83,13 @@ export class FlagsPage extends BasePage {
     return Promise.all(
       rows.map(async (row) => {
         const cells = row.getByRole('cell')
-        const values = {}
-        for (const [index, column] of FLAGS_COLUMNS.entries()) {
-          const cell = cells.nth(index)
-          values[column] =
-            column === 'Flag'
-              ? (await cell.getByRole('listitem').allInnerTexts()).map((text) =>
-                  text.trim()
-                )
-              : (await cell.innerText()).trim()
-        }
-        return values
+        const entries = await Promise.all(
+          FLAGS_COLUMNS.map(async (column, index) => [
+            column,
+            await readCell(cells.nth(index), column)
+          ])
+        )
+        return Object.fromEntries(entries)
       })
     )
   }

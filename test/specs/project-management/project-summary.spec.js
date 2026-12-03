@@ -2083,6 +2083,10 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         'each format downloads a real workbook named after the project and the date',
         { tag: ['@smoke', '@happy-path'] },
         async ({ projectSummaryPage }) => {
+          // Two downloads, each allowed 45 s by the page object, so a slow
+          // first build cannot leave the second to the test timeout instead
+          // of its own "no download" message.
+          test.slow()
           await projectSummaryPage.open(project.id)
 
           for (const { format, hasMacros } of METRIC_FORMATS) {
