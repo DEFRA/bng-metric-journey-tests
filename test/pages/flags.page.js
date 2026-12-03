@@ -1,0 +1,113 @@
+import { BasePage } from './base.page.js'
+
+// The table's columns, in rendered order (BMD-1137).
+export const FLAGS_COLUMNS = [
+  'Stage',
+  'Ref',
+  'Unit type',
+  'Habitat type',
+  'Flag',
+  'Supporting information'
+]
+
+/**
+ * The Flags page (`/projects/{id}/flags`, BMD-1137): every orange flag in the
+ * project, one row per flagged habitat.
+ *
+ * Its navigation landmark is named "Flags", not "Project summary", so the
+ * summary pages' nav locators find nothing here. The Flag cell is a list,
+ * one item per flag.
+ */
+export class FlagsPage extends BasePage {
+  constructor(page) {
+    super(page)
+    this.heading = page.getByRole('heading', { name: 'Flags', level: 1 })
+    this.navigation = page.getByRole('navigation', { name: 'Flags' })
+    this.table = page.getByTestId('flags-table')
+    this.noFlagsMessage = page.getByTestId('no-flags-message')
+    this.notWorkedOutMessage = page.getByTestId('flags-not-worked-out-message')
+    this.uploadFileButton = page.getByTestId('upload-file-button')
+  }
+
+  async open(id) {
+    return super.open(`/projects/${id}/flags`)
+  }
+
+  caption(projectName) {
+    return this.page.getByText(projectName, { exact: true })
+  }
+
+  /** The nav item for the current page, rendered as text rather than a link. */
+  currentNavItem() {
+    return this.navigation.getByText('Flags', { exact: true })
+  }
+
+  columnHeaders() {
+    return this.table.getByRole('columnheader')
+  }
+
+  /** A column heading's sort button, injected by the MOJ component. */
+  sortButton(column) {
+    return this.columnHeaders()
+      .filter({ hasText: column })
+      .getByRole('button', { name: column })
+  }
+
+  columnHeader(column) {
+    return this.columnHeaders().nth(FLAGS_COLUMNS.indexOf(column))
+  }
+
+  bodyRows() {
+    return this.table
+      .getByRole('row')
+      .filter({ has: this.page.getByRole('cell') })
+  }
+
+  /**
+   * Every body row as an object keyed by column name. The Flag cell reads as
+   * an array of its list items, in rendered order.
+   */
+  async rows() {
+    const rows = await this.bodyRows().all()
+    return Promise.all(
+      rows.map(async (row) => {
+        const cells = row.getByRole('cell')
+        const values = {}
+        for (const [index, column] of FLAGS_COLUMNS.entries()) {
+          const cell = cells.nth(index)
+          values[column] =
+            column === 'Flag'
+              ? (await cell.getByRole('listitem').allInnerTexts()).map((text) =>
+                  text.trim()
+                )
+              : (await cell.innerText()).trim()
+        }
+        return values
+      })
+    )
+  }
+
+  /** Every value in a column, in rendered order. */
+  async columnValues(column) {
+    const rows = await this.bodyRows().all()
+    const index = FLAGS_COLUMNS.indexOf(column)
+    const values = await Promise.all(
+      rows.map((row) => row.getByRole('cell').nth(index).innerText())
+    )
+    return values.map((value) => value.trim())
+  }
+
+  /** The number of flags listed across every row. */
+  async flagCount() {
+    return this.table.getByRole('listitem').count()
+  }
+
+  /** A row's Ref link, picked by its Stage and Ref. */
+  refLink(stage, reference) {
+    return this.bodyRows()
+      .filter({
+        has: this.page.getByRole('cell', { name: stage, exact: true })
+      })
+      .getByRole('link', { name: reference, exact: true })
+  }
+}

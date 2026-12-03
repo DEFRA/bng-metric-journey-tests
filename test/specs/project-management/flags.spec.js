@@ -1,0 +1,376 @@
+import { test, expect } from '@fixtures'
+import { FLAGS_COLUMNS } from '@pages/flags.page.js'
+import { STORAGE_STATE, skipInE2e } from '@utils/env.js'
+import {
+  describeRoleEnforcement,
+  describeUnauthenticatedAccess
+} from '@utils/access-checks.js'
+import { setupProject } from '@utils/project-helpers.js'
+import {
+  getRunAllUnitTypesPostInterventionProject,
+  getRunNoHedgerowsPostInterventionProject,
+  getRunNoWatercoursesProject
+} from '@utils/run-projects.js'
+import { SERVICE_TEMPLATE_ONLY } from '@utils/template-run.js'
+import { noBaselineSummaryRedirectHref } from '@utils/upload-file-navigation.js'
+
+const E2E_SKIP_REASON = 'Requires stub auth — not available in e2e mode'
+const PROJECT_LABEL = 'Flags test'
+const HTTP_BAD_REQUEST = 400
+const HTTP_NOT_FOUND = 404
+// The route validates `{id}` as a uuidv4, and Hapi runs validation before the
+// role pre-handler, so the role check needs a v4-shaped id that is nobody's.
+const V4_PROJECT_ID = '00000000-0000-4000-8000-000000000000'
+const UNKNOWN_UUID_V4 = 'aaaaaaaa-bbbb-4ccc-bddd-ffffffffffff'
+// A shared project may be built (two uploads) by whichever test asks first.
+const SHARED_BUILD_TIMEOUT = 180_000
+
+// The wording the frontend gives each code (orange-flags.js, BMD-1137 AC2).
+const FLAG1 = 'Provide evidence that the habitat has reached target condition.'
+const FLAG6 =
+  "'Low' difficulty only applies if the new habitat is fully implemented before removing any others."
+const FLAG7 =
+  "Provide evidence to show that the 'fairly' category has been used correctly."
+
+// watercourse-degraded.gpkg (getRunNoHedgerowsPostInterventionProject in the
+// BNG Service template run). The backend flags R003 at both stages: its
+// baseline Ditches is in Fairly Poor condition (FLAG7), and its Created
+// replacement raises FLAG1, FLAG6 and FLAG7. H001, R001 and R002 are Retained,
+// and R004's Created row raises nothing, so none of them is listed. Rows
+// sharing a Ref fall back to stage order, Baseline first.
+const DEGRADED_WATERCOURSE_ROWS = [
+  {
+    Stage: 'Baseline',
+    Ref: 'R003',
+    'Unit type': 'Watercourse',
+    'Habitat type': 'Ditches',
+    Flag: [FLAG7],
+    'Supporting information': 'No data'
+  },
+  {
+    Stage: 'Created',
+    Ref: 'R003',
+    'Unit type': 'Watercourse',
+    'Habitat type': 'Ditches',
+    Flag: [FLAG1, FLAG6, FLAG7],
+    'Supporting information': 'Encroachment increases, with no other impact'
+  }
+]
+// The Actions row counts flags, not habitats: one on the baseline R003 and
+// three on the Created one.
+const DEGRADED_WATERCOURSE_FLAG_COUNT = 4
+
+// The sortable table compares a Ref by its data-sort-value, which pads every
+// run of digits, so "H9" sorts before "H10".
+function refSortKey(reference) {
+  return reference.replaceAll(/\d+/g, (digits) => digits.padStart(12, '0'))
+}
+
+/**
+ * Whether the Refs are in ascending order within each run of equal values in
+ * the sorted column — the tie-by-Ref rule.
+ */
+function tiesInRefOrder(sortedValues, refs) {
+  return sortedValues.every(
+    (value, index) =>
+      index === 0 ||
+      value !== sortedValues[index - 1] ||
+      refSortKey(refs[index - 1]).localeCompare(refSortKey(refs[index])) <= 0
+  )
+}
+
+// The Flags page (BMD-1137) and its Actions row on the project summary
+// (BMD-1202). Read-only: every describe reads a project other specs already
+// build through @utils/run-projects.js, so in CI (one worker) this file costs
+// no upload of its own. Serial so each shared build happens once.
+//
+// SOLE WITNESS that the flag codes the backend saves reach the page, in the
+// right stage, worded, and that the Actions row counts what the page lists.
+// The frontend unit tests (flags/controller.test.js, orange-flags.test.js,
+// action-rows.test.js) hand the page fabricated projects, and the backend's
+// integration-tests/orange-flags.test.js never renders. Do not delete without
+// another test that renders flags from a real upload.
+//
+// Not witnessed here: the "Flags have not been checked" inset. It needs a
+// project saved before BMD-822, which no upload can now produce; its rendering
+// is covered by flags/controller.test.js. See flags.flow.md.
+test.describe('project-management', { tag: '@project-management' }, () => {
+  test.describe.configure({ mode: 'serial', timeout: SHARED_BUILD_TIMEOUT })
+
+  // ─── Page content ───────────────────────────────────────────────────────────
+
+  test.describe('Flags — page content', { tag: SERVICE_TEMPLATE_ONLY }, () => {
+    test.use({ storageState: STORAGE_STATE })
+    test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+
+    let project
+    test.beforeAll(async ({ browser }) => {
+      project = await getRunNoHedgerowsPostInterventionProject(browser)
+    })
+
+    test(
+      'lists each flagged habitat with its stage, type, worded flags in code order and supporting information',
+      { tag: '@smoke' },
+      async ({ flagsPage }) => {
+        await flagsPage.open(project.id)
+
+        await expect(flagsPage.heading).toBeVisible()
+        await expect(flagsPage.caption(project.name)).toBeVisible()
+        await expect(flagsPage.currentNavItem()).toBeVisible()
+        await expect(flagsPage.currentNavItem()).toHaveAttribute(
+          'aria-current',
+          'page'
+        )
+        await expect(flagsPage.columnHeaders()).toHaveText(FLAGS_COLUMNS)
+
+        // AC3/AC5: Retained habitats and unflagged ones are left out, rows
+        // are in Ref order, and a habitat's flags read FLAG1 to FLAG10.
+        expect(await flagsPage.rows()).toEqual(DEGRADED_WATERCOURSE_ROWS)
+
+        await expect(flagsPage.noFlagsMessage).toBeHidden()
+        await expect(flagsPage.notWorkedOutMessage).toBeHidden()
+      }
+    )
+  })
+
+  // ─── Entry points ───────────────────────────────────────────────────────────
+
+  test.describe('Flags — entry points', { tag: SERVICE_TEMPLATE_ONLY }, () => {
+    test.use({ storageState: STORAGE_STATE })
+    test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+
+    let project
+    test.beforeAll(async ({ browser }) => {
+      project = await getRunNoHedgerowsPostInterventionProject(browser)
+    })
+
+    // BMD-1202: the row counts flags, not flagged habitats, so its count is
+    // the number of Flag lines on the page it opens.
+    test(
+      "the summary's Actions row counts every flag on the Flags page it opens",
+      { tag: ['@regression', '@happy-path'] },
+      async ({ projectSummaryPage, flagsPage, page }) => {
+        await projectSummaryPage.open(project.id)
+
+        expect(await projectSummaryPage.actionDescriptions()).toContain(
+          `${DEGRADED_WATERCOURSE_FLAG_COUNT} flags to review`
+        )
+        await projectSummaryPage.actionLink('View flags').click()
+
+        await expect(page).toHaveURL(`/projects/${project.id}/flags`)
+        await expect(flagsPage.heading).toBeVisible()
+        expect(await flagsPage.flagCount()).toBe(
+          DEGRADED_WATERCOURSE_FLAG_COUNT
+        )
+      }
+    )
+
+    test(
+      'the Flags item in the left navigation opens the Flags page',
+      { tag: '@regression' },
+      async ({ projectSummaryPage, flagsPage, page }) => {
+        await projectSummaryPage.open(project.id)
+
+        await projectSummaryPage.navLink('Flags').click()
+
+        await expect(page).toHaveURL(`/projects/${project.id}/flags`)
+        await expect(flagsPage.heading).toBeVisible()
+      }
+    )
+  })
+
+  // ─── Habitat details link ───────────────────────────────────────────────────
+
+  test.describe(
+    'Flags — habitat details link',
+    { tag: SERVICE_TEMPLATE_ONLY },
+    () => {
+      test.use({ storageState: STORAGE_STATE })
+      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+
+      let project
+      test.beforeAll(async ({ browser }) => {
+        project = await getRunNoHedgerowsPostInterventionProject(browser)
+      })
+
+      // Each stage links to its own details page (AC9): the two R003 rows are
+      // different features with the same Ref.
+      test(
+        "a row's Ref opens that habitat's details page for its stage",
+        { tag: ['@regression', '@happy-path'] },
+        async ({ flagsPage, page }) => {
+          const opened = [
+            { stage: 'Baseline', path: '/baseline-habitat-details' },
+            { stage: 'Created', path: '/post-intervention-habitat-details' }
+          ]
+          for (const { stage, path } of opened) {
+            await flagsPage.open(project.id)
+            await flagsPage.refLink(stage, 'R003').click()
+
+            await expect(page, stage).toHaveURL(
+              new RegExp(`${path}\\?featureId=[^&]+&projectId=${project.id}$`)
+            )
+            await expect(
+              page.getByRole('heading', { level: 1, name: /R003/ }),
+              stage
+            ).toBeVisible()
+          }
+        }
+      )
+    }
+  )
+
+  // ─── Sorting ────────────────────────────────────────────────────────────────
+
+  test.describe(
+    'Flags — sorting',
+    { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
+    () => {
+      test.use({ storageState: STORAGE_STATE })
+      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+
+      let project
+      test.beforeAll(async ({ browser }) => {
+        project = await getRunAllUnitTypesPostInterventionProject(browser)
+      })
+
+      // The default site flags habitats on every unit type at every stage, so
+      // Unit type ties on most rows. The Flags table is the one grid whose Ref
+      // is not its first column: it names it with data-ref-column, and a tie
+      // must still fall back to Ref, ascending, in both directions.
+      test('sorting by Unit type groups the rows, with Refs ascending within each group in both directions', async ({
+        flagsPage
+      }) => {
+        await flagsPage.open(project.id)
+
+        for (const direction of ['ascending', 'descending']) {
+          await flagsPage.sortButton('Unit type').click()
+          await expect(flagsPage.columnHeader('Unit type')).toHaveAttribute(
+            'aria-sort',
+            direction
+          )
+
+          const unitTypes = await flagsPage.columnValues('Unit type')
+          const refs = await flagsPage.columnValues('Ref')
+          const groups = [...new Set(unitTypes)]
+          const expectedGroups = ['Area', 'Hedgerow', 'Watercourse']
+          expect(groups, direction).toEqual(
+            direction === 'ascending'
+              ? expectedGroups
+              : [...expectedGroups].reverse()
+          )
+          expect(tiesInRefOrder(unitTypes, refs), direction).toBe(true)
+        }
+      })
+    }
+  )
+
+  // ─── No flags ───────────────────────────────────────────────────────────────
+
+  test.describe(
+    'Flags — no flags',
+    { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
+    () => {
+      test.use({ storageState: STORAGE_STATE })
+      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+
+      let project
+      test.beforeAll(async ({ browser }) => {
+        project = await getRunNoWatercoursesProject(browser)
+      })
+
+      // trading-higher-deficit-not-covered-from-below-baseline.gpkg: the
+      // backend works the flags out and finds none, so every habitat has an
+      // empty orangeFlags. The page says so, and
+      // the summary has no flags row, though it still links the page.
+      test('a project with no flags says so, and its summary has no flags row', async ({
+        flagsPage,
+        projectSummaryPage
+      }) => {
+        await flagsPage.open(project.id)
+
+        await expect(flagsPage.noFlagsMessage).toHaveText('No orange flags')
+        await expect(flagsPage.table).toHaveCount(0)
+        await expect(flagsPage.notWorkedOutMessage).toHaveCount(0)
+
+        await projectSummaryPage.open(project.id)
+        const descriptions = await projectSummaryPage.actionDescriptions()
+        expect(
+          descriptions.filter((description) => /to review$/.test(description))
+        ).toEqual([])
+        await expect(projectSummaryPage.navLink('Flags')).toBeVisible()
+      })
+    }
+  )
+
+  // ─── Guard redirect ─────────────────────────────────────────────────────────
+
+  test.describe('Flags — guard redirect', { tag: '@regression' }, () => {
+    test.use({ storageState: STORAGE_STATE })
+    test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+
+    // The page's own copy of the no-baseline guard, sending the user to the
+    // summary, which in turn sends them to the upload-type page (BMD-1076).
+    test('a project with no baseline is redirected via the summary to the upload-type page', async ({
+      createProjectFlow,
+      projectDashboardPage,
+      flagsPage,
+      page
+    }) => {
+      const { id } = await setupProject(
+        createProjectFlow,
+        projectDashboardPage,
+        PROJECT_LABEL
+      )
+
+      await flagsPage.open(id)
+
+      await expect(page).toHaveURL(noBaselineSummaryRedirectHref(id))
+    })
+  })
+
+  // ─── Error state ────────────────────────────────────────────────────────────
+
+  test.describe('Flags — error state', { tag: '@regression' }, () => {
+    test.use({ storageState: STORAGE_STATE })
+    test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+
+    test('unknown project UUID returns the 404 error page', async ({
+      flagsPage,
+      page
+    }) => {
+      const response = await flagsPage.open(UNKNOWN_UUID_V4)
+
+      expect(response.status()).toBe(HTTP_NOT_FOUND)
+      await expect(page.getByRole('heading', { name: '404' })).toBeVisible()
+      await expect(flagsPage.heading).toBeHidden()
+    })
+  })
+
+  // ─── Cross-user visibility ──────────────────────────────────────────────────
+  //
+  // Covered in project-summary.spec.js, "Project summary — cross-user
+  // visibility", which already pays for the second user's context.
+
+  // ─── Route parameter validation ─────────────────────────────────────────────
+
+  test.describe(
+    'Flags — route parameter validation',
+    { tag: '@regression' },
+    () => {
+      test.use({ storageState: STORAGE_STATE })
+      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+
+      test('non-UUID id path param returns 400', async ({ page }) => {
+        const response = await page.goto('/projects/not-a-uuid/flags')
+
+        expect(response.status()).toBe(HTTP_BAD_REQUEST)
+      })
+    }
+  )
+
+  // ─── Access control ─────────────────────────────────────────────────────────
+
+  describeRoleEnforcement('Flags', 'flags', { projectId: V4_PROJECT_ID })
+  describeUnauthenticatedAccess('Flags', 'flags', { smoke: false })
+})

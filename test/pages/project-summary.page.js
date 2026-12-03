@@ -24,6 +24,10 @@ import {
 import { BasePage } from './base.page.js'
 
 const VIEW_ON_SITE_BASELINE_TEXT = 'View on-site baseline'
+// Long enough for the backend to fill the metric workbook (about a second and
+// a half a build), and shorter than the test timeout, so a missing download
+// fails with the message in downloadMetric.
+const METRIC_DOWNLOAD_TIMEOUT_MS = 45_000
 // BMD-857: the area-habitats baseline tile is the only one that links, and the
 // only one whose wording says "area". Its href is the area baseline page.
 const VIEW_ON_SITE_AREA_BASELINE_TEXT = 'View on-site area baseline'
@@ -243,6 +247,40 @@ export class ProjectSummaryPage extends BasePage {
       rows.map((row) => row.getByRole('cell').first().innerText())
     )
     return descriptions.map((description) => description.trim())
+  }
+
+  /**
+   * The download row's link for one format (BMD-1141): "Macro enabled
+   * (.xlsm)" or "Macro disabled (.xlsx)", each with a visually hidden
+   * " metric calculation spreadsheet".
+   *
+   * @param {'xlsm'|'xlsx'} format
+   */
+  metricLink(format) {
+    return this.actionsTable.getByTestId(`metric-${format}-link`)
+  }
+
+  /**
+   * Click a metric download link and resolve with the Playwright `Download`.
+   * The response is an attachment, so the page does not navigate. The link
+   * has no `download` attribute, so an error shows as a page and no download
+   * comes; that fails here, naming the page the browser showed instead.
+   *
+   * @param {'xlsm'|'xlsx'} format
+   */
+  async downloadMetric(format) {
+    const download = this.page.waitForEvent('download', {
+      timeout: METRIC_DOWNLOAD_TIMEOUT_MS
+    })
+    await this.metricLink(format).click()
+    try {
+      return await download
+    } catch (error) {
+      throw new Error(
+        `No metric ${format} download within ${METRIC_DOWNLOAD_TIMEOUT_MS} ms. The service may have shown an error page instead: "${await this.page.title()}" at ${this.page.url()}`,
+        { cause: error }
+      )
+    }
   }
 
   /** An action's link, by its text — "View baseline hedgerows list". */
