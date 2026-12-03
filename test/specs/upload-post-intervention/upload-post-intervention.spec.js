@@ -125,7 +125,8 @@ const MISSING_HABITAT_REF_FILE = 'Post-intervention - missing habitat ref.gpkg'
 const DISTINCTIVENESS_AND_MISSING_REF_FILE =
   'Post-intervention - habitat distinctiveness out of scope and missing habitat ref.gpkg'
 // The words of HABITAT_REF_MISSING, to show an eligibility problem hides it.
-const HABITAT_REF_MISSING_TEXT = problem('HABITAT_REF_MISSING').text
+// Words both the sentence for one and the sentence for several have.
+const HABITAT_REF_MISSING_TEXT = 'no habitat reference'
 // BMD-1100 (harness PR#223). H2-1's comment holds U+FFFD, the replacement
 // character a decoder writes for bad bytes, which the backend refuses as
 // non-UTF-8. In the second file it is 1,152 characters long.
@@ -559,7 +560,10 @@ function describeFailedReplacement() {
         await errorFilePage.expectDropout({
           backHref: uploadHref(id),
           intro: 'one',
-          problems: [problem('BASELINE_TYPE_MISSING', { items: [] })]
+          // Five rows, which the backend counts but does not name.
+          problems: [
+            problem('BASELINE_TYPE_MISSING', { several: true, items: [] })
+          ]
         })
 
         // Nothing was written: the uploaded baseline is still stored, and no
@@ -1884,6 +1888,7 @@ function describeServiceTemplateImports() {
           intro: 'several',
           problems: [
             problem('HABITAT_REF_MISSING', {
+              several: true,
               items: ['fid 1 (baseline)', 'fid 1 (post-intervention)']
             }),
             problem('COMMENT_INVALID_CHARACTERS', { items: ['fid 6'] })

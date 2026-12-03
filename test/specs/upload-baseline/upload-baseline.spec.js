@@ -971,6 +971,7 @@ function describeFieldValidation() {
           },
           'Baseline - missing habitat refs on every layer.gpkg',
           problem('HABITAT_REF_MISSING', {
+            several: true,
             items: ['fid 1', 'fid 2', 'fid 106', 'fid 94']
           })
         )
@@ -1313,6 +1314,7 @@ function describeServiceTemplateChecks() {
           title: 'a file missing habitat references on every layer',
           file: HABITAT_REF_MISSING_EVERY_LAYER,
           expected: problem('HABITAT_REF_MISSING', {
+            several: true,
             items: ['fid 1', 'fid 4', 'fid 2']
           })
         }

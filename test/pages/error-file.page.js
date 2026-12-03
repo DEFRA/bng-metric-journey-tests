@@ -149,7 +149,9 @@ export const UPLOAD_ERRORS = Object.freeze({
   },
   BASELINE_TYPE_MISSING: {
     subheading: HABITAT_PARCELS,
-    body: 'This retained or enhanced habitat does not have a baseline habitat type.'
+    body: 'This retained or enhanced habitat does not have a baseline habitat type.',
+    bodySeveral:
+      'These retained or enhanced habitats do not have a baseline habitat type.'
   },
   BASELINE_HABITATS_INCOMPLETE: {
     subheading: HABITAT_PARCELS,
@@ -160,11 +162,14 @@ export const UPLOAD_ERRORS = Object.freeze({
   },
   HABITAT_REF_MISSING: {
     subheading: HABITAT_PARCELS,
-    body: 'Your file contains a habitat with no habitat reference.'
+    body: 'Your file contains a habitat with no habitat reference.',
+    bodySeveral: 'These habitats have no habitat reference.'
   },
   HABITAT_REF_INVALID_CHARACTERS: {
     subheading: HABITAT_PARCELS,
-    body: 'This habitat reference contains characters that are not allowed.'
+    body: 'This habitat reference contains characters that are not allowed.',
+    bodySeveral:
+      'These habitat references contain characters that are not allowed.'
   },
 
   // Vertical habitats, trees and comments.
@@ -330,7 +335,8 @@ export class ErrorFilePage extends BasePage {
   }
 
   /**
-   * Assert one section's sentences, each visible, and its listed habitats.
+   * Assert one section's sentences, each visible, and the habitats listed
+   * under each: the list right after its sentence, before the next one.
    * @param {string} subheading - the section's H2
    * @param {Array<{ text: string, items?: string[] }>} inSection - its problems
    */
@@ -345,12 +351,33 @@ export class ErrorFilePage extends BasePage {
     const sentences = section.locator('p')
     await expect(sentences).toHaveCount(inSection.length)
     await expect(sentences).toHaveText(inSection.map((p) => p.text))
-    const each = await sentences.all()
-    await Promise.all(each.map((sentence) => expect(sentence).toBeVisible()))
-    if (withItems.length > 0) {
-      await expect(section.getByRole('listitem')).toHaveText(
-        inSection.flatMap((p) => p.items)
+    await Promise.all(
+      inSection.map((p, index) =>
+        this.expectProblem(sentences.nth(index), withItems.length > 0, p)
       )
+    )
+    if (withItems.length > 0) {
+      // No list but the ones under the sentences.
+      await expect(section.getByRole('listitem')).toHaveCount(
+        inSection.flatMap((p) => p.items).length
+      )
+    }
+  }
+
+  /**
+   * Assert one problem's sentence is visible and, when `checkItems`, that the
+   * list right after it names its habitats, or that no list follows it.
+   */
+  async expectProblem(sentence, checkItems, { items }) {
+    await expect(sentence).toBeVisible()
+    if (!checkItems) {
+      return
+    }
+    const list = sentence.locator('xpath=following-sibling::*[1][self::ul]')
+    if (items.length === 0) {
+      await expect(list).toHaveCount(0)
+    } else {
+      await expect(list.getByRole('listitem')).toHaveText(items)
     }
   }
 
