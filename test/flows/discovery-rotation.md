@@ -57,9 +57,9 @@ frontend/backend since then, not strictly in table order.
 | [project-summary](project-management/project-summary.flow.md)                                   | Project-level   | 2026-12-03      |
 | [project-reports](project-management/project-reports.flow.md)                                   | Project-level   | 2026-12-03      |
 | [flags](project-management/flags.flow.md)                                                       | Project-level   | 2026-12-03      |
-| [choose-upload-type](upload-file/choose-upload-type.flow.md)                                    | Uploads         | —               |
-| [upload-baseline-file](upload-baseline/upload-baseline-file.flow.md)                            | Uploads         | —               |
-| [upload-post-intervention-file](upload-post-intervention/upload-post-intervention-file.flow.md) | Uploads         | —               |
+| [choose-upload-type](upload-file/choose-upload-type.flow.md)                                    | Uploads         | 2026-12-03      |
+| [upload-baseline-file](upload-baseline/upload-baseline-file.flow.md)                            | Uploads         | 2026-12-03      |
+| [upload-post-intervention-file](upload-post-intervention/upload-post-intervention-file.flow.md) | Uploads         | 2026-12-03      |
 | [habitat-details](habitat-details/habitat-details.flow.md)                                      | Habitat details | —               |
 | [post-intervention-habitat-details](habitat-details/post-intervention-habitat-details.flow.md)  | Habitat details | —               |
 | [defra-id-login](authentication/defra-id-login.flow.md)                                         | Authentication  | —               |
