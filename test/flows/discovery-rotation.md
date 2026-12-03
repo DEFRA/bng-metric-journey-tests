@@ -42,10 +42,10 @@ frontend/backend since then, not strictly in table order.
 | [area-post-intervention](project-management/area-post-intervention.flow.md)                     | Area            | 2026-12-03      |
 | [area-summary](project-management/area-summary.flow.md)                                         | Area            | 2026-12-03      |
 | [area-trading-summary](project-management/area-trading-summary.flow.md)                         | Area            | 2026-12-03      |
-| [hedgerows-baseline](project-management/hedgerows-baseline.flow.md)                             | Hedgerows       | —               |
-| [hedgerows-post-intervention](project-management/hedgerows-post-intervention.flow.md)           | Hedgerows       | —               |
-| [hedgerows-summary](project-management/hedgerows-summary.flow.md)                               | Hedgerows       | —               |
-| [hedgerows-trading-summary](project-management/hedgerows-trading-summary.flow.md)               | Hedgerows       | —               |
+| [hedgerows-baseline](project-management/hedgerows-baseline.flow.md)                             | Hedgerows       | 2026-12-03      |
+| [hedgerows-post-intervention](project-management/hedgerows-post-intervention.flow.md)           | Hedgerows       | 2026-12-03      |
+| [hedgerows-summary](project-management/hedgerows-summary.flow.md)                               | Hedgerows       | 2026-12-03      |
+| [hedgerows-trading-summary](project-management/hedgerows-trading-summary.flow.md)               | Hedgerows       | 2026-12-03      |
 | [watercourses-baseline](project-management/watercourses-baseline.flow.md)                       | Watercourses    | —               |
 | [watercourses-post-intervention](project-management/watercourses-post-intervention.flow.md)     | Watercourses    | —               |
 | [watercourses-summary](project-management/watercourses-summary.flow.md)                         | Watercourses    | —               |
