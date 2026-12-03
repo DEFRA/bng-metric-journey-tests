@@ -19,7 +19,10 @@ without an approved BNG completer role, and login/callback failures.
     page) never redirect; they continue unauthenticated and render signed-out;
   - the `requireBngCompleterRole` pre-handler (`verify-role.js`) when an
     authenticated user lacks the `bng completer` role (used by protected routes,
-    e.g. `projects`, `project-name`);
+    e.g. `projects`, `project-name`). With `PRIVATE_BETA_ALLOWED_EMAILS` set, the same
+    pre-handler sends an approved user who is not on the list to `/auth/private-beta`
+    instead (BMD-1104, frontend PR#549) — see
+    [defra-id-login](defra-id-login.flow.md) Step 4a;
   - login initiation failure, an IdP `error=` response on the callback, or a
     failed token exchange (`auth/controller.js`). A callback with **no pending
     OIDC state** in the session redirects to `/auth/login`, not here.

@@ -62,10 +62,10 @@ frontend/backend since then, not strictly in table order.
 | [upload-post-intervention-file](upload-post-intervention/upload-post-intervention-file.flow.md) | Uploads         | 2026-12-03      |
 | [habitat-details](habitat-details/habitat-details.flow.md)                                      | Habitat details | 2026-12-03      |
 | [post-intervention-habitat-details](habitat-details/post-intervention-habitat-details.flow.md)  | Habitat details | 2026-12-03      |
-| [defra-id-login](authentication/defra-id-login.flow.md)                                         | Authentication  | —               |
-| [sign-out](authentication/sign-out.flow.md)                                                     | Authentication  | —               |
-| [access-denied](authentication/access-denied.flow.md)                                           | Authentication  | —               |
-| [session-expired](authentication/session-expired.flow.md)                                       | Authentication  | —               |
+| [defra-id-login](authentication/defra-id-login.flow.md)                                         | Authentication  | 2026-12-03      |
+| [sign-out](authentication/sign-out.flow.md)                                                     | Authentication  | 2026-12-03      |
+| [access-denied](authentication/access-denied.flow.md)                                           | Authentication  | 2026-12-03      |
+| [session-expired](authentication/session-expired.flow.md)                                       | Authentication  | 2026-12-03      |
 
 ## Not in the rotation
 
