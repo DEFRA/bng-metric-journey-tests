@@ -67,6 +67,29 @@ github runs continue to use the stub.
   the per-route role gate (`requireBngCompleterRole`) redirects them to
   `/auth/forbidden` on that first protected request (see `access-denied.flow.md`).
 
+### Step 4a — Refuse a user who is not on the Private Beta list `[BLOCKED: PRIVATE_BETA_ALLOWED_EMAILS is unset in the journey stack and on CDP runs, which turns the filter off]`
+
+- **Route:** `GET /auth/callback` → 302 to `/auth/private-beta`; afterwards every protected
+  route's `requireBngCompleterRole` also redirects to `/auth/private-beta`
+- **Template:** `src/server/auth/private-beta.njk`
+- **Auth required:** No (the drop-out page itself)
+- **Backend endpoint:** None
+- **Description:** **BMD-1104** (frontend PR#549, 2026-11-24; wording PR#573, 2026-11-30).
+  With `PRIVATE_BETA_ALLOWED_EMAILS` set, an approved BNG Completer whose token email is not
+  on the list (case-insensitive) lands on "You cannot use this service yet" ("This service is
+  currently in private beta. Only invited users can use it.", then a link to the metric tool
+  spreadsheet), and a `LoginFailed` metric with reason `privateBeta` is recorded. The role
+  check comes first: a user with no approved role is an RBAC denial and sees
+  `/auth/forbidden`, not this page. Unset or empty turns the filter off.
+- **Validation:** None
+- **On success:** N/A
+- **On error:** N/A
+- **Unblock trigger:** a journey stack that sets the variable to emails the stub mints, or a
+  second frontend container started with it (the recipe used to validate BMD-1104 ad hoc on
+  2026-11-25). No placeholder test: the shared stack and CDP keep the filter off, so it could
+  never run there; `auth/controller.test.js`, `verify-role.test.js` and
+  `private-beta-template.test.js` cover the gate and the page.
+
 ### Step 5 — Clear journey state on an organisation switch `[BLOCKED: requires a second Defra ID organisation]`
 
 - **Route:** part of `GET /auth/callback` (no separate route)

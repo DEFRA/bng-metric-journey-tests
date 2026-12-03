@@ -6,7 +6,7 @@ The user opens the **Reports** page for a project from the left-hand unit-type n
 
 Added by **BMD-984** (frontend PR#248, 2026-09-18; backend PR#297). Two routes, deliberately split: `/projects/{id}/reports` is an ordinary HTML page that describes the report, and `/projects/{id}/report.pdf` is the download itself. The page exists so there is room to say what the report contains before the user commits to a download, and so future reports have somewhere to live.
 
-The **only** entry point is the `Reports` item in the unit-type navigation — added unconditionally and always last by `buildUnitTypeNavigation`, so it appears on every page built from that helper. The project summary gained no download button of its own. See [`project-summary.flow.md`](project-summary.flow.md) and [`area-summary.flow.md`](area-summary.flow.md) Step 1 for the nav tables.
+The **only** entry point is the `Reports` item in the unit-type navigation — added unconditionally and always last by `buildUnitTypeNavigation`, so it appears on every page built from that helper. Since BMD-849 (PR#514) **Project details** sits just before it, and since BMD-1137 (PR#575) **Flags** before that, once the project has a baseline. The project summary gained no download button of its own. See [`project-summary.flow.md`](project-summary.flow.md) and [`area-summary.flow.md`](area-summary.flow.md) Step 1 for the nav tables.
 
 ## Steps
 
@@ -20,7 +20,7 @@ The **only** entry point is the `Reports` item in the unit-type navigation — a
 
   Note the download control is a **`govukButton` rendered as an anchor**, not a `<button>` and not a plain link — a locator built with `getByRole('link')` finds it, one built with `getByRole('button')` does not. The stable hook is `data-testid="site-report-link"`.
 
-  **The navigation landmark is named `"Reports"` on this page, not `"Project summary"`.** `appProjectNavigation` renders `<nav aria-label="{{ params.label }}">`, and `project-reports/index.njk` is the **only** template in the service that passes anything other than `"Project summary"` (the others being `project-summary/index.njk`, `common/templates/unit-type-page.njk` and `unit-summary-placeholder.njk`). So `UnitTypeSummaryPage`'s navigation locator — `getByRole('navigation', { name: 'Project summary' })` — **finds nothing here**, and this page cannot reuse that page object's nav helpers unchanged. Worth raising with the frontend team: it is the same project navigation on every page, so the landmark name changing is likely unintended, and it duplicates the `<h1>`.
+  **The navigation landmark is named `"Reports"` on this page, not `"Project summary"`.** `appProjectNavigation` renders `<nav aria-label="{{ params.label }}">`, and `project-reports/index.njk` was the first template to pass anything other than `"Project summary"`; the Flags page (`"Flags"`, BMD-1137) and the project details page (its heading, BMD-849) now do too, while `project-summary/index.njk`, `common/templates/unit-type-page.njk` and `unit-summary-placeholder.njk` keep `"Project summary"`. So `UnitTypeSummaryPage`'s navigation locator — `getByRole('navigation', { name: 'Project summary' })` — **finds nothing here**, and this page cannot reuse that page object's nav helpers unchanged. Worth raising with the frontend team: it is the same project navigation on every page, so the landmark name changing is likely unintended, and it duplicates the `<h1>`.
 
   The project name falls back to `DEFAULT_PROJECT_NAME` (`'Project'`) when the fetched document carries no name.
 
@@ -64,17 +64,6 @@ The **only** entry point is the `Reports` item in the unit-type navigation — a
 
 ## Testing notes
 
-**No journey coverage exists for either route yet.** Both are `[IMPLEMENTED]` and reachable; nothing in `test/specs/` visits them.
+Covered in [`project-reports.spec.js`](../../specs/project-management/project-reports.spec.js), on the shared baseline project (no upload of its own): page content and the landmark name, the Reports nav item from the summary, a real PDF download under the frontend's id-based filename, the no-baseline redirect, role enforcement on both routes and unauthenticated access. Cross-user access to the PDF rides along in `project-summary.spec.js` ("Project summary — cross-user visibility"); a dead session on the PDF route is in `test/specs/resilience/session-expiry.spec.js`.
 
-A few things only a journey test can witness, since the frontend unit suite mocks `wreck` throughout:
-
-| Behaviour                                                | Why a mocked test cannot prove it                                                                |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| The `Reports` nav item resolves on a real project        | `unit-type-navigation.test.js` proves the builder as a pure function, never that the href routes |
-| The backend actually returns PDF bytes for a real upload | every unit test hands the controller a hand-written buffer                                       |
-| `json: false` survives the real Wreck client             | the failure mode is a parse throw against real bytes, which a mock never produces                |
-| The no-baseline redirect                                 | needs a project that genuinely has no baseline, i.e. a real create-project run                   |
-
-The download itself needs Playwright's `waitForEvent('download')` rather than a navigation assertion — the response is an attachment, so the page does not navigate.
-
-Note this journey is **read-only against an existing project**, so per [`@utils/summary-projects.js`](../../utils/summary-projects.js) it can share the cached upload the other project-management specs already pay for rather than performing its own.
+The download needs Playwright's `waitForEvent('download')` rather than a navigation assertion — the response is an attachment, so the page does not navigate.

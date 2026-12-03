@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+
 import { test, expect } from '@fixtures'
 import { HEDGEROWS_TRADING_SUMMARY_PATH } from '@pages/hedgerows-trading-summary.page.js'
 import { ProjectSummaryPage } from '@pages/project-summary.page.js'
@@ -115,6 +117,25 @@ const PROJECT_DETAILS_ACTION = 'Complete your project details'
 // BMD-1202: "{count} flag(s) to review", linking to the Flags page.
 const FLAGS_ACTION = expect.stringMatching(/^\d+ flags? to review$/)
 const PROJECT_DETAILS_ACTION_LINK = 'View and update project details'
+// BMD-1141: the workbook is a zip, and only the macro-enabled one carries the
+// VBA project part, as the backend's integration test checks it.
+const ZIP_MAGIC = 'PK'
+const MACROS_PART = 'xl/vbaProject.bin'
+const METRIC_FORMATS = [
+  { format: 'xlsm', hasMacros: true },
+  { format: 'xlsx', hasMacros: false }
+]
+// The frontend names the file with the user's date, London's (en-CA formats
+// it YYYY-MM-DD).
+const LONDON_DATE = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/London',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit'
+})
+function metricPath(projectId, format) {
+  return `/projects/${projectId}/metric.${format}`
+}
 // The five details a project needs before it is complete. The project name is
 // set when the project is created; the other four are entered here. The
 // planning application's reference and type are optional and left blank.
@@ -1817,6 +1838,20 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           const reportResponse = await otherPage.goto(reportPdfPath(id))
 
           expect(reportResponse.status()).toBe(HTTP_NOT_FOUND)
+
+          // BMD-1137: this project's baseline R003 carries an orange flag, so
+          // a leak would list it. BMD-1141: the metric workbook is the other
+          // route answering with a file — a leak would hand over somebody
+          // else's whole metric. The backend rule is covered by
+          // ../bng-metric-backend/integration-tests/metric-workbook.test.js:136;
+          // this is the witness that the frontend passes the 404 through.
+          const flagsResponse = await otherPage.goto(`/projects/${id}/flags`)
+          expect(flagsResponse.status()).toBe(HTTP_NOT_FOUND)
+          await expect(otherPage.getByText(name)).toBeHidden()
+          await expect(otherPage.getByText('R003')).toBeHidden()
+
+          const metricResponse = await otherPage.goto(metricPath(id, 'xlsx'))
+          expect(metricResponse.status()).toBe(HTTP_NOT_FOUND)
         } finally {
           await otherContext.close()
         }
@@ -2023,6 +2058,95 @@ test.describe('project-management', { tag: '@project-management' }, () => {
     }
   )
 
+  // ─── Metric spreadsheet download (BMD-1141) ──────────────────────────────────
+  //
+  // SOLE WITNESS that a real workbook reaches the user under the frontend's
+  // filename. project-metric/controller.test.js hands the controller made-up
+  // bytes, and ../bng-metric-backend/integration-tests/metric-workbook.test.js
+  // never goes through the frontend, which discards the backend's
+  // content-disposition and names the file itself. Do not delete without a
+  // frontend-side download test against a real backend.
+
+  test.describe(
+    'Project summary — metric spreadsheet download',
+    { tag: SERVICE_TEMPLATE_ONLY },
+    () => {
+      test.use({ storageState: STORAGE_STATE })
+      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+
+      let project
+      test.beforeAll(async ({ browser }) => {
+        project = await getRunNoHedgerowsBaselineProject(browser)
+      })
+
+      test(
+        'each format downloads a real workbook named after the project and the date',
+        { tag: ['@smoke', '@happy-path'] },
+        async ({ projectSummaryPage }) => {
+          // Two downloads, each allowed 45 s by the page object, so a slow
+          // first build cannot leave the second to the test timeout instead
+          // of its own "no download" message.
+          test.slow()
+          await projectSummaryPage.open(project.id)
+
+          for (const { format, hasMacros } of METRIC_FORMATS) {
+            const download = await projectSummaryPage.downloadMetric(format)
+
+            // AC7: "{project name}-metric-{YYYY-MM-DD}.{format}". The shared
+            // project's name has only safe characters, so it is kept whole.
+            expect(download.suggestedFilename(), format).toBe(
+              `${project.name}-metric-${LONDON_DATE.format(new Date())}.${format}`
+            )
+            expect(await download.failure(), format).toBeNull()
+
+            // Real bytes, not an error page: a zip, with macros only in xlsm.
+            const bytes = await readFile(await download.path())
+            expect(bytes.subarray(0, 2).toString('latin1'), format).toBe(
+              ZIP_MAGIC
+            )
+            expect(bytes.includes(MACROS_PART), format).toBe(hasMacros)
+          }
+        }
+      )
+    }
+  )
+
+  test.describe(
+    'Project summary — metric spreadsheet errors',
+    { tag: '@regression' },
+    () => {
+      test.use({ storageState: STORAGE_STATE })
+      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+
+      // AC11: the frontend's own guard, which answers before asking the
+      // backend to build anything.
+      test('a project with no baseline gets the 404 page, not a file', async ({
+        createProjectFlow,
+        projectDashboardPage,
+        page
+      }) => {
+        const { id } = await setupProject(
+          createProjectFlow,
+          projectDashboardPage,
+          PROJECT_LABEL
+        )
+
+        const response = await page.goto(metricPath(id, 'xlsx'))
+
+        expect(response.status()).toBe(HTTP_NOT_FOUND)
+        await expect(page.getByRole('heading', { name: '404' })).toBeVisible()
+      })
+
+      test('a format the service does not make returns 400', async ({
+        page
+      }) => {
+        const response = await page.goto(metricPath(VALID_UUID_V4, 'csv'))
+
+        expect(response.status()).toBe(HTTP_BAD_REQUEST)
+      })
+    }
+  )
+
   test.describe(
     'Project summary — route parameter validation',
     { tag: '@regression' },
@@ -2045,4 +2169,12 @@ test.describe('project-management', { tag: '@project-management' }, () => {
     projectId: VALID_UUID_V4
   })
   describeUnauthenticatedAccess('Project summary', 'project-summary')
+  // The metric download is its own route with its own `pre` array, so the
+  // summary's role gate does not cover it.
+  describeRoleEnforcement('Project metric spreadsheet', 'metric.xlsx', {
+    projectId: VALID_UUID_V4
+  })
+  describeUnauthenticatedAccess('Project metric spreadsheet', 'metric.xlsx', {
+    smoke: false
+  })
 })

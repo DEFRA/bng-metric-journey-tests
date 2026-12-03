@@ -1,3 +1,4 @@
+import { clickAndWaitForDownload } from '@utils/download.js'
 import { reportPdfPath } from '@utils/report-navigation.js'
 
 import { BasePage } from './base.page.js'
@@ -14,9 +15,10 @@ const DOWNLOAD_TIMEOUT_MS = 45_000
  * reasons it does NOT extend `UnitTypeSummaryPage` despite sharing the layout:
  *
  *  - The navigation landmark is named **"Reports"**, not "Project summary".
- *    `appProjectNavigation` renders `<nav aria-label="{{ params.label }}">` and
- *    this is the only template in the service passing anything else, so
- *    `UnitTypeSummaryPage`'s nav locator finds nothing here.
+ *    `appProjectNavigation` renders `<nav aria-label="{{ params.label }}">`.
+ *    Reports, Flags ("Flags", BMD-1137) and Project details (its heading)
+ *    each pass their own label, so `UnitTypeSummaryPage`'s nav locator finds
+ *    nothing on any of them.
  *  - The download control is a `govukButton` rendered as an **anchor**. It has
  *    a link role, not a button role; `data-testid="site-report-link"` is the
  *    stable hook and is what this page object uses.
@@ -66,17 +68,9 @@ export class ProjectReportsPage extends BasePage {
    * That fails here, naming the page the browser showed instead.
    */
   async downloadSiteReport() {
-    const download = this.page.waitForEvent('download', {
-      timeout: DOWNLOAD_TIMEOUT_MS
+    return clickAndWaitForDownload(this.page, this.downloadLink, {
+      label: 'site report',
+      timeoutMs: DOWNLOAD_TIMEOUT_MS
     })
-    await this.downloadLink.click()
-    try {
-      return await download
-    } catch (error) {
-      throw new Error(
-        `No site report download within ${DOWNLOAD_TIMEOUT_MS} ms. The service may have shown an error page instead: "${await this.page.title()}" at ${this.page.url()}`,
-        { cause: error }
-      )
-    }
   }
 }

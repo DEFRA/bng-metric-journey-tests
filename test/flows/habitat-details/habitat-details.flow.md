@@ -11,6 +11,9 @@ the baseline habitat list, anchored to the edited row or tab, now removed). Wate
 features are fully editable: saves persist the encroachment selections and
 recompute units from the engine's encroachment multipliers (BMD-597).
 
+The [Flags page](../project-management/flags.flow.md) (BMD-1137) also links here, from a
+Baseline row's Ref, with no `returnUrl`, so Back goes to the habitat's own baseline page.
+
 Once the project has post-intervention data, its baseline is locked (BMD-1194, frontend
 PR#556): the page shows every value as text under its usual label, the supporting
 information in full with its line breaks (or "No data"), and no form or Save button;

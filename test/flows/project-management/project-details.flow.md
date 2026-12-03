@@ -8,10 +8,12 @@ BMD-276 introduced:
 
 - **Entry:** a **"Project details"** item in the left navigation, just before Reports, on every
   page that shows the navigation (project summary, the area, hedgerow and watercourse summaries
-  and their Baseline, Post intervention and Trading rules pages, and Reports). The link carries
+  and their Baseline, Post intervention and Trading rules pages, Flags and Reports). The link carries
   the page it was followed from as `returnUrl`. The page is still reachable by URL. The project
   summary's unlinked "View project details" section was removed after the PO review (frontend
-  PR#545, 2026-11-23), so the navigation item is the only way in.
+  PR#545, 2026-11-23). Since BMD-1111 (PR#561) the summary's Actions table also links here
+  ("View and update project details", `returnUrl` the summary) while a mandatory detail is blank —
+  see [`project-summary.flow.md`](project-summary.flow.md) Step 4.
 - **Save and Cancel** both return to `returnUrl`. A missing or off-site one (anything but a
   same-site path) falls back to the project summary. A project with no baseline is passed on
   from the summary to `/upload-file` (BMD-1076).

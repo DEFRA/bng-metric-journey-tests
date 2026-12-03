@@ -22,6 +22,8 @@ Added by **BMD-870** (frontend PR#219, 2026-08-14), which built the baseline-onl
 | **BMD-849**     | #545 | 2026-11-23 | The "View project details" section at the foot of the page was removed (PO review); the nav item is the way in                                                  |
 | **BMD-1141**    | #558 | 2026-11-27 | An "Actions" table above the unit-type sections, holding one row: "Download metric calculation spreadsheet", with a link for each format                        |
 | **BMD-1111**    | #561 | 2026-11-30 | Rows above the download row for what is left to do: incomplete baseline habitats, incomplete Enhanced and Created habitats, incomplete project details (Step 4) |
+| **BMD-1137**    | #575 | 2026-12-02 | A "Flags" item in the left navigation, after the unit types and before Project details, once the project has a baseline ([`flags.flow.md`](flags.flow.md))      |
+| **BMD-1202**    | #576 | 2026-12-02 | An Actions row `{n} flag(s) to review` → "View flags", after the incomplete-habitat rows and before the project details row (Step 4)                            |
 
 BMD-849 did not make the "View project details" section a link: the left navigation's
 "Project details" item replaced it, and PR#545 removed the section.
@@ -58,10 +60,11 @@ the API response and are rendered **nowhere** — do not expect to assert them f
   | Area habitats   | always — links to `/projects/{id}/area-summary`                                                       |
   | Hedgerows       | only when `projectHasHabitatData(project, 'hedgerows')`                                               |
   | Watercourses    | only when `projectHasHabitatData(project, 'watercourses')`                                            |
+  | Flags           | only when the project has a baseline — links to `/projects/{id}/flags` (BMD-1137, frontend PR#575)    |
   | Project details | always — links to `/project-details/{id}?returnUrl=…` (BMD-849, frontend PR#514), just before Reports |
   | Reports         | always — links to `/projects/{id}/reports`; **always last**                                           |
 
-  So the nav carries **four to six items**. **BMD-984** (frontend PR#248, 2026-09-18) added **Reports** after the loop over the optional unit types, so unlike Hedgerows and Watercourses it is not habitat-gated — it renders for every project and is always the final item. Its page is documented in [`project-reports.flow.md`](project-reports.flow.md). This is also the **only** entry point to the site report: the summary page itself gained no download button, just the nav item.
+  So the nav carries **four to seven items** (Flags is always there on this page, which only renders with a baseline). **BMD-984** (frontend PR#248, 2026-09-18) added **Reports** after the loop over the optional unit types, so unlike Hedgerows and Watercourses it is not habitat-gated — it renders for every project and is always the final item. Its page is documented in [`project-reports.flow.md`](project-reports.flow.md). This is also the **only** entry point to the site report: the summary page itself gained no download button, just the nav item.
 
   On this page every unit type renders collapsed — `withBaselineChild` attaches the **Baseline** child only to the section whose own summary or baseline page is current, and none of them is current here.
 
@@ -199,6 +202,8 @@ the API response and are rendered **nowhere** — do not expect to assert them f
 
   The project details row's description is `Complete your project details`, with no count.
 
+  **Flags row (BMD-1202, frontend PR#576).** Between the post-intervention rows and the project details row: `{n} flag to review` / `{n} flags to review`, link `View flags` (`data-testid="action-flags"`) → `/projects/{id}/flags`. `n` counts **flags, not habitats** (`countOrangeFlags`) across every baseline habitat and every Created or Enhanced post-intervention one, so it equals the number of Flag lines on the [Flags page](flags.flow.md). No flags → no row.
+
   The page does not itself stop baseline rows and post-intervention rows showing together: it counts what the project holds. BMD-1195 refuses a post-intervention file whose baseline has an incomplete area habitat, hedgerow or watercourse, which is what normally keeps them apart.
 
 - **Validation:** As Step 1
@@ -208,6 +213,28 @@ the API response and are rendered **nowhere** — do not expect to assert them f
 > **Why this needs a journey test.** The frontend unit tests hand `action-rows.js` a fabricated project, so they cannot see whether the backend still saves `status: 'Incomplete'` and the retention category the rows count on, and nothing short of a browser shows whether the fragment selects the tab. Covered in `project-summary.spec.js`, "Project summary — actions still to do", in the BNG Service template run. The baseline rows use a project other specs already build. The post-intervention rows use `advance-delay-both-set-every-layer.gpkg`, built for that test alone: it is the one file giving a row for every intervention type and unit type, and a count of two (Created watercourses) for the plural wording, so every row's link and tab are followed. The project details row, which reads the saved details and so is a separate thing to witness, builds its own, as its test saves.
 
 > **Backend coverage proposal (not witnessed by any journey test).** A post-intervention **tree** or **vertical habitat** saved `Incomplete` counts in the area habitat rows (`collectAreaFeatures`, frontend `src/server/common/helpers/area-features.js`, which the area post-intervention grid shares). The counting is unit-tested against made-up projects (`action-rows.test.js:74,181`), and the backend's saving of the status is unit-tested (`import-upload-file.test.js:972`, `extract-post-intervention.test.js:1028`; vertical habitats only through an edit, `apply-feature-update.test.js:3001`), but nothing checks that a real upload's saved `trees[].status` / vertical `status` reaches the page: neither the Actions rows nor the area post-intervention grid shows an Incomplete tree or vertical habitat in any journey test. Where it should live: a backend integration test (`../bng-metric-backend/integration-tests/`) that uploads `tree-enhanced-significance-blank.gpkg` and `vertical-area-enhanced-significance-blank.gpkg` (harness `example-files/service-template/incomplete/`) and reads `status: 'Incomplete'` back from `GET /projects/{id}`. A journey test was considered for BMD-1111 and not written: two uploads for a contract the area grid's own coverage leaves open too.
+
+---
+
+### Step 5 — Download the metric calculation spreadsheet `[IMPLEMENTED]`
+
+- **Route:** `GET /projects/{id}/metric.{format}`, `format` `xlsm` or `xlsx` (`src/server/project-metric/`)
+- **Template:** None — the response is the workbook's bytes
+- **Auth required:** Yes — session + approved `bng completer` role (`requireBngCompleterRole`)
+- **Backend endpoint:** `GET /projects/{projectId}/metric.{format}` (backend `src/routes/metric-workbook.js`, BMD-1141 backend PR#703), via `fetchMetricWorkbook`
+- **Description:** **BMD-1141 (frontend PR#558, 2026-11-27).** The last row of the Actions table, always present: "Download metric calculation spreadsheet", with two links — "Macro enabled (.xlsm)" (`data-testid="metric-xlsm-link"`) and "Macro disabled (.xlsx)" (`data-testid="metric-xlsx-link"`), each with the visually hidden suffix " metric calculation spreadsheet". No `download` attribute: the response's `content-disposition: attachment` saves the file, and an error shows as a page.
+
+  The backend fills a copy of the Statutory Biodiversity Metric with the project's features. **The frontend names the file**, discarding the backend's generic `content-disposition`: `{project name}-metric-{YYYY-MM-DD}.{format}` (London date), the name with every character outside `[a-zA-Z0-9-_ ]` replaced by `-`, trimmed, cut to 80 characters, and `bng-site` when no letter or digit is left (`metricFilename`). Content types: `application/vnd.ms-excel.sheet.macroEnabled.12` (xlsm), `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` (xlsx). Nothing is sent until every byte has arrived, so a failed build never gives a partial file.
+
+- **Validation:** `id` must be a uuidv4 and `format` one of `xlsm`, `xlsx` (Joi) — otherwise 400
+- **On success:** `200` with the workbook as an attachment
+- **On error:**
+  - Project has **no baseline** → `Boom.notFound` → 404 page, without asking the backend (AC11)
+  - Backend 404 (not visible to this user) → 404 page
+  - Backend 503 with `Retry-After` → "Sorry, the service is busy" page
+  - Backend unreachable, non-2xx or empty body → 502 page ("Failed to generate the metric workbook")
+
+> **Why this needs a journey test.** `project-metric/controller.test.js` mocks the backend's bytes, and the backend's `integration-tests/metric-workbook.test.js` never goes through the frontend, so only a browser shows that a real workbook reaches the user under the frontend's filename.
 
 ---
 

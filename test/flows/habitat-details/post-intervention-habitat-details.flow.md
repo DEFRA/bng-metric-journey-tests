@@ -5,7 +5,7 @@
 A BNG Completer opens a feature from its unit-type post-intervention page —
 `area-post-intervention`, `hedgerows-post-intervention` or `watercourses-post-intervention`
 (BMD-1043, frontend PR#352; it was the post-intervention habitat list, now removed) — and
-views its details. **A Created area habitat, hedgerow or watercourse** renders an **editable
+views its details (or follows a Created or Enhanced row's Ref on the [Flags page](../project-management/flags.flow.md), BMD-1137, which carries no `returnUrl`). **A Created area habitat, hedgerow or watercourse** renders an **editable
 form** (BMD-1048, frontend PR#418 / backend PR#539, 2026-10-28; watercourses since BMD-1050,
 frontend PR#444, 2026-11-10). **An Enhanced area habitat** renders the same area form,
 limited to the valid enhancements of its baseline (BMD-1045, frontend PR#518 / backend

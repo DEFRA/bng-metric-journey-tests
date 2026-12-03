@@ -18,13 +18,15 @@ Added by **BMD-854** (frontend PR#237, 2026-08-25, "Area Habitats Redesign"), wh
 
   **Left navigation** — `<nav aria-label="Project summary">` built by `buildUnitTypeNavigation` (`src/server/common/helpers/unit-type-navigation.js`). Items are **conditional**, not a fixed list:
 
-  | Item          | When present                                                            |
-  | ------------- | ----------------------------------------------------------------------- |
-  | Summary       | always — links to `/projects/{id}/project-summary`                      |
-  | Area habitats | always                                                                  |
-  | Hedgerows     | only when `projectHasHabitatData(project, 'hedgerows')`                 |
-  | Watercourses  | only when `projectHasHabitatData(project, 'watercourses')`              |
-  | Reports       | always — links to `/projects/{id}/reports`; **always last** in the list |
+  | Item            | When present                                                             |
+  | --------------- | ------------------------------------------------------------------------ |
+  | Summary         | always — links to `/projects/{id}/project-summary`                       |
+  | Area habitats   | always                                                                   |
+  | Hedgerows       | only when `projectHasHabitatData(project, 'hedgerows')`                  |
+  | Watercourses    | only when `projectHasHabitatData(project, 'watercourses')`               |
+  | Flags           | only when the project has a baseline — `/projects/{id}/flags` (BMD-1137) |
+  | Project details | always — `/project-details/{id}?returnUrl=` this page (BMD-849)          |
+  | Reports         | always — links to `/projects/{id}/reports`; **always last** in the list  |
 
   `projectHasHabitatData` is true when **either** `baseline` **or** `postIntervention` carries a non-empty array for that type — so a hedgerow that exists only post-intervention still earns its nav item.
 
@@ -120,20 +122,22 @@ Deliberately **not** covered here, each with its witness: invalid uuid → 400 (
 
 The left nav comes from one builder (`buildUnitTypeNavigation`), which takes only the project and the current href, so a link's href does not depend on the page it is clicked from. Each page therefore asserts the hrefs it emits, and each link is **clicked once**, by the test below:
 
-| Nav item                          | Clicked from         | Test                                                                                                    |
-| --------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------- |
-| Summary, Hedgerows, Watercourses  | area summary         | `area-summary.spec.js` — "each left-navigation link opens its target page"                              |
-| Area habitats                     | project summary      | `area-summary.spec.js` — "the nav link and the section heading both open this page"                     |
-| Reports                           | project summary      | `project-reports.spec.js` — "the Reports nav item on the project summary opens the reports page"        |
-| Area habitats › Baseline          | area summary         | `area-summary.spec.js` — "the Baseline nav child opens the area baseline page"                          |
-| Area habitats › Post intervention | area summary         | `area-summary.spec.js` — "both area summary triggers open the area post-intervention page"              |
-| Area habitats › Trading rules     | area summary         | `area-trading-summary.spec.js` — "the left navigation expands Area habitats with Trading rules current" |
-| Hedgerows › Baseline              | hedgerows summary    | `hedgerows-summary.spec.js` — "both baseline triggers open the hedgerows baseline page"                 |
-| Hedgerows › Post intervention     | hedgerows summary    | `hedgerows-post-intervention.spec.js` — "both hedgerows summary triggers open this page"                |
-| Hedgerows › Trading rules         | hedgerows summary    | `hedgerows-trading-summary.spec.js` — "the Hedgerows "Trading rules" nav child opens this page…"        |
-| Watercourses › Baseline           | watercourses summary | `watercourses-baseline.spec.js` — "both triggers on the watercourses summary open this page"            |
-| Watercourses › Post intervention  | watercourses summary | `watercourses-post-intervention.spec.js` — "both watercourses summary triggers open this page"          |
-| Watercourses › Trading rules      | watercourses summary | `watercourses-trading-summary.spec.js` — "the Watercourses "Trading rules" nav child opens this page…"  |
+| Nav item                          | Clicked from                | Test                                                                                                      |
+| --------------------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Summary, Hedgerows, Watercourses  | area summary                | `area-summary.spec.js` — "each left-navigation link opens its target page"                                |
+| Area habitats                     | project summary             | `area-summary.spec.js` — "the nav link and the section heading both open this page"                       |
+| Reports                           | project summary             | `project-reports.spec.js` — "the Reports nav item on the project summary opens the reports page"          |
+| Flags                             | project summary             | `flags.spec.js` — "the Flags item in the left navigation opens the Flags page"                            |
+| Project details                   | hedgerows post intervention | `project-details.spec.js` — "the nav link opens Project details as the current page, and Cancel returns…" |
+| Area habitats › Baseline          | area summary                | `area-summary.spec.js` — "the Baseline nav child opens the area baseline page"                            |
+| Area habitats › Post intervention | area summary                | `area-summary.spec.js` — "both area summary triggers open the area post-intervention page"                |
+| Area habitats › Trading rules     | area summary                | `area-trading-summary.spec.js` — "the left navigation expands Area habitats with Trading rules current"   |
+| Hedgerows › Baseline              | hedgerows summary           | `hedgerows-summary.spec.js` — "both baseline triggers open the hedgerows baseline page"                   |
+| Hedgerows › Post intervention     | hedgerows summary           | `hedgerows-post-intervention.spec.js` — "both hedgerows summary triggers open this page"                  |
+| Hedgerows › Trading rules         | hedgerows summary           | `hedgerows-trading-summary.spec.js` — "the Hedgerows "Trading rules" nav child opens this page…"          |
+| Watercourses › Baseline           | watercourses summary        | `watercourses-baseline.spec.js` — "both triggers on the watercourses summary open this page"              |
+| Watercourses › Post intervention  | watercourses summary        | `watercourses-post-intervention.spec.js` — "both watercourses summary triggers open this page"            |
+| Watercourses › Trading rules      | watercourses summary        | `watercourses-trading-summary.spec.js` — "the Watercourses "Trading rules" nav child opens this page…"    |
 
 Clicking the same links again from another page would test the shared builder, not that page. Each page's own nav tests assert only the current item, the conditional items and the hrefs.
 

@@ -38,33 +38,34 @@ frontend/backend since then, not strictly in table order.
 
 | Flow                                                                                            | Group           | Last discovered |
 | ----------------------------------------------------------------------------------------------- | --------------- | --------------- |
-| [area-baseline](project-management/area-baseline.flow.md)                                       | Area            | —               |
-| [area-post-intervention](project-management/area-post-intervention.flow.md)                     | Area            | —               |
-| [area-summary](project-management/area-summary.flow.md)                                         | Area            | —               |
-| [area-trading-summary](project-management/area-trading-summary.flow.md)                         | Area            | —               |
-| [hedgerows-baseline](project-management/hedgerows-baseline.flow.md)                             | Hedgerows       | —               |
-| [hedgerows-post-intervention](project-management/hedgerows-post-intervention.flow.md)           | Hedgerows       | —               |
-| [hedgerows-summary](project-management/hedgerows-summary.flow.md)                               | Hedgerows       | —               |
-| [hedgerows-trading-summary](project-management/hedgerows-trading-summary.flow.md)               | Hedgerows       | —               |
-| [watercourses-baseline](project-management/watercourses-baseline.flow.md)                       | Watercourses    | —               |
-| [watercourses-post-intervention](project-management/watercourses-post-intervention.flow.md)     | Watercourses    | —               |
-| [watercourses-summary](project-management/watercourses-summary.flow.md)                         | Watercourses    | —               |
-| [watercourses-trading-summary](project-management/watercourses-trading-summary.flow.md)         | Watercourses    | —               |
-| [create-project](project-management/create-project.flow.md)                                     | Project-level   | —               |
-| [project-dashboard](project-management/project-dashboard.flow.md)                               | Project-level   | —               |
-| [project-details](project-management/project-details.flow.md)                                   | Project-level   | —               |
-| [change-project-name](project-management/change-project-name.flow.md)                           | Project-level   | —               |
-| [project-summary](project-management/project-summary.flow.md)                                   | Project-level   | —               |
-| [project-reports](project-management/project-reports.flow.md)                                   | Project-level   | —               |
-| [choose-upload-type](upload-file/choose-upload-type.flow.md)                                    | Uploads         | —               |
-| [upload-baseline-file](upload-baseline/upload-baseline-file.flow.md)                            | Uploads         | —               |
-| [upload-post-intervention-file](upload-post-intervention/upload-post-intervention-file.flow.md) | Uploads         | —               |
-| [habitat-details](habitat-details/habitat-details.flow.md)                                      | Habitat details | —               |
-| [post-intervention-habitat-details](habitat-details/post-intervention-habitat-details.flow.md)  | Habitat details | —               |
-| [defra-id-login](authentication/defra-id-login.flow.md)                                         | Authentication  | —               |
-| [sign-out](authentication/sign-out.flow.md)                                                     | Authentication  | —               |
-| [access-denied](authentication/access-denied.flow.md)                                           | Authentication  | —               |
-| [session-expired](authentication/session-expired.flow.md)                                       | Authentication  | —               |
+| [area-baseline](project-management/area-baseline.flow.md)                                       | Area            | 2026-12-03      |
+| [area-post-intervention](project-management/area-post-intervention.flow.md)                     | Area            | 2026-12-03      |
+| [area-summary](project-management/area-summary.flow.md)                                         | Area            | 2026-12-03      |
+| [area-trading-summary](project-management/area-trading-summary.flow.md)                         | Area            | 2026-12-03      |
+| [hedgerows-baseline](project-management/hedgerows-baseline.flow.md)                             | Hedgerows       | 2026-12-03      |
+| [hedgerows-post-intervention](project-management/hedgerows-post-intervention.flow.md)           | Hedgerows       | 2026-12-03      |
+| [hedgerows-summary](project-management/hedgerows-summary.flow.md)                               | Hedgerows       | 2026-12-03      |
+| [hedgerows-trading-summary](project-management/hedgerows-trading-summary.flow.md)               | Hedgerows       | 2026-12-03      |
+| [watercourses-baseline](project-management/watercourses-baseline.flow.md)                       | Watercourses    | 2026-12-03      |
+| [watercourses-post-intervention](project-management/watercourses-post-intervention.flow.md)     | Watercourses    | 2026-12-03      |
+| [watercourses-summary](project-management/watercourses-summary.flow.md)                         | Watercourses    | 2026-12-03      |
+| [watercourses-trading-summary](project-management/watercourses-trading-summary.flow.md)         | Watercourses    | 2026-12-03      |
+| [create-project](project-management/create-project.flow.md)                                     | Project-level   | 2026-12-03      |
+| [project-dashboard](project-management/project-dashboard.flow.md)                               | Project-level   | 2026-12-03      |
+| [project-details](project-management/project-details.flow.md)                                   | Project-level   | 2026-12-03      |
+| [change-project-name](project-management/change-project-name.flow.md)                           | Project-level   | 2026-12-03      |
+| [project-summary](project-management/project-summary.flow.md)                                   | Project-level   | 2026-12-03      |
+| [project-reports](project-management/project-reports.flow.md)                                   | Project-level   | 2026-12-03      |
+| [flags](project-management/flags.flow.md)                                                       | Project-level   | 2026-12-03      |
+| [choose-upload-type](upload-file/choose-upload-type.flow.md)                                    | Uploads         | 2026-12-03      |
+| [upload-baseline-file](upload-baseline/upload-baseline-file.flow.md)                            | Uploads         | 2026-12-03      |
+| [upload-post-intervention-file](upload-post-intervention/upload-post-intervention-file.flow.md) | Uploads         | 2026-12-03      |
+| [habitat-details](habitat-details/habitat-details.flow.md)                                      | Habitat details | 2026-12-03      |
+| [post-intervention-habitat-details](habitat-details/post-intervention-habitat-details.flow.md)  | Habitat details | 2026-12-03      |
+| [defra-id-login](authentication/defra-id-login.flow.md)                                         | Authentication  | 2026-12-03      |
+| [sign-out](authentication/sign-out.flow.md)                                                     | Authentication  | 2026-12-03      |
+| [access-denied](authentication/access-denied.flow.md)                                           | Authentication  | 2026-12-03      |
+| [session-expired](authentication/session-expired.flow.md)                                       | Authentication  | 2026-12-03      |
 
 ## Not in the rotation
 
