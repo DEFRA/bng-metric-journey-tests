@@ -60,8 +60,8 @@ frontend/backend since then, not strictly in table order.
 | [choose-upload-type](upload-file/choose-upload-type.flow.md)                                    | Uploads         | 2026-12-03      |
 | [upload-baseline-file](upload-baseline/upload-baseline-file.flow.md)                            | Uploads         | 2026-12-03      |
 | [upload-post-intervention-file](upload-post-intervention/upload-post-intervention-file.flow.md) | Uploads         | 2026-12-03      |
-| [habitat-details](habitat-details/habitat-details.flow.md)                                      | Habitat details | —               |
-| [post-intervention-habitat-details](habitat-details/post-intervention-habitat-details.flow.md)  | Habitat details | —               |
+| [habitat-details](habitat-details/habitat-details.flow.md)                                      | Habitat details | 2026-12-03      |
+| [post-intervention-habitat-details](habitat-details/post-intervention-habitat-details.flow.md)  | Habitat details | 2026-12-03      |
 | [defra-id-login](authentication/defra-id-login.flow.md)                                         | Authentication  | —               |
 | [sign-out](authentication/sign-out.flow.md)                                                     | Authentication  | —               |
 | [access-denied](authentication/access-denied.flow.md)                                           | Authentication  | —               |
