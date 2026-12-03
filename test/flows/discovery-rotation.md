@@ -46,10 +46,10 @@ frontend/backend since then, not strictly in table order.
 | [hedgerows-post-intervention](project-management/hedgerows-post-intervention.flow.md)           | Hedgerows       | 2026-12-03      |
 | [hedgerows-summary](project-management/hedgerows-summary.flow.md)                               | Hedgerows       | 2026-12-03      |
 | [hedgerows-trading-summary](project-management/hedgerows-trading-summary.flow.md)               | Hedgerows       | 2026-12-03      |
-| [watercourses-baseline](project-management/watercourses-baseline.flow.md)                       | Watercourses    | —               |
-| [watercourses-post-intervention](project-management/watercourses-post-intervention.flow.md)     | Watercourses    | —               |
-| [watercourses-summary](project-management/watercourses-summary.flow.md)                         | Watercourses    | —               |
-| [watercourses-trading-summary](project-management/watercourses-trading-summary.flow.md)         | Watercourses    | —               |
+| [watercourses-baseline](project-management/watercourses-baseline.flow.md)                       | Watercourses    | 2026-12-03      |
+| [watercourses-post-intervention](project-management/watercourses-post-intervention.flow.md)     | Watercourses    | 2026-12-03      |
+| [watercourses-summary](project-management/watercourses-summary.flow.md)                         | Watercourses    | 2026-12-03      |
+| [watercourses-trading-summary](project-management/watercourses-trading-summary.flow.md)         | Watercourses    | 2026-12-03      |
 | [create-project](project-management/create-project.flow.md)                                     | Project-level   | 2026-12-03      |
 | [project-dashboard](project-management/project-dashboard.flow.md)                               | Project-level   | 2026-12-03      |
 | [project-details](project-management/project-details.flow.md)                                   | Project-level   | 2026-12-03      |

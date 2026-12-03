@@ -16,7 +16,7 @@ Added by **BMD-1029** (frontend PR#347, 2026-10-01). The links into it came from
 - **Backend endpoint:** `GET /projects/{id}` (via `fetchProjectOrThrow`)
 - **Description:** Renders `project.postIntervention.tradingRules.watercourses` (the figures, with `habitats` as the per-type list) and `project.tradingRuleStatuses.watercourses` (`medium` / `low` statuses).
 
-  **Left navigation**: built by `buildUnitTypeNavigation`. Watercourses expands to **Baseline → Post intervention → Trading rules**. Trading rules is the current item (`<strong aria-current="page">`, no link). Area habitats / Hedgerows collapse. Hedgerows renders only when the project has hedgerow data. Reports is always last.
+  **Left navigation**: built by `buildUnitTypeNavigation`. Watercourses expands to **Baseline → Post intervention → Trading rules**. Trading rules is the current item (`<strong aria-current="page">`, no link). Area habitats / Hedgerows collapse. Hedgerows renders only when the project has hedgerow data. Flags (BMD-1137) and Project details (BMD-849) come next, and Reports is always last.
 
   **Heading**: project name caption, `<h1>Watercourses trading summary</h1>`, and an "Upload file" button whose `returnUrl` is this page.
 
