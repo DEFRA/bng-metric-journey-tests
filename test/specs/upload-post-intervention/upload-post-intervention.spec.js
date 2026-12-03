@@ -1859,10 +1859,10 @@ function describeServiceTemplateImports() {
         })
       })
 
-      // The habitat with no ref is reported for each stage, which the page
-      // shows once, listed by its fid; the comment is listed by its fid too,
-      // in a section of its own.
-      test('a habitat with no reference among other errors is shown once, listed by its fid', async ({
+      // The Baseline and Post-Intervention tables each have a habitat with no
+      // ref at fid 1, so the page lists both by their fid, each with its
+      // stage; the comment is listed by its fid too, in a section of its own.
+      test('habitats with no reference among other errors are listed by their fid and stage', async ({
         createProjectFlow,
         projectDashboardPage,
         uploadPostInterventionFileFlow,
@@ -1883,7 +1883,9 @@ function describeServiceTemplateImports() {
           backHref: uploadHref(id),
           intro: 'several',
           problems: [
-            problem('HABITAT_REF_MISSING', { items: ['fid 1'] }),
+            problem('HABITAT_REF_MISSING', {
+              items: ['fid 1 (baseline)', 'fid 1 (post-intervention)']
+            }),
             problem('COMMENT_INVALID_CHARACTERS', { items: ['fid 6'] })
           ]
         })
