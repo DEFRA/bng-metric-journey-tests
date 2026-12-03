@@ -38,10 +38,10 @@ frontend/backend since then, not strictly in table order.
 
 | Flow                                                                                            | Group           | Last discovered |
 | ----------------------------------------------------------------------------------------------- | --------------- | --------------- |
-| [area-baseline](project-management/area-baseline.flow.md)                                       | Area            | —               |
-| [area-post-intervention](project-management/area-post-intervention.flow.md)                     | Area            | —               |
-| [area-summary](project-management/area-summary.flow.md)                                         | Area            | —               |
-| [area-trading-summary](project-management/area-trading-summary.flow.md)                         | Area            | —               |
+| [area-baseline](project-management/area-baseline.flow.md)                                       | Area            | 2026-12-03      |
+| [area-post-intervention](project-management/area-post-intervention.flow.md)                     | Area            | 2026-12-03      |
+| [area-summary](project-management/area-summary.flow.md)                                         | Area            | 2026-12-03      |
+| [area-trading-summary](project-management/area-trading-summary.flow.md)                         | Area            | 2026-12-03      |
 | [hedgerows-baseline](project-management/hedgerows-baseline.flow.md)                             | Hedgerows       | —               |
 | [hedgerows-post-intervention](project-management/hedgerows-post-intervention.flow.md)           | Hedgerows       | —               |
 | [hedgerows-summary](project-management/hedgerows-summary.flow.md)                               | Hedgerows       | —               |

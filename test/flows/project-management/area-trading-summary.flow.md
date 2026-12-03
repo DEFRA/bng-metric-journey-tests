@@ -16,7 +16,7 @@ Added by **BMD-1024** (frontend PR#332, 2026-09-28). The links into it came from
 - **Backend endpoint:** `GET /projects/{id}` (via `fetchProjectOrThrow`)
 - **Description:** Renders `project.postIntervention.tradingRules.areaHabitats` (the figures) and `project.tradingRuleStatuses.areaHabitats` (`medium` / `low` statuses).
 
-  **Left navigation** — `buildUnitTypeNavigation`. Area habitats expands to **Baseline → Post intervention → Trading rules**; Trading rules is the current item (`<strong aria-current="page">`, no link). Hedgerows / Watercourses render only when the project has that habitat in baseline or post-intervention. Reports is always last; the team has said to ignore it for BMD-1024 (spike, no story).
+  **Left navigation** — `buildUnitTypeNavigation`. Area habitats expands to **Baseline → Post intervention → Trading rules**; Trading rules is the current item (`<strong aria-current="page">`, no link). Hedgerows / Watercourses render only when the project has that habitat in baseline or post-intervention. Flags (BMD-1137) and Project details (BMD-849) come before Reports, which is always last; the team has said to ignore Reports for BMD-1024 (spike, no story).
 
   **Heading** — project name caption, `<h1>Area habitats trading summary</h1>`, and an "Upload file" button whose `returnUrl` is this page.
 
