@@ -1238,8 +1238,8 @@ function describeIncompleteBaseline() {
 // upload ("There is a problem with the service", frontend PR#483, kept by
 // BMD-1110 until UCD words it); before that it was the Natural England
 // catch-all. The page was
-// verified against the running stack before BMD-1110; its BMD-1110 wording is
-// read off error-text.yaml.
+// verified against the running stack before BMD-1110, and its BMD-1110
+// wording and Back link against frontend PR #581 in this PR's CI run.
 function describeCrossUserAccess() {
   test.describe(
     'Upload post-intervention — cross-user access',

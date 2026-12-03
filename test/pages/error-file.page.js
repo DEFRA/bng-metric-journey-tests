@@ -7,7 +7,8 @@ import { BasePage } from './base.page.js'
 // words are the upload section of the frontend's
 // src/server/common/error-text/error-text.yaml, copied here as the page shows
 // them. These assertions need that page, from frontend PR #581: merge this
-// with it, and run them against a frontend that has it deployed.
+// with it, and run them against a frontend that has it deployed. This PR's
+// Depends-On line runs its CI against that frontend branch.
 
 export const FILE_PROBLEM_HEADING = 'There is a problem with your file'
 export const SERVICE_PROBLEM_HEADING = 'There is a problem with the service'

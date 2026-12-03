@@ -464,8 +464,9 @@ function describeNoPendingUpload() {
 // before that it was the AC1 Natural England catch-all. A different user uploading a fully
 // VALID file against someone else's project id therefore still reaches a
 // misleading page rather than any access error, even though nothing is
-// persisted. The page was verified against the running stack before BMD-1110;
-// its BMD-1110 wording is read off error-text.yaml.
+// persisted. The page was verified against the running stack before BMD-1110,
+// and its BMD-1110 wording and Back link against frontend PR #581 in this PR's
+// CI run.
 function describeCrossUserAccess() {
   test.describe(
     'Upload baseline — cross-user access',
