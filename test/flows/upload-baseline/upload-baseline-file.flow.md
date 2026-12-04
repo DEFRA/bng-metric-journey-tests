@@ -131,7 +131,7 @@ but a test that navigates the **UI** now passes through the selection page first
      refs. A body that names no habitat still lists what it is about (a layer name, or `fid N`
      for a habitat with no ref). Overlapping parcels are named as a pair ("H002 and H003").
      "… and N more" follows the list when the backend truncated its sample.
-  5. The "metric tool (spreadsheet)" link always opens in a new tab.
+  5. The "metric tool (spreadsheet - opens in new tab)" link always opens in a new tab.
 
   **Eligibility problems** (`GPKG_TOO_MANY_FEATURES`, `REDLINE_OUTSIDE_ENGLAND`,
   `REDLINE_AREA_TOO_LARGE`, `HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE`, `IRREPLACEABLE_HABITAT`,

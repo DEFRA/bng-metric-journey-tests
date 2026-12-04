@@ -21,7 +21,7 @@ export const METRIC_TOOL_URL =
   'https://www.gov.uk/government/publications/statutory-biodiversity-metric-tools-and-guides'
 
 // How the page words a link to the metric tool: it always opens in a new tab.
-const METRIC_TOOL_LINK_TEXT = 'metric tool (spreadsheet) (opens in a new tab)'
+const METRIC_TOOL_LINK_TEXT = 'metric tool (spreadsheet - opens in new tab)'
 const useMetricTool = (before) =>
   `${before} Use the ${METRIC_TOOL_LINK_TEXT} to calculate biodiversity value.`
 
@@ -264,7 +264,8 @@ export class ErrorFilePage extends BasePage {
     this.sectionBreaks = this.main.locator('hr.govuk-section-break--visible')
     this.listItems = this.main.getByRole('listitem')
     this.metricToolLink = page.getByRole('link', {
-      name: /metric tool \(spreadsheet\)/
+      name: METRIC_TOOL_LINK_TEXT,
+      exact: true
     })
     this.noErrorsBody = this.main.getByText(NO_ERRORS_BODY, { exact: true })
     this.more = this.main.getByText(/^… and \d+ more$/)
