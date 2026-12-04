@@ -1,6 +1,6 @@
 {
   "description": "Each file here is a copy of a file in bng-metric-harness/example-files/service-template/ (source), built by the harness's corpus recipes or bng-library's generator; its README says how. Refresh them with npm run check:fixtures -- --sync, never by hand.",
-  "harnessCommit": "10ebb8ac01807fd150224c59cd7edf8a1bd0c08e",
+  "harnessCommit": "b73ced9974217254076f15edca492814089727bb",
   "files": [
     {
       "file": "small-site-baseline.gpkg",
@@ -535,6 +535,18 @@
       "source": "incomplete/area-enhanced-significance-blank.gpkg",
       "sha256": "05b6f4a548916e3ec1432cacbd3092b45177ecef2bbaa39fe89c9865892bba17",
       "for": "The default site with the Enhanced H006 given no Proposed Strategic Significance: accepted, H006 Incomplete and unpriced, its proposed condition and years kept"
+    },
+    {
+      "file": "ditch-outside-over-limit.gpkg",
+      "source": "spatial-problems/ditch-outside-over-limit.gpkg",
+      "sha256": "b20900f5b78801c91dac4b377bc294282b8d47d30c16fd84e0f96b50b910bb3d",
+      "for": "R002, a baseline ditch that ends 5.1 m outside the red line boundary, 0.1 m over the limit for a ditch: refused at the baseline upload (WATERCOURSES_OUTSIDE_REDLINE, with nothing else wrong)"
+    },
+    {
+      "file": "remeandered-watercourse-outside.gpkg",
+      "source": "spatial-problems/remeandered-watercourse-outside.gpkg",
+      "sha256": "af44dcd8fdb6157947480f273422caf14f1be610a40789b7ccda7a673ff14d94",
+      "for": "R006 re-meandered onto a route that goes 15 m outside the red line boundary, its baseline line inside: refused at the post-intervention upload (WATERCOURSES_OUTSIDE_REDLINE, with nothing else wrong)"
     }
   ]
 }
