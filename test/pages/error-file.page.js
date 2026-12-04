@@ -26,7 +26,7 @@ const useMetricTool = (before) =>
   `${before} Use the ${METRIC_TOOL_LINK_TEXT} to calculate biodiversity value.`
 
 const shapeColumn = (ref) =>
-  `${ref} has a shape column that is missing, misnamed, duplicated or of the wrong type.`
+  `The layer ${ref} has a shape column that is missing, misnamed, duplicated or of the wrong type.`
 const TEMPLATE_COLUMN =
   'A column is missing or set up differently from the template.'
 const REDLINE_MISSING = 'The red line boundary is missing.'
