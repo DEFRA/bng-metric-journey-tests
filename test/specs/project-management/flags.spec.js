@@ -221,8 +221,9 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           // flag in the panel (the post-intervention panel is BMD-1133).
           await flagsPage.open(project.id)
           await flagsPage.refLink('Baseline', 'R003').click()
-          await expect(baselineHabitatDetailsPage.saveButton).toHaveCount(0)
+          await expect(page).toHaveURL(/\/baseline-habitat-details\?/)
           await expect(baselineHabitatDetailsPage.flagsHeading).toBeVisible()
+          await expect(baselineHabitatDetailsPage.saveButton).toHaveCount(0)
           await expect(baselineHabitatDetailsPage.flagItems).toHaveText([FLAG7])
         }
       )

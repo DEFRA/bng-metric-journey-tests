@@ -19,7 +19,7 @@ import {
   getLongPaddedRefsProject
 } from '@utils/summary-projects.js'
 import { gridRefName } from '@utils/habitat-ref-display.js'
-import { FLAG7_TEXT } from '@utils/orange-flag-texts.js'
+import { FLAG7_TEXT, FLAG10_TEXT } from '@utils/orange-flag-texts.js'
 import {
   findPiRef,
   openPiTabFor,
@@ -180,6 +180,19 @@ const BLANK_REF_AREA_FLAGS = isServiceTemplateRun() ? [FLAG7_TEXT] : []
 // (BMD-1114): H001 is Fairly Poor (FLAG7), H003 is Good (no flags).
 const FAIRLY_POOR_AREA = 'H001'
 const UNFLAGGED_AREA = 'H003'
+// H004 is Sparsely vegetated land / Ruderal/Ephemeral / Poor (no flags); it is
+// retyped to a Watercourse footprint (FLAG10) and back.
+const RETYPED_AREA = 'H004'
+const RETYPED_AREA_IMPORTED_SELECTIONS = {
+  broadHabitat: 'Sparsely vegetated land',
+  habitatType: 'Ruderal/Ephemeral',
+  condition: 'Poor'
+}
+const WATERCOURSE_FOOTPRINT_SELECTIONS = {
+  broadHabitat: 'Watercourse footprint',
+  habitatType: 'Watercourse footprint',
+  condition: 'N/A - Other'
+}
 
 // BNG Service template: the default site's baseline comments. H003, HG002 and
 // T003 carry one; H001 and the watercourses carry none.
@@ -4001,13 +4014,21 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
   // flag (FLAG7 or FLAG10), so the multi-flag ordering (AC2) has no real-data
   // shape and is left to the frontend's controller-flags.test.js. The locked
   // page's panel is checked by flags.spec.js › habitat details link.
-  async function saveConditionAndReopen(
+  // Choose the given dropdown values in page order (each one refills the
+  // next), save, and reopen the habitat from the area grid.
+  async function saveSelectionsAndReopen(
     page,
     details,
     projectId,
     ref,
-    condition
+    { broadHabitat, habitatType, condition }
   ) {
+    if (broadHabitat) {
+      await details.broadHabitatSelect.selectOption(broadHabitat)
+    }
+    if (habitatType) {
+      await details.habitatTypeSelect.selectOption(habitatType)
+    }
     await details.conditionSelect.selectOption(condition)
     await details.saveButton.click()
     await page.waitForURL(baselinePageUrl(projectId, 'area'))
@@ -4110,7 +4131,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
       // back orangeFlags (integration-tests/orange-flags.test.js covers
       // imports only). Do not delete without such an integration test.
       test(
-        'shows the flags worked out again after a save: one removed, one added',
+        'shows the flags worked out again after a save: removed and added by condition, and by habitat type',
         { tag: '@regression' },
         async ({ browser, baselineHabitatDetailsPage, page }) => {
           const { id: projectId } = await buildBaselineOnlyProject(
@@ -4127,12 +4148,12 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
             FAIRLY_POOR_AREA
           )
           await expect(details.flagItems).toHaveText([FLAG7_TEXT])
-          await saveConditionAndReopen(
+          await saveSelectionsAndReopen(
             page,
             details,
             projectId,
             FAIRLY_POOR_AREA,
-            'Poor'
+            { condition: 'Poor' }
           )
           await expect(details.conditionSelect).toHaveValue('Poor')
           await expectNoFlagsPanel(details, FAIRLY_POOR_AREA)
@@ -4146,17 +4167,52 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
             UNFLAGGED_AREA
           )
           await expect(details.flagsPanel).toHaveCount(0)
-          await saveConditionAndReopen(
+          await saveSelectionsAndReopen(
             page,
             details,
             projectId,
             UNFLAGGED_AREA,
-            'Fairly Good'
+            { condition: 'Fairly Good' }
           )
           await expect(details.conditionSelect).toHaveValue('Fairly Good')
           await expect(details.flagsHeading).toBeVisible()
           await expect(details.flagItems).toHaveText([FLAG7_TEXT])
           await expectPanelBetweenHeadingAndDetails(details)
+
+          // FLAG10 follows the habitat type, not the condition: saving the
+          // edit form's Watercourse footprint raises it (so the type is
+          // stored in the shape the rule matches), and saving the habitat
+          // back to its imported type drops it again.
+          await openBaselineDetailsFromGrid(
+            page,
+            projectId,
+            'area',
+            RETYPED_AREA
+          )
+          await expect(details.flagsPanel).toHaveCount(0)
+          await saveSelectionsAndReopen(
+            page,
+            details,
+            projectId,
+            RETYPED_AREA,
+            WATERCOURSE_FOOTPRINT_SELECTIONS
+          )
+          await expect(details.habitatTypeSelect).toHaveValue(
+            WATERCOURSE_FOOTPRINT_SELECTIONS.habitatType
+          )
+          await expect(details.flagItems).toHaveText([FLAG10_TEXT])
+
+          await saveSelectionsAndReopen(
+            page,
+            details,
+            projectId,
+            RETYPED_AREA,
+            RETYPED_AREA_IMPORTED_SELECTIONS
+          )
+          await expect(details.habitatTypeSelect).toHaveValue(
+            RETYPED_AREA_IMPORTED_SELECTIONS.habitatType
+          )
+          await expectNoFlagsPanel(details, RETYPED_AREA)
         }
       )
     }

@@ -9,3 +9,4 @@ export const FLAG6_TEXT =
   "'Low' difficulty only applies if the new habitat is fully implemented before removing any others."
 export const FLAG7_TEXT =
   "Provide evidence to show that the 'fairly' category has been used correctly."
+export const FLAG10_TEXT = 'Ensure watercourse details are provided.'
