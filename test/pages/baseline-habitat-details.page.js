@@ -73,6 +73,20 @@ export class BaselineHabitatDetailsPage extends BasePage {
       .getByRole('heading', { level: 2, name: 'Supporting information' })
       .locator('xpath=following-sibling::p[1]')
 
+    // The habitat's saved orange flags (BMD-1114, frontend PR#587): a summary
+    // card between the <h1> and "Baseline details", absent with no flags.
+    this.flagsPanel = page.getByTestId('habitat-flags')
+    this.flagsHeading = this.flagsPanel.getByRole('heading', {
+      level: 2,
+      name: 'Flags',
+      exact: true
+    })
+    this.flagItems = this.flagsPanel.getByRole('listitem')
+    // Anything a user could act on inside the panel: it must have none.
+    this.flagsPanelControls = this.flagsPanel.locator(
+      'a, button, input, select, textarea, img, svg'
+    )
+
     // A refused save re-renders the form with a GOV.UK error summary.
     this.errorSummary = page.getByRole('alert')
     this.errorSummaryLinks = this.errorSummary.getByRole('link')
