@@ -94,7 +94,7 @@ const uploadHref = (id) => `/projects/${id}/upload-baseline-file`
 // files built on the same base data list: its out-of-scope habitats.
 const BASE_DATA_OUT_OF_SCOPE = ['HG001', 'R001']
 // The words of problems an eligibility problem hides, to show they are gone.
-const OVERLAPPING_ANOTHER_PARCEL = 'is overlapping another parcel'
+const PARCELS_OVERLAPPING = 'are overlapping'
 const OUTSIDE_THE_RED_LINE = 'outside the red line boundary'
 const SLIVER = 'a thin strip of land (a sliver)'
 const RED_LINE_NOT_VALID = 'The red line boundary is not a valid shape.'
@@ -607,9 +607,7 @@ function describeStructuralErrors() {
           ]
         })
         await errorFilePage.expectMetricToolLink()
-        await expect(errorFilePage.main).not.toContainText(
-          OVERLAPPING_ANOTHER_PARCEL
-        )
+        await expect(errorFilePage.main).not.toContainText(PARCELS_OVERLAPPING)
       })
     }
   )
@@ -1618,10 +1616,7 @@ function describeServiceTemplateChecks() {
         )
 
         await expectProblems(errorFilePage, id, [
-          problem('PARCEL_OVERLAPS', {
-            several: true,
-            items: ['H002 and H003']
-          }),
+          problem('PARCEL_OVERLAPS', { ref: 'H002 and H003', items: [] }),
           problem('AREA_SUM_MISMATCH', { items: [] })
         ])
       })

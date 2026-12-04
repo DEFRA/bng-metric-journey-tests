@@ -129,11 +129,11 @@ export const UPLOAD_ERRORS = Object.freeze({
     body: (ref) =>
       `${ref} is not a valid shape. For example, its outline crosses itself.`
   },
-  // Always two parcels, so always worded for several, each pair a bullet:
-  // "H002 and H003".
+  // One pair is named in the sentence: "Parcels H002 and H003 are
+  // overlapping." Several pairs are worded for several, each pair a bullet.
   PARCEL_OVERLAPS: {
     subheading: HABITAT_PARCELS,
-    body: (ref) => `${ref} is overlapping another parcel.`,
+    body: (ref) => `Parcels ${ref} are overlapping.`,
     bodySeveral: 'These parcels are overlapping.'
   },
   AREA_PARCELS_TOO_SMALL: {
@@ -168,7 +168,7 @@ export const UPLOAD_ERRORS = Object.freeze({
   },
   HABITAT_REF_INVALID_CHARACTERS: {
     subheading: HABITAT_PARCELS,
-    body: 'This habitat reference contains characters that are not allowed.',
+    body: 'A habitat reference contains characters that are not allowed.',
     bodySeveral:
       'These habitat references contain characters that are not allowed.'
   },
@@ -181,11 +181,11 @@ export const UPLOAD_ERRORS = Object.freeze({
   },
   TREE_NOT_ENHANCEABLE: {
     subheading: 'Trees',
-    body: 'One or more trees are enhanced, but their baseline tree is in Good condition, and a tree in Good condition cannot be enhanced. Record each as Retained or, if its condition will get worse, as lost and Created in a lower condition 30+ years in advance.'
+    body: "One or more trees are enhanced, but their baseline tree is in Good condition, and a tree in 'good' condition cannot be enhanced. Record each as 'retained' or, if its condition will get worse, as 'lost' and 'created in a lower condition' 30 or more years in advance."
   },
   COMMENT_INVALID_CHARACTERS: {
     subheading: 'Comments',
-    body: 'Your file contains a comment which uses invalid characters. Comments can only use UTF8 characters.'
+    body: 'Your file contains a comment which uses invalid characters.'
   },
 
   // BNG Service template lineage.
