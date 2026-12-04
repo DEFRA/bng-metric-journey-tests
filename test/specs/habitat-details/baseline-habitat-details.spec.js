@@ -19,6 +19,7 @@ import {
   getLongPaddedRefsProject
 } from '@utils/summary-projects.js'
 import { gridRefName } from '@utils/habitat-ref-display.js'
+import { FLAG7_TEXT } from '@utils/orange-flag-texts.js'
 import {
   findPiRef,
   openPiTabFor,
@@ -171,6 +172,14 @@ const REF_REFUSALS_FILE = isServiceTemplateRun()
   ? DEFAULT_SITE_BASELINE
   : HEDGEROW_REFS_BASELINE_FILE
 const BLANK_REF_AREA = isServiceTemplateRun() ? 'H001' : 'H2'
+// Its saved orange flags (BMD-1114): the default site's H001 is Fairly Poor
+// (FLAG7); the legacy H2 is Moderate, so it has none and shows no panel.
+const BLANK_REF_AREA_FLAGS = isServiceTemplateRun() ? [FLAG7_TEXT] : []
+
+// The default site's baseline area habitats the Flags panel tests use
+// (BMD-1114): H001 is Fairly Poor (FLAG7), H003 is Good (no flags).
+const FAIRLY_POOR_AREA = 'H001'
+const UNFLAGGED_AREA = 'H003'
 
 // BNG Service template: the default site's baseline comments. H003, HG002 and
 // T003 carry one; H001 and the watercourses carry none.
@@ -2392,6 +2401,11 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           `Habitat ${BLANK_REF_AREA}`
         )
         await expectFields(baselineHabitatDetailsPage, submitted)
+        // A refused save leaves the saved flags as they were (BMD-1114 AC5),
+        // whatever the submitted condition would raise.
+        await expect(baselineHabitatDetailsPage.flagItems).toHaveText(
+          BLANK_REF_AREA_FLAGS
+        )
 
         await baselineHabitatDetailsPage.cancelLink.click()
         await openFromGrid(page, 'area', BLANK_REF_AREA)
@@ -2399,6 +2413,9 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           baselineHabitatDetailsPage.habitatReferenceInput
         ).toHaveValue(BLANK_REF_AREA)
         await expectFields(baselineHabitatDetailsPage, saved)
+        await expect(baselineHabitatDetailsPage.flagItems).toHaveText(
+          BLANK_REF_AREA_FLAGS
+        )
       })
 
       // Hedgerows and watercourses share one reference scope, so a hedgerow
@@ -3972,6 +3989,176 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           ST_ENHANCED_TREE_BASELINE_COMMENT
         )
       })
+    }
+  )
+
+  // ─── Flags panel (BMD-1114) ────────────────────────────────────────────────
+
+  // The orange flags saved against a baseline habitat, on its details page
+  // (frontend PR#587). The default site's baseline-stage file: H001 (Fairly
+  // Poor) and H002 (Fairly Good) carry FLAG7; H003 (Good), the culvert R001
+  // and every hedgerow carry none. A baseline habitat can only ever have one
+  // flag (FLAG7 or FLAG10), so the multi-flag ordering (AC2) has no real-data
+  // shape and is left to the frontend's controller-flags.test.js. The locked
+  // page's panel is checked by flags.spec.js › habitat details link.
+  async function saveConditionAndReopen(
+    page,
+    details,
+    projectId,
+    ref,
+    condition
+  ) {
+    await details.conditionSelect.selectOption(condition)
+    await details.saveButton.click()
+    await page.waitForURL(baselinePageUrl(projectId, 'area'))
+    await openBaselineDetailsFromGrid(page, projectId, 'area', ref)
+  }
+
+  test.describe(
+    'Baseline habitat details — flags',
+    { tag: SERVICE_TEMPLATE_ONLY },
+    () => {
+      test.use({ storageState: STORAGE_STATE })
+      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+      test.skip(runMode === 'e2e', E2E_UPLOAD_SKIP_REASON)
+      test.describe.configure({ timeout: SHARED_PAIR_BUILD_TIMEOUT })
+
+      // The panel sits below the <h1> and above "Baseline details".
+      async function expectPanelBetweenHeadingAndDetails(details) {
+        const heading = await details.heading.boundingBox()
+        const panel = await details.flagsPanel.boundingBox()
+        const section = await details.baselineDetailsHeading.boundingBox()
+        expect(panel.y).toBeGreaterThanOrEqual(heading.y + heading.height)
+        expect(section.y).toBeGreaterThanOrEqual(panel.y + panel.height)
+      }
+
+      async function expectNoFlagsPanel(details, ref) {
+        await expect(details.heading, ref).toHaveText(new RegExp(`${ref}$`))
+        await expect(details.flagsPanel, ref).toHaveCount(0)
+        await expect(details.baselineDetailsHeading, ref).toBeVisible()
+      }
+
+      test(
+        "shows a habitat's saved flag as plain text in a Flags panel between the heading and Baseline details",
+        { tag: '@smoke' },
+        async ({ browser, baselineHabitatDetailsPage, page }) => {
+          const { id: projectId } = await getRunAllUnitTypesProject(browser)
+          await openBaselineDetailsFromGrid(
+            page,
+            projectId,
+            'area',
+            FAIRLY_POOR_AREA
+          )
+
+          await expect(baselineHabitatDetailsPage.flagsHeading).toBeVisible()
+          await expect(baselineHabitatDetailsPage.flagItems).toHaveText([
+            FLAG7_TEXT
+          ])
+          await expect(
+            baselineHabitatDetailsPage.flagsPanelControls
+          ).toHaveCount(0)
+          await expectPanelBetweenHeadingAndDetails(baselineHabitatDetailsPage)
+        }
+      )
+
+      // AC5: the panel reads the saved habitat, so a value changed and not
+      // saved leaves it alone.
+      test(
+        'keeps the Flags panel as it was while a value is changed and not saved',
+        { tag: '@regression' },
+        async ({ browser, baselineHabitatDetailsPage, page }) => {
+          const { id: projectId } = await getRunAllUnitTypesProject(browser)
+          await openBaselineDetailsFromGrid(page, projectId, 'area', 'H002')
+          await expect(baselineHabitatDetailsPage.flagItems).toHaveText([
+            FLAG7_TEXT
+          ])
+
+          await baselineHabitatDetailsPage.conditionSelect.selectOption('Good')
+
+          await expect(baselineHabitatDetailsPage.conditionSelect).toHaveValue(
+            'Good'
+          )
+          await expect(baselineHabitatDetailsPage.flagItems).toHaveText([
+            FLAG7_TEXT
+          ])
+        }
+      )
+
+      // AC3: no saved flags, no panel — no heading and no empty list. A
+      // baseline hedgerow is never flagged.
+      test(
+        'shows no Flags panel on an area habitat, watercourse or hedgerow with no flags',
+        { tag: '@regression' },
+        async ({ browser, baselineHabitatDetailsPage, page }) => {
+          const { id: projectId } = await getRunAllUnitTypesProject(browser)
+          for (const [type, ref] of [
+            ['area', UNFLAGGED_AREA],
+            ['watercourse', 'R001'],
+            ['hedgerow', 'HG001']
+          ]) {
+            await openBaselineDetailsFromGrid(page, projectId, type, ref)
+            await expectNoFlagsPanel(baselineHabitatDetailsPage, ref)
+          }
+        }
+      )
+
+      // Sole witness that a successful baseline save re-derives the habitat's
+      // flags and the page shows them (AC4). The rule is unit-tested in the
+      // backend's apply-feature-update.test.js ("orange flags (BMD-822)")
+      // against a hand-built project, and the frontend's controller-flags
+      // tests mock the backend; no integration test saves an edit and reads
+      // back orangeFlags (integration-tests/orange-flags.test.js covers
+      // imports only). Do not delete without such an integration test.
+      test(
+        'shows the flags worked out again after a save: one removed, one added',
+        { tag: '@regression' },
+        async ({ browser, baselineHabitatDetailsPage, page }) => {
+          const { id: projectId } = await buildBaselineOnlyProject(
+            browser,
+            DEFAULT_SITE_BASELINE
+          )
+          const details = baselineHabitatDetailsPage
+
+          // Removed: Fairly Poor -> Poor drops FLAG7.
+          await openBaselineDetailsFromGrid(
+            page,
+            projectId,
+            'area',
+            FAIRLY_POOR_AREA
+          )
+          await expect(details.flagItems).toHaveText([FLAG7_TEXT])
+          await saveConditionAndReopen(
+            page,
+            details,
+            projectId,
+            FAIRLY_POOR_AREA,
+            'Poor'
+          )
+          await expect(details.conditionSelect).toHaveValue('Poor')
+          await expectNoFlagsPanel(details, FAIRLY_POOR_AREA)
+
+          // Added: Good -> Fairly Good raises FLAG7, in the same panel an
+          // imported flag gets.
+          await openBaselineDetailsFromGrid(
+            page,
+            projectId,
+            'area',
+            UNFLAGGED_AREA
+          )
+          await expect(details.flagsPanel).toHaveCount(0)
+          await saveConditionAndReopen(
+            page,
+            details,
+            projectId,
+            UNFLAGGED_AREA,
+            'Fairly Good'
+          )
+          await expect(details.conditionSelect).toHaveValue('Fairly Good')
+          await expect(details.flagsHeading).toBeVisible()
+          await expect(details.flagItems).toHaveText([FLAG7_TEXT])
+          await expectPanelBetweenHeadingAndDetails(details)
+        }
+      )
     }
   )
 })

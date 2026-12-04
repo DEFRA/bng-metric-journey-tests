@@ -11,6 +11,11 @@ import {
   getRunNoHedgerowsPostInterventionProject,
   getRunNoWatercoursesProject
 } from '@utils/run-projects.js'
+import {
+  FLAG1_TEXT as FLAG1,
+  FLAG6_TEXT as FLAG6,
+  FLAG7_TEXT as FLAG7
+} from '@utils/orange-flag-texts.js'
 import { SERVICE_TEMPLATE_ONLY } from '@utils/template-run.js'
 import { FLAGS } from '@utils/unit-type-labels.js'
 import { noBaselineSummaryRedirectHref } from '@utils/upload-file-navigation.js'
@@ -25,13 +30,6 @@ const V4_PROJECT_ID = '00000000-0000-4000-8000-000000000000'
 const UNKNOWN_UUID_V4 = 'aaaaaaaa-bbbb-4ccc-bddd-ffffffffffff'
 // A shared project may be built (two uploads) by whichever test asks first.
 const SHARED_BUILD_TIMEOUT = 180_000
-
-// The wording the frontend gives each code (orange-flags.js, BMD-1137 AC2).
-const FLAG1 = 'Provide evidence that the habitat has reached target condition.'
-const FLAG6 =
-  "'Low' difficulty only applies if the new habitat is fully implemented before removing any others."
-const FLAG7 =
-  "Provide evidence to show that the 'fairly' category has been used correctly."
 
 // watercourse-degraded.gpkg (getRunNoHedgerowsPostInterventionProject in the
 // BNG Service template run). The backend flags R003 at both stages: its
@@ -195,11 +193,13 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       })
 
       // Each stage links to its own details page (AC9): the two R003 rows are
-      // different features with the same Ref.
+      // different features with the same Ref. The baseline one is locked (the
+      // project has post-intervention data) and still shows its saved flag in
+      // the details page's Flags panel (BMD-1114 AC1).
       test(
         "a row's Ref opens that habitat's details page for its stage",
         { tag: ['@regression', '@happy-path'] },
-        async ({ flagsPage, page }) => {
+        async ({ flagsPage, baselineHabitatDetailsPage, page }) => {
           const opened = [
             { stage: 'Baseline', path: '/baseline-habitat-details' },
             { stage: 'Created', path: '/post-intervention-habitat-details' }
@@ -216,6 +216,14 @@ test.describe('project-management', { tag: '@project-management' }, () => {
               stage
             ).toBeVisible()
           }
+
+          // Back on the locked baseline R003: no form, and its one saved
+          // flag in the panel (the post-intervention panel is BMD-1133).
+          await flagsPage.open(project.id)
+          await flagsPage.refLink('Baseline', 'R003').click()
+          await expect(baselineHabitatDetailsPage.saveButton).toHaveCount(0)
+          await expect(baselineHabitatDetailsPage.flagsHeading).toBeVisible()
+          await expect(baselineHabitatDetailsPage.flagItems).toHaveText([FLAG7])
         }
       )
     }
