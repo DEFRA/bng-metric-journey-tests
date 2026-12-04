@@ -45,6 +45,7 @@ import {
   REDLINE_MULTIPLE_GEOMETRY_COLUMNS,
   REDLINE_NO_GEOMETRY_COLUMN,
   REDLINE_WRONG_GEOMETRY_TYPE,
+  REMEANDERED_WATERCOURSE_OUTSIDE,
   SMALL_SITE,
   SMALL_SITE_BASELINE,
   UNENHANCEABLE_AREA,
@@ -1483,6 +1484,38 @@ function describeServiceTemplateChecks() {
               ref: 'HG017',
               items: []
             })
+          ]
+        })
+      })
+
+      // WATERCOURSES_OUTSIDE_REDLINE at the post-intervention upload
+      // (BMD-1109): R006's new route goes 15 m outside the red line boundary,
+      // further than any watercourse type may lie, while its baseline line is
+      // inside. A post-intervention watercourse is held to the distance its
+      // proposed type allows, a path the baseline upload's test of this code
+      // does not take; this is the only journey test that does.
+      test('a re-meandered watercourse whose new route goes too far outside the redline boundary is refused, naming it', async ({
+        createProjectFlow,
+        projectDashboardPage,
+        uploadPostInterventionFileFlow,
+        errorFilePage,
+        page
+      }) => {
+        const id = await uploadToErrorFile(
+          {
+            createProjectFlow,
+            projectDashboardPage,
+            uploadPostInterventionFileFlow,
+            page
+          },
+          REMEANDERED_WATERCOURSE_OUTSIDE
+        )
+
+        await errorFilePage.expectDropout({
+          backHref: uploadHref(id),
+          intro: 'one',
+          problems: [
+            problem('WATERCOURSES_OUTSIDE_REDLINE', { ref: 'R006', items: [] })
           ]
         })
       })

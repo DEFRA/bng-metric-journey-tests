@@ -173,6 +173,17 @@ export const UPLOAD_ERRORS = Object.freeze({
       'These habitat references contain characters that are not allowed.'
   },
 
+  // Watercourses. One may lie outside the red line boundary by a distance
+  // set by its type (BMD-1109), so the words say it is too far outside for
+  // its type, not that it is outside.
+  WATERCOURSES_OUTSIDE_REDLINE: {
+    subheading: 'Watercourses',
+    body: (ref) =>
+      `${ref} extends further beyond the red line boundary than is allowed for this watercourse type.`,
+    bodySeveral:
+      'These watercourses extend further beyond the red line boundary than is allowed for their watercourse type.'
+  },
+
   // Vertical habitats, trees and comments.
   VERTICAL_HABITAT_AREA_NOT_POSITIVE: {
     subheading: 'Vertical habitats',

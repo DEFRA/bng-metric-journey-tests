@@ -89,6 +89,12 @@ export const OVERLAPPING_PARCELS = `${DIR}/overlapping-parcels-baseline.gpkg`
 export const PARCEL_TOO_SMALL = `${DIR}/parcel-too-small-baseline.gpkg`
 // H002, outside the red line boundary.
 export const PARCEL_OUTSIDE_REDLINE = `${DIR}/parcel-outside-redline-baseline.gpkg`
+// R002, a baseline ditch that ends 5.1 m outside the red line boundary, 0.1 m
+// over what a ditch is allowed. It holds both stages.
+export const DITCH_OUTSIDE_OVER_LIMIT = `${DIR}/ditch-outside-over-limit.gpkg`
+// R006, re-meandered onto a route 15 m outside the red line boundary, its
+// baseline line inside.
+export const REMEANDERED_WATERCOURSE_OUTSIDE = `${DIR}/remeandered-watercourse-outside.gpkg`
 export const NO_AREA_HABITATS_TABLE = `${DIR}/no-area-habitats-baseline-table.gpkg`
 // Area Habitats Baseline has no Baseline Condition or Area column.
 export const AREA_HABITATS_MISSING_COLUMNS = `${DIR}/missing-columns-in-area-habitats.gpkg`
