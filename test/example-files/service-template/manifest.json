@@ -240,7 +240,7 @@
       "file": "no-area-habitats-baseline-table.gpkg",
       "source": "invalid-schema/no-area-habitats-baseline-table.gpkg",
       "sha256": "c5b5f137533e1b2f6b53763d69186de785bff82754d72b947f17ce9c589c326f",
-      "for": "No Area Habitats Baseline table: refused (GPKG_MISSING_LAYER), on the catch-all page"
+      "for": "No Area Habitats Baseline table: refused (GPKG_MISSING_LAYER), on the drop-out page"
     },
     {
       "file": "missing-columns-in-area-habitats.gpkg",
@@ -258,13 +258,13 @@
       "file": "no-geometry-column-in-red-line-boundary.gpkg",
       "source": "invalid-schema/no-geometry-column-in-red-line-boundary.gpkg",
       "sha256": "081ccc33d62b645ab41fad88ba893541bf7a38f6298b6b3b67a4ca0f481e348c",
-      "for": "Red Line Boundary has no geometry column: refused (GPKG_RLB_NO_GEOMETRY_COLUMN), on the catch-all page"
+      "for": "Red Line Boundary has no geometry column: refused (GPKG_RLB_NO_GEOMETRY_COLUMN), on the drop-out page"
     },
     {
       "file": "multiple-geometry-columns-in-red-line-boundary.gpkg",
       "source": "invalid-schema/multiple-geometry-columns-in-red-line-boundary.gpkg",
       "sha256": "fcefd7ebb4064b6245316274ddbad2db9484b51fa41117e92aa44d3ec32b7b82",
-      "for": "Red Line Boundary registers a second geometry column: refused (GPKG_BASELINE_MULTIPLE_GEOMETRY_COLUMNS), on the catch-all page"
+      "for": "Red Line Boundary registers a second geometry column: refused (GPKG_BASELINE_MULTIPLE_GEOMETRY_COLUMNS), on the drop-out page"
     },
     {
       "file": "wrong-geometry-type-in-red-line-boundary.gpkg",

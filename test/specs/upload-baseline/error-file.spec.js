@@ -11,18 +11,17 @@ test.describe('upload-baseline', { tag: '@upload-baseline' }, () => {
     test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
 
     test(
-      'navigating directly without session data shows generic error message and "Back to start" link',
+      'navigating directly without session data shows the generic message and a Back link to the start',
       { tag: '@smoke' },
-      async ({ errorFilePage, page }) => {
+      async ({ errorFilePage }) => {
         await errorFilePage.open()
 
-        await expect(errorFilePage.genericHeading).toBeVisible()
-        await expect(
-          page.getByText("We couldn't accept your file. Please try again.")
-        ).toBeVisible()
-        await expect(errorFilePage.backToStartLink).toBeVisible()
-        await expect(errorFilePage.uploadDifferentFileLink).not.toBeVisible()
-        await expect(errorFilePage.backToProjectLink).not.toBeVisible()
+        await expect(errorFilePage.fileProblemHeading).toBeVisible()
+        await expect(errorFilePage.noErrorsBody).toBeVisible()
+        await expect(errorFilePage.backLink).toHaveAttribute('href', '/')
+        // No problems, so nothing to fix and no upload page to go back to.
+        await expect(errorFilePage.intro).toHaveCount(0)
+        await expect(errorFilePage.sectionHeadings).toHaveCount(0)
       }
     )
   })

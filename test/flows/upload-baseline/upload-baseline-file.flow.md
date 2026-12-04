@@ -112,105 +112,54 @@ but a test that navigates the **UI** now passes through the selection page first
   `validationUploadType` from the session to select the upload type (defaulting to baseline),
   then reads that type's structured-error array and projectId — for baseline these remain
   `baselineValidationErrors` and `baselineValidationErrorsProjectId`. It clears all upload-type
-  session keys immediately so a refresh does not re-display stale data. The page then renders
-  one of three layouts depending on the error array:
-  1. **Exactly one error (BMD-405):** a dedicated single-error page whose H1 and body copy are
-     resolved per error code (`error-file/single-error-copy.js`, copy verbatim from the BMD-405
-     ACs). Four variants:
-     - `text` — `HABITAT_REF_MISSING`, `HABITAT_REF_INVALID_CHARACTERS` and, with the
-       service-template flag on, `LEGACY_TEMPLATE_NOT_ACCEPTED`: H1 + H2 + one sentence, no inline
-       link; keeps the "Upload a different file" button and "Back to project" link (frontend
-       PR #452).
-     - `standard` — H1 (personalised with the offending feature ref(s) for
-       `AREA_PARCELS_INVALID_GEOMETRY`, `PARCEL_OVERLAPS`, `AREA_PARCELS_TOO_SMALL`,
-       `AREA_PARCELS_OUTSIDE_REDLINE`, `HEDGEROWS_OUTSIDE_REDLINE`,
-       `WATERCOURSES_OUTSIDE_REDLINE`; otherwise
-       "Your Geopackage (.gpkg) file contains an error") plus an instruction sentence ending in
-       an inline "upload a new file" link back to the upload form. When projectId is unknown the
-       link is dropped and the sentence is closed with a full stop.
-     - `PARCEL_OVERLAPS` specifically falls back to different body copy ("Some parcels in this
-       file are overlapping. Draw the affected parcels again and…") — not the generic catch-all
-       — when the sample doesn't carry both `feature_ref_a`/`feature_ref_b` (or `_a`/`_b` `fid`)
-       values, keeping the generic H1 in that case too.
-     - `distinctiveness` — `HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE` renders H1 "Very high and high
-       distinctiveness habitats are not yet included in this service" and a link to the statutory
-       biodiversity metric tool on GOV.UK (opens in a new tab).
-     - `placeholder` — `REDLINE_OUTSIDE_ENGLAND`, `REDLINE_AREA_TOO_LARGE`,
-       `IGGIS_OUTSIDE_REDLINE`, `TREES_OUTSIDE_REDLINE`, `AREA_SUM_MISMATCH` render
-       "PLACEHOLDER (AWAITING UCD)" + the raw backend message, pending BMD-592.
-     - `INVALID_FILENAME` (**BMD-958**, frontend PR#236 / backend PR#280, 2026-08-24) — the
-       uploaded file's _own name_ was rejected. Copy: "The file name contains characters we
-       cannot accept. Rename the file using letters, numbers, spaces, hyphens, underscores or
-       brackets and …". It is the **only** entry that overrides the shared link text, closing
-       with **"upload the renamed file"** rather than "upload a new file" — a test matching the
-       usual link text will not find this one.
-     - `GPKG_TOO_MANY_FEATURES` (**BMD-869**, frontend PR#274, 2026-09-10) — the file is too big
-       for the service to check, not broken. The backend pushes this from
-       `geopackage-internals-validate-features.js` against `VALIDATION_MAX_FEATURE_COUNT`.
-       Like the distinctiveness entry it carries **its own H1** — "Your Geopackage (.gpkg) file
-       contains too many features" — not the shared `GEOPACKAGE_ERROR_H1`, deliberately, because
-       nothing is wrong with the file and "contains an error" would say the wrong thing. Without
-       this entry it fell through to the catch-all and sent users off renaming columns that were
-       perfectly correct.
+  session keys immediately so a refresh does not re-display stale data.
 
-       The help text is **count-dependent and has two forms**. `featureCount` and
-       `maxFeatureCount` ride on `error.details` (not parsed back out of the message), formatted
-       with `toLocaleString('en-GB')` — so **thousands separators are expected**: "This file
-       contains 250,000 features. This service can check up to 100,000." When either count is
-       missing the sentence still has to stand up, and degrades to "This file contains more
-       features than this service can check." A locator asserting the numeric form against a
-       backend that stopped sending `details` will fail on the fallback, and vice versa.
+  **Layout (BMD-1110, `error-file/controller.js` `dropoutPage`).** One layout for every
+  drop-out. Its words are the `upload:` section of the frontend's
+  `src/server/common/error-text/error-text.yaml`; the journey tests copy them into
+  `test/pages/error-file.page.js` (`UPLOAD_ERRORS`).
+  1. A GOV.UK **Back** link above the H1, to the upload page (or `/` with no project).
+  2. H1 **"There is a problem with your file"** ("There is a problem with the service" for a
+     service fault: `SIZING_FAILED`, `VALIDATION_BUSY`, `VALIDATION_UNAVAILABLE`).
+  3. An intro: "You will need to fix the error below and upload a new file to proceed."
+     ("errors" when two or more problems are shown), "upload a new file" linking to the upload
+     page. **No intro** when every problem shown is an eligibility problem or a service fault.
+  4. The problems, grouped under their H2 subheading ("Habitat parcels", "Red line boundary",
+     "Service eligibility", "Template", "Links to the baseline", ...), sections divided by a
+     visible section break. Each code has a `body` for one habitat ("H002 is smaller than 1
+     square metre.") and, where it names one, a `bodySeveral` followed by a bulleted list of
+     refs. A body that names no habitat still lists what it is about (a layer name, or `fid N`
+     for a habitat with no ref). Overlapping parcels are named as a pair ("H002 and H003").
+     "… and N more" follows the list when the backend truncated its sample.
+  5. The "metric tool (spreadsheet - opens in new tab)" link always opens in a new tab.
 
-       **Renamed in flight:** this code was `GPKG_TOO_MANY_PARCELS` until frontend PR#301
-       (2026-09-18); the backend emits `GPKG_TOO_MANY_FEATURES`
-       (`src/validation/geopackage/errors.js`). Nothing should still reference the old name.
-       The limit is configurable per environment via `VALIDATION_MAX_FEATURE_COUNT`, and **zero
-       turns the check off entirely** — so this error is not reachable by fixture alone unless
-       the deployed environment has a non-zero limit below the fixture's feature count.
+  **Eligibility problems** (`GPKG_TOO_MANY_FEATURES`, `REDLINE_OUTSIDE_ENGLAND`,
+  `REDLINE_AREA_TOO_LARGE`, `HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE`, `IRREPLACEABLE_HABITAT`,
+  `BASELINE_NOT_ENHANCEABLE`) are shown **alone**: when one is present, no other problem is.
+  The legacy fixtures built on the shared base data (overlapping parcels, parcel outside
+  redline, self-intersecting redline) carry out-of-scope habitats, so their pages show only the
+  "Service eligibility" section. `SLIVERS_OUTSIDE_REDLINE` is still hidden beside
+  `AREA_PARCELS_OUTSIDE_REDLINE`.
 
-     - Any unmapped code falls back to the AC1 catch-all copy ("The layer names and column names
-       do not match what is required by Natural England…"). Note `INVALID_FILE_METADATA`, the
-       sibling code `INVALID_FILENAME` split off from, still lands here: it now means the
-       document _structure_ is wrong, which the user cannot act on by renaming.
-     - The page title is set to the single-error H1. The exactly-one check runs on the
-       de-duplicated `visibleErrors` list (fixed in frontend PR#160) — i.e. it is judged
-       **after** the sliver-suppression rule below, since `AREA_PARCELS_OUTSIDE_REDLINE`
-       always co-fires with a correlated `SLIVERS_OUTSIDE_REDLINE` for the same escaping
-       geometry, and checking the raw array left AC10's personalised copy unreachable.
-     - **Where this is tested.** `resolveSingleErrorCopy` is a pure function, unit-tested
-       exhaustively over all 21 error codes in
-       `../bng-metric-frontend/src/server/error-file/single-error-copy.test.js` — including
-       codes no GeoPackage fixture can reach alone (`SLIVERS_OUTSIDE_REDLINE`,
-       `IGGIS_OUTSIDE_REDLINE`, `TREES_OUTSIDE_REDLINE`, `REDLINE_AREA_TOO_LARGE`,
-       `AREA_PARCELS_TOO_SMALL`) and the `PARCEL_OVERLAPS` missing-ref fallback above.
-       The journey suite therefore carries **one upload per rendered variant**
-       (standard, catch-all, personalised, placeholder) to prove the resolver is wired
-       into the page, not one per code. Do not add a fixture-backed journey test for a
-       code purely to assert its copy — extend the unit test instead.
-  2. **Multiple errors:** GOV.UK error summary plus error blocks grouped by error code; each block
-     renders a heading, an optional note (e.g. allowed distinctiveness bands, display-mapped
-     "V.High" → "Very high"), and a bulleted list of offending features with an "… and N more"
-     tail when the backend truncated the sample. `AREA_PARCELS_TOO_SMALL` lists each offending
-     parcel with its measured area (e.g. "Feature Ref H002 — ~0.81 sq m"). Suppression rule: when
-     `AREA_PARCELS_OUTSIDE_REDLINE` is present, `SLIVERS_OUTSIDE_REDLINE` errors are hidden.
-     **Where this is tested.** The block headings are the backend's own `error.message`, split
-     on `': '` and rendered verbatim — they are built and unit-tested in
-     `../bng-metric-backend/src/validation/geopackage/postgis/error-builders.js` /
-     `error-builders.test.js`, and each underlying rule is detected against a real PostGIS in
-     `../bng-metric-backend/integration-tests/postgis-validate-baseline-layers.test.js`. The
-     "… and N more" truncation is unit-tested in
-     `../bng-metric-frontend/src/server/error-file/controller.test.js`. The journey suite carries
-     a parcel-level and a redline-level upload for this layout, plus the `AREA_PARCELS_TOO_SMALL`
-     per-parcel detail rendering and the sliver-suppression rule — not one upload per gate.
-  3. **Empty array (e.g. rejected upload):** generic "We couldn't accept your file" message.
-     All layouts offer "Upload a different file" (back to the upload form) and "Back to project"
-     links when `projectId` is known, or "Back to start" otherwise.
+  Removed by BMD-1110: the GOV.UK error summary, the "Upload a different file" button, the
+  "Back to project" and "Back to start" links, the per-code H1s ("Your Geopackage (.gpkg) file
+  contains an error", "We couldn't accept your baseline file", "There is a problem with your
+  project", "PLACEHOLDER (AWAITING UCD)"), the Natural England / BNG Service template catch-all
+  and the backend's own messages as block headings. A code with no entry in the file is shown
+  under no subheading as "Check the habitats in your file and upload a new file."
+
+  **Empty array (e.g. rejected upload):** H1 "There is a problem with your file", "We couldn't
+  accept your file. Please try again." and the Back link.
+
+  **Where this is tested.** The code → words map and the layout are unit-tested in
+  `../bng-metric-frontend/src/server/error-file/` (`controller.test.js`, `template.test.js`).
+  The journey suite carries one real upload per code it can reach, to prove the backend's
+  codes and details still fill the frontend's words.
+
 - **Validation:**
   - Session error array absent or empty → generic fallback message
-  - Exactly one visible error (post-suppression) → single-error layout (per-code copy); two or
-    more → grouped blocks layout
-  - `projectId` absent → project-specific action links replaced with a "Back to start" root link,
-    and the single-error inline upload link is trimmed to a plain sentence
+  - Any eligibility problem present → only eligibility problems shown, no intro
+  - `projectId` absent → Back link to `/`, and "upload a new file" shown as plain words
 - **On success:** Renders the error dropout page
 - **On error:** N/A
 
@@ -224,14 +173,14 @@ A consequence nobody documented: **the feature-count gates only run once the lay
 
 Observed changes, both confirmed on 2026-09-01:
 
-| Upload                                                | Before                                                                               | Now                                                                                              |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| Baseline, habitats layer with incorrect geometry      | `Layer "Habitats" baseline mismatch` **+** `Zero area habitat parcels in GeoPackage` | mismatch only                                                                                    |
-| Post-intervention, RLB layer with wrong geometry type | type mismatch **+** `Zero red line boundaries in GeoPackage (expecting one)`         | mismatch only — which drops the page from the **multi-error** layout to the **single-error** one |
+| Upload                                                | Before                                                                               | Now                                                                                       |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| Baseline, habitats layer with incorrect geometry      | `Layer "Habitats" baseline mismatch` **+** `Zero area habitat parcels in GeoPackage` | mismatch only                                                                             |
+| Post-intervention, RLB layer with wrong geometry type | type mismatch **+** `Zero red line boundaries in GeoPackage (expecting one)`         | mismatch only — which turns the page's intro from "the errors below" to "the error below" |
 
 **The file is still rejected in both cases.** What disappeared is a consequence of the root cause, not the rejection — arguably an improvement, since the user saw a cascade where there was one fault. Worth confirming with the team that it was intended, because it was never called out in the PR.
 
-**Testing impact.** A rejection test that asserts the _number_ of errors, or the multi-error layout, can flip to the single-error layout without the upload becoming any more valid. Assert the root-cause message rather than a derived one.
+**Testing impact.** A rejection test that asserts the _number_ of errors, or the intro's "errors", can see it change to "error" without the upload becoming any more valid. Since BMD-1110 the drop-out page has one layout. Assert the root-cause message rather than a derived one.
 
 ---
 
@@ -320,11 +269,12 @@ Two consequences for tests:
   The journey-level pair (fixtures `Baseline - tiny gap between parcels.gpkg` and
   `Baseline - area sum mismatch.gpkg`) was retired in the integration-overlap workshop;
   both fixtures were removed with it.
-- **`AREA_PARCELS_TOO_SMALL` cannot currently reach the single-error layout.** The only
-  fixture, `Baseline - parcel too small.gpkg`, leaves the shortfall uncompensated, so
-  `AREA_SUM_MISMATCH` co-fires and the grouped multi-error layout renders instead. That
-  grouped rendering — including the per-parcel `Feature Ref X — ~0.7 sq m` detail list —
-  is covered at journey level; the rule itself is covered in the backend.
+- **`AREA_PARCELS_TOO_SMALL` is never shown alone.** The only fixture,
+  `Baseline - parcel too small.gpkg`, leaves the shortfall uncompensated, so
+  `AREA_SUM_MISMATCH` co-fires. Since BMD-1110 the page shows "H002 is smaller than 1 square
+  metre." under "Habitat parcels" and the area mismatch under "Red line boundary"; it no
+  longer gives the parcel's measured area. Covered at journey level; the rule itself is
+  covered in the backend.
 
 ### Habitat reference rules — BMD-1058 `[IMPLEMENTED]`
 
@@ -332,13 +282,13 @@ Backend PR#475 and frontend PR#375 (2026-10-09) changed how the Parcel Ref is ha
 the area habitat, hedgerow and watercourse layers. Urban trees keep their own Tree Ref and
 are not checked. The rules are the same for a post-intervention file.
 
-| Rule                             | Outcome                                                                                                                                                                                                                                                                              |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `HABITAT_REF_MISSING`            | Dropout. A ref that is NULL, empty or only spaces. **One** collated error for every such habitat, on every layer. Single-error page, `text` variant: H1 "There is a problem with your project", H2 "Habitat parcels", body "Your file contains a habitat with no habitat reference." |
-| `HABITAT_REF_INVALID_CHARACTERS` | Dropout. A ref that is not valid UTF-8, or holds U+FFFD. One collated error. `text` variant: same H1 and H2, body "This habitat reference contains characters that are not allowed."                                                                                                 |
-| Trim                             | Leading and trailing spaces are removed before the ref is saved (`cleanHabitatRef`)                                                                                                                                                                                                  |
-| Length                           | A ref over 99 characters (once trimmed) is refused with `TEXT_TOO_LONG` (BMD-1175, backend PR#615). Until then a ref over 100 characters was saved as its first 100                                                                                                                  |
-| Duplicates                       | **Allowed.** `DUPLICATE_HABITAT_REF` was deleted, so habitats may share a ref                                                                                                                                                                                                        |
+| Rule                             | Outcome                                                                                                                                                                                                                                                                                                     |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `HABITAT_REF_MISSING`            | Dropout. A ref that is NULL, empty or only spaces. **One** collated error for every such habitat, on every layer. Since BMD-1110: H2 "Habitat parcels", body "Your file contains a habitat with no habitat reference.", or for several "These habitats have no habitat reference.", each listed by its fid. |
+| `HABITAT_REF_INVALID_CHARACTERS` | Dropout. A ref that is not valid UTF-8, or holds U+FFFD. One collated error. Same H2, body "A habitat reference contains characters that are not allowed.", listed by fid.                                                                                                                                  |
+| Trim                             | Leading and trailing spaces are removed before the ref is saved (`cleanHabitatRef`)                                                                                                                                                                                                                         |
+| Length                           | A ref over 99 characters (once trimmed) is refused with `TEXT_TOO_LONG` (BMD-1175, backend PR#615). Until then a ref over 100 characters was saved as its first 100                                                                                                                                         |
+| Duplicates                       | **Allowed.** `DUPLICATE_HABITAT_REF` was deleted, so habitats may share a ref                                                                                                                                                                                                                               |
 
 The copy for both dropouts comes from the BMD-1110 dropout spreadsheet (frontend PR #452).
 
@@ -376,7 +326,7 @@ A post-intervention file gets the same normalisation on both its `baseline` and 
 
 ### The BNG Service template run — BMD-1088 `[IMPLEMENTED]`
 
-With `SERVICE_TEMPLATE_ENABLED=true` the baseline upload takes only a BNG Service template file, read for its Red Line Boundary and Baseline tables. The happy path (`small-site-baseline.gpkg`), replacing a baseline (`default-site-baseline.gpkg`, `default-site.gpkg`, then `small-site-baseline.gpkg`: HG010 gone), a failed replacement (`vertical-area-missing.gpkg` over the small site: refused on "This vertical area habitat V004 contains an error", HG001 and HG005 kept, and HG010, which only the refused file has, not stored), cross-user access, no pending upload, the format error and CDP Uploader rejection run in both runs with the run's files. The legacy file checks (structural, parcel size, slivers, distinctiveness, field and geometric checks, the single-error drop-outs) and the filename rule are `@legacy-only`: they show legacy checks, or a rule that runs before the file is read, the same for either template. What a BNG Service template file can get wrong at upload is in [the post-intervention flow](../upload-post-intervention/upload-post-intervention-file.flow.md). Among the BNG Service template file checks (`@service-template-only`), two show the drop-out page's two layouts for one code: `crossed-parcel-alone-baseline.gpkg`, H002's outline crossing itself with nothing else wrong, reaches the page that names the parcel ("This parcel H002 contains an error"), and `distinctiveness-out-of-scope-and-comment-invalid.gpkg`, out-of-scope habitats with a comment that is not valid UTF-8, the problems list, where they are listed under "Allowed distinctiveness: Medium, Low and Very low.". The service does not accept irreplaceable habitats (`IRREPLACEABLE_HABITAT`): `irreplaceable-tree.gpkg`, `irreplaceable-area-habitat.gpkg` and `irreplaceable-area-habitat-blank.gpkg` (a woodland left blank), each with nothing else wrong, reach the service eligibility page, which sends the user to the metric tool; `irreplaceable-area-habitat-and-comment-invalid.gpkg`, the woodland marked Yes with a comment that is not valid UTF-8, reaches the problems list, which names it "Area Habitats Baseline H002 — Other woodland; broadleaved".
+With `SERVICE_TEMPLATE_ENABLED=true` the baseline upload takes only a BNG Service template file, read for its Red Line Boundary and Baseline tables. The happy path (`small-site-baseline.gpkg`), replacing a baseline (`default-site-baseline.gpkg`, `default-site.gpkg`, then `small-site-baseline.gpkg`: HG010 gone), a failed replacement (`vertical-area-missing.gpkg` over the small site: refused with "V004 does not have a valid area. Enter the area in hectares." under "Vertical habitats", HG001 and HG005 kept, and HG010, which only the refused file has, not stored), cross-user access, no pending upload, the format error and CDP Uploader rejection run in both runs with the run's files. The legacy file checks (structural, parcel size, slivers, distinctiveness, field and geometric checks, the single-error drop-outs) and the filename rule are `@legacy-only`: they show legacy checks, or a rule that runs before the file is read, the same for either template. What a BNG Service template file can get wrong at upload is in [the post-intervention flow](../upload-post-intervention/upload-post-intervention-file.flow.md). Among the BNG Service template file checks (`@service-template-only`), `crossed-parcel-alone-baseline.gpkg`, H002's outline crossing itself with nothing else wrong, shows the one problem naming the parcel ("H002 is not a valid shape. For example, its outline crosses itself."), and `distinctiveness-out-of-scope-and-comment-invalid.gpkg`, out-of-scope habitats with a comment that is not valid UTF-8, shows only the eligibility problem (BMD-1110), listing H001 and H002, and not the comment. The service does not accept irreplaceable habitats (`IRREPLACEABLE_HABITAT`): `irreplaceable-tree.gpkg`, `irreplaceable-area-habitat.gpkg` and `irreplaceable-area-habitat-blank.gpkg` (a woodland left blank), each with nothing else wrong, show the "Service eligibility" problem, which names the habitat and sends the user to the metric tool; `irreplaceable-area-habitat-and-comment-invalid.gpkg`, the woodland marked Yes with a comment that is not valid UTF-8, shows the same eligibility problem alone, naming H002, and not the comment.
 
 ### Landing — project summary (separate flow)
 

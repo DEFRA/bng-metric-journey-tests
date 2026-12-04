@@ -10,7 +10,11 @@ import { setupProject } from '@utils/project-helpers.js'
 import { CreateProjectFlow } from '@flows/project-management/create-project.flow.js'
 import { UploadPostInterventionFileFlow } from '@flows/upload-post-intervention/upload-post-intervention-file.flow.js'
 import { ProjectDashboardPage } from '@pages/project-dashboard.page.js'
-import { ErrorFilePage } from '@pages/error-file.page.js'
+import {
+  ErrorFilePage,
+  SERVICE_PROBLEM_HEADING,
+  problem
+} from '@pages/error-file.page.js'
 import { findPiRef, openPiTabFor } from '@utils/post-intervention-grid.js'
 import { getLinearInterventionTypesProject } from '@utils/summary-projects.js'
 import { getRunAllUnitTypesPostInterventionProject } from '@utils/run-projects.js'
@@ -80,9 +84,8 @@ const COMPLETE_FILE_AREA_REF = 'H1'
 // exercised content validation.
 //
 // Its assertions are all covered by the 'content validation errors' cases
-// below, whose three single-layout fixtures each produce exactly one unmapped
-// error and the same catch-all copy. Its two unique assertions (the PR#175
-// negatives) were folded into that runner's single-error branch.
+// below, whose three Red Line Boundary fixtures each produce exactly one
+// error.
 const FORMAT_ERROR_FILE = 'Not a valid geopackage.gpkg'
 const FORMAT_ERROR_MESSAGE = 'The selected file must be a GeoPackage (.gpkg)'
 const ERROR_SUMMARY_TITLE = 'There is a problem'
@@ -115,46 +118,26 @@ const ZERO_TIMING_HEDGEROW_REF = 'HG003'
 const UNITS_2DP = /^\d+\.\d{2}$/
 const DISTINCTIVENESS_FILE =
   'Post-intervention - habitat distinctiveness out of scope.gpkg'
-const NATURAL_ENGLAND_MISMATCH_COPY =
-  'The layer names and column names do not match what is required by Natural England'
-const SERVICE_TEMPLATE_MISMATCH_COPY =
-  'The layer names and column names do not match the BNG Service template'
-// The catch-all for a file whose layers or columns do not match, as the run's
-// template words it: what a misrouted refusal would fall through to.
-const CATCH_ALL_MISMATCH_COPY = isServiceTemplateRun()
-  ? SERVICE_TEMPLATE_MISMATCH_COPY
-  : NATURAL_ENGLAND_MISMATCH_COPY
-// BMD-1058. One habitat's Parcel Ref is SQL NULL. Copy from the BMD-1110
-// dropout spreadsheet (frontend PR #452).
+// BMD-1058. One habitat's Parcel Ref is SQL NULL.
 const MISSING_HABITAT_REF_FILE = 'Post-intervention - missing habitat ref.gpkg'
-const HABITAT_REF_MISSING_COPY =
-  'Your file contains a habitat with no habitat reference'
 // BMD-1086 AC7. The distinctiveness file with H2-1's Parcel Ref set to NULL
 // (fixture-mutations.py), so HABITAT_REF_MISSING is one of two errors.
 const DISTINCTIVENESS_AND_MISSING_REF_FILE =
   'Post-intervention - habitat distinctiveness out of scope and missing habitat ref.gpkg'
+// The words of HABITAT_REF_MISSING, to show an eligibility problem hides it.
+// Words both the sentence for one and the sentence for several have.
+const HABITAT_REF_MISSING_TEXT = 'no habitat reference'
 // BMD-1100 (harness PR#223). H2-1's comment holds U+FFFD, the replacement
 // character a decoder writes for bad bytes, which the backend refuses as
 // non-UTF-8. In the second file it is 1,152 characters long.
 const COMMENT_INVALID_CHARACTERS_FILE =
   'Post-intervention - comment has invalid char.gpkg'
-const COMMENT_INVALID_CHARACTERS_COPY =
-  'The file contains a comment that uses non-UTF8 characters. Remove those characters and'
 const COMMENT_TOO_LONG_FILE = 'Post-intervention - comment too long.gpkg'
-const COMMENT_TOO_LONG_COPY =
-  'Habitats, H2-1: Comment has 1,152 characters. The maximum is 999'
-const DISTINCTIVENESS_OUT_OF_SCOPE_COPY =
-  'One or more habitats have a distinctiveness that is out of scope'
-// How the drop-out page lists a habitat that has no ref (`names.feature` in
-// the frontend's error-text.yaml).
-const UNREFERENCED_HABITAT_ROW = /fid \d+|feature #\d+/
 // BMD-1066 (harness PR#161). The valid all-types post-intervention file with
 // the Baseline type cleared on five Retained or Enhanced rows: H002 (blank),
 // H004 (N/A), HG011 ((no selection)), R003 (Null), T002 (blank).
 const MISSING_BASELINE_TYPE_FILE =
   'Post-intervention - blank and placeholder baseline types on every layer.gpkg'
-const BASELINE_TYPE_MISSING_COPY =
-  'Some retained or enhanced habitats have no baseline habitat type'
 const BASELINE_HEDGEROW_REFS = ['HR1', 'HR2']
 
 // BMD-1066's Lost/Created split, read from the PI half of
@@ -200,9 +183,9 @@ const SPLIT_LOST_TREE = {
   condition: 'Fairly Good (2.5)'
 }
 const KM_PRECISION = 2
-const METRIC_TOOL_URL =
-  'https://www.gov.uk/government/publications/statutory-biodiversity-metric-tools-and-guides'
 const ERROR_FILE_URL = '/error-file'
+// Where the drop-out page's Back link and "upload a new file" go.
+const uploadHref = (id) => `/projects/${id}/upload-post-intervention-file`
 
 // The describes tagged LEGACY_ONLY upload legacy-template files to show the
 // legacy template's own rules and file checks: Lost rows, its timing columns,
@@ -533,7 +516,7 @@ function describeLinearAndTreeSplit() {
 // path from the baseline equivalent in upload-baseline.spec.js. The backend
 // unit test (save-upload-for-project.test.js, "rejects a Retained or Enhanced
 // row that has no baseline type") mocks persistence and hand-builds its rows;
-// single-error-copy.test.js is handed a fabricated error. Do not delete
+// the frontend's error-file controller.test.js is handed a fabricated error. Do not delete
 // without an integration test that uploads this fixture into a populated
 // project and asserts both stored documents are untouched.
 function describeFailedReplacement() {
@@ -574,12 +557,14 @@ function describeFailedReplacement() {
         )
         await page.waitForURL(ERROR_FILE_URL, { timeout: UPLOAD_TIMEOUT })
 
-        await expect(errorFilePage.geopackageErrorHeading).toBeVisible()
-        await expect(page.getByText(BASELINE_TYPE_MISSING_COPY)).toBeVisible()
-        await expect(errorFilePage.uploadNewFileLink).toHaveAttribute(
-          'href',
-          `/projects/${id}/upload-post-intervention-file`
-        )
+        await errorFilePage.expectDropout({
+          backHref: uploadHref(id),
+          intro: 'one',
+          // Five rows, which the backend counts but does not name.
+          problems: [
+            problem('BASELINE_TYPE_MISSING', { several: true, items: [] })
+          ]
+        })
 
         // Nothing was written: the uploaded baseline is still stored, and no
         // post-intervention document exists, so the summary still offers that
@@ -704,12 +689,9 @@ async function uploadToErrorFile(fixtures, fixture) {
 
 function describeContentValidationErrors() {
   // Each fixture exercises a distinct post-intervention validation failure
-  // that surfaces on the shared error-file dropout page. Expected copy is
-  // confirmed by uploading and inspecting the rendered page: fixtures that
-  // surface exactly one backend error render the BMD-405 single-error layout
-  // (`layout: 'single'` — no error summary), or its plain text form with the
-  // upload button kept (`layout: 'text'`, frontend PR #452); fixtures with
-  // several errors keep the grouped multi-error layout (`layout: 'multi'`).
+  // that surfaces on the shared error-file dropout page. Each trips exactly
+  // one backend error code, which the page shows under its subheading, with
+  // the line saying to fix "the error below" and upload a new file.
   //
   // DO NOT DELETE any of these as "covered by the backend". Checked in full
   // during the integration-overlap workshop (workshop/integration-overlap-ledger.md,
@@ -718,73 +700,77 @@ function describeContentValidationErrors() {
   // ever emitted for a real GeoPackage. Per-case notes below.
   const cases = [
     {
-      // Sole witness for GPKG_RLB_NO_GEOMETRY_COLUMN. Raised in the parse layer
-      // (backend src/validation/geopackage/geopackage-internals-validate-features.js).
-      // No backend unit test and no integration fixture reference the code; the
-      // PostGIS suite works on synthetic geometry and never reads a .gpkg.
+      // The parse layer (backend
+      // src/validation/geopackage/geopackage-internals-validate-features.js)
+      // has a GPKG_RLB_NO_GEOMETRY_COLUMN check, but this legacy file's Red
+      // Line Boundary table is not registered as a feature layer at all, so
+      // the backend reports the layer as missing. The BNG Service template's
+      // REDLINE_NO_GEOMETRY_COLUMN file, below, reaches the code itself.
       name: 'a Red Line Boundary layer with no geometry column',
       file: RLB_NO_GEOMETRY_FILE,
-      layout: 'single',
-      expected: NATURAL_ENGLAND_MISMATCH_COPY
+      expected: problem('GPKG_MISSING_LAYER', { items: ['Red Line Boundary'] })
     },
     {
-      // Sole witness for the multiple-geometry-column branch of the same parse
-      // layer check — same coverage position as above.
+      // The legacy template's witness for the multiple-geometry-column branch
+      // of the parse layer check. The BNG Service template's
+      // REDLINE_MULTIPLE_GEOMETRY_COLUMNS file, in
+      // describeServiceTemplateImports, is the other witness.
       name: 'a Red Line Boundary layer with multiple geometry columns',
       file: RLB_MULTIPLE_GEOMETRY_FILE,
-      layout: 'single',
-      expected: NATURAL_ENGLAND_MISMATCH_COPY
+      expected: problem('GPKG_BASELINE_MULTIPLE_GEOMETRY_COLUMNS', {
+        ref: 'Red Line Boundary',
+        items: []
+      })
     },
     {
       // Sole witness for the wrong-geometry-type branch.
       //
-      // Was `layout: 'multi'` expecting "Zero red line boundaries in
-      // GeoPackage (expecting one)" alongside the type mismatch. BMD-910
-      // (backend PR#268, 2026-08-20) rewrote the parse layer into a
-      // single-pass reader whose geometry counting depends on the layer
-      // opening successfully — so once gpkg_geometry_columns registers the
-      // wrong type, the polygon-count gate never runs and only the root-cause
-      // mismatch is reported. The file is still rejected; what changed is that
-      // the derived "zero boundaries" consequence no longer piles on, which
-      // drops the page from the multi-error layout to the single-error one.
+      // Used to report "Zero red line boundaries in GeoPackage (expecting
+      // one)" alongside the type mismatch. BMD-910 (backend PR#268,
+      // 2026-08-20) rewrote the parse layer into a single-pass reader whose
+      // geometry counting depends on the layer opening successfully — so once
+      // gpkg_geometry_columns registers the wrong type, the polygon-count gate
+      // never runs and only the root-cause mismatch is reported. The file is
+      // still rejected; what changed is that the derived "zero boundaries"
+      // consequence no longer piles on.
       name: 'a Red Line Boundary layer with the wrong geometry type',
       file: RLB_WRONG_GEOMETRY_FILE,
-      layout: 'single',
-      expected: NATURAL_ENGLAND_MISMATCH_COPY
+      expected: problem('GPKG_BASELINE_GEOMETRY_TYPE_NAME', {
+        ref: 'Red Line Boundary',
+        items: []
+      })
     },
     {
       // BMD-1058 AC2. The post-intervention case of HABITAT_REF_MISSING: the
       // check is the same as for a baseline, so this proves the code reaches
-      // the post-intervention page and its upload button. The invalid-characters
-      // code runs through the same check and page, so it is not repeated.
+      // the post-intervention page and its links back. The invalid-characters
+      // code runs through the same check and page, so it is not repeated. The
+      // habitat has no ref, so the page lists it by its fid.
       name: 'a habitat with no reference',
       file: MISSING_HABITAT_REF_FILE,
-      layout: 'text',
-      expected: HABITAT_REF_MISSING_COPY
+      expected: problem('HABITAT_REF_MISSING', { items: ['fid 1'] })
     },
     {
       // BMD-1100 AC5/AC7. Sole witness that a real upload's
-      // COMMENT_INVALID_CHARACTERS reaches the error page with its copy.
+      // COMMENT_INVALID_CHARACTERS reaches the error page with its words.
       // Backend comment-import.test.js:143 proves the code is emitted and
-      // nothing saved, but never renders; frontend single-error-copy.test.js
-      // and controller.test.js hand the page a made-up error. Do not delete
-      // without a frontend test fed by a real backend response.
+      // nothing saved, but never renders; frontend controller.test.js hands
+      // the page a made-up error. Do not delete without a frontend test fed
+      // by a real backend response.
       name: 'a comment that is not valid UTF-8',
       file: COMMENT_INVALID_CHARACTERS_FILE,
-      layout: 'single',
-      expected: COMMENT_INVALID_CHARACTERS_COPY
+      expected: problem('COMMENT_INVALID_CHARACTERS', { items: ['fid 1'] })
     },
     {
       // BMD-1100 AC6/AC7. Sole journey witness for TEXT_TOO_LONG on any
-      // column (BMD-1175): its list item, filled from the error's details with
-      // an en-GB thousands separator. Backend comment-import.test.js:122 proves
-      // a too-long comment emits the code; frontend controller.test.js words a
-      // made-up one. Deleting this leaves no check that the backend's details
-      // and the frontend's wording still agree.
+      // column (BMD-1175), naming the habitat whose comment is too long.
+      // Backend comment-import.test.js:122 proves a too-long comment emits
+      // the code; frontend controller.test.js words a made-up one. Deleting
+      // this leaves no check that the backend's details and the frontend's
+      // wording still agree.
       name: 'a comment longer than 999 characters',
       file: COMMENT_TOO_LONG_FILE,
-      layout: 'multi',
-      expected: COMMENT_TOO_LONG_COPY
+      expected: problem('TEXT_TOO_LONG', { items: ['H2-1'] })
     }
   ]
 
@@ -792,7 +778,7 @@ function describeContentValidationErrors() {
     'Upload post-intervention — content validation errors',
     { tag: ['@regression', LEGACY_ONLY] },
     () => {
-      for (const { name, file, layout, expected } of cases) {
+      for (const { name, file, expected } of cases) {
         test(`uploading ${name} is rejected on the error-file page`, async ({
           createProjectFlow,
           projectDashboardPage,
@@ -810,59 +796,31 @@ function describeContentValidationErrors() {
             file
           )
 
-          if (layout === 'single') {
-            await expect(errorFilePage.geopackageErrorHeading).toBeVisible()
-            await expect(errorFilePage.errorSummary).not.toBeVisible()
-            // The inline upload link must target the POST-INTERVENTION route,
-            // not the baseline one — this is the validationUploadType routing.
-            await expect(errorFilePage.uploadNewFileLink).toHaveAttribute(
-              'href',
-              `/projects/${id}/upload-post-intervention-file`
-            )
-            // QA fix (frontend PR#175): the single-error layout no longer
-            // shows the "Upload a different file" button or the "Back to
-            // project" link. Folded in here on 2026-09-01 from the deleted
-            // 'structural validation errors' describe — see the note by
-            // STRUCTURAL_ERROR_FILE's removal below.
-            await expect(
-              errorFilePage.uploadDifferentFileLink
-            ).not.toBeVisible()
-            await expect(errorFilePage.backToProjectLink).not.toBeVisible()
-          } else if (layout === 'text') {
-            await expect(errorFilePage.projectProblemHeading).toBeVisible()
-            await expect(errorFilePage.habitatParcelsHeading).toBeVisible()
-            await expect(errorFilePage.errorSummary).not.toBeVisible()
-            await expect(errorFilePage.uploadNewFileLink).not.toBeVisible()
-            await expect(errorFilePage.uploadDifferentFileLink).toHaveAttribute(
-              'href',
-              `/projects/${id}/upload-post-intervention-file`
-            )
-            await expect(errorFilePage.backToProjectLink).toBeVisible()
-          } else {
-            await expect(
-              errorFilePage.postInterventionRejectedHeading
-            ).toBeVisible()
-            await expect(errorFilePage.errorSummary).toBeVisible()
-          }
-          await expect(page.getByText(expected).first()).toBeVisible()
+          // The Back link and the inline upload link must target the
+          // POST-INTERVENTION route, not the baseline one — this is the
+          // validationUploadType routing.
+          await errorFilePage.expectDropout({
+            backHref: uploadHref(id),
+            intro: 'one',
+            problems: [expected]
+          })
         })
       }
 
-      // BMD-1086 AC7: a missing ref among several errors is a heading with no
-      // habitats listed under it. Sole witness for HABITAT_REF_MISSING in the
-      // multi-error list: frontend controller.test.js hands the controller a
-      // fabricated error, and the single-error cases above never reach the
-      // list. The copy is the same with the service-template flag on or off,
-      // so this legacy file stands in for both. Do not delete without another
-      // real upload that reports HABITAT_REF_MISSING beside a second error.
-      test('a habitat with no reference among other errors is a heading with no habitats listed', async ({
+      // BMD-1086 AC7 asked that a missing ref among several errors be shown
+      // with no habitats listed under it. This file's other error is an
+      // out-of-scope habitat, and since BMD-1110 an eligibility problem is
+      // shown alone, so the missing ref is not shown at all. The BNG Service
+      // template's 'a habitat with no reference among other errors ...', below,
+      // shows HABITAT_REF_MISSING beside another error.
+      test('a habitat with no reference beside an out-of-scope habitat is not shown: the eligibility problem is shown alone', async ({
         createProjectFlow,
         projectDashboardPage,
         uploadPostInterventionFileFlow,
         errorFilePage,
         page
       }) => {
-        await uploadToErrorFile(
+        const id = await uploadToErrorFile(
           {
             createProjectFlow,
             projectDashboardPage,
@@ -872,21 +830,16 @@ function describeContentValidationErrors() {
           DISTINCTIVENESS_AND_MISSING_REF_FILE
         )
 
-        const main = page.getByRole('main')
-        await expect(
-          errorFilePage.postInterventionRejectedHeading
-        ).toBeVisible()
-        await expect(errorFilePage.errorSummary).toBeVisible()
-        await expect(
-          errorFilePage.singleErrorHeading(HABITAT_REF_MISSING_COPY)
-        ).toBeVisible()
-        // The other error still lists its habitat, so the list is rendering;
-        // only the missing ref has nothing to list it by.
-        await expect(
-          errorFilePage.singleErrorHeading(DISTINCTIVENESS_OUT_OF_SCOPE_COPY)
-        ).toBeVisible()
-        await expect(main).toContainText('H1 — Grassland - Lowland meadows')
-        await expect(main).not.toContainText(UNREFERENCED_HABITAT_ROW)
+        await errorFilePage.expectDropout({
+          backHref: uploadHref(id),
+          intro: null,
+          problems: [
+            problem('HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE', { items: ['H1'] })
+          ]
+        })
+        await expect(errorFilePage.main).not.toContainText(
+          HABITAT_REF_MISSING_TEXT
+        )
       })
     }
   )
@@ -992,14 +945,14 @@ function describeDistinctivenessError() {
       // passes variant: 'postIntervention'. Set that call site to 'baseline'
       // and every backend and frontend test still passes; only this upload
       // fails. A shared module is not shared coverage.
-      test('uploading a file whose proposed habitat is High/Very High distinctiveness shows the distinctiveness single-error page', async ({
+      test('uploading a file whose proposed habitat is High/Very High distinctiveness shows the service eligibility problem', async ({
         createProjectFlow,
         projectDashboardPage,
         uploadPostInterventionFileFlow,
         errorFilePage,
         page
       }) => {
-        await uploadToErrorFile(
+        const id = await uploadToErrorFile(
           {
             createProjectFlow,
             projectDashboardPage,
@@ -1009,23 +962,17 @@ function describeDistinctivenessError() {
           DISTINCTIVENESS_FILE
         )
 
-        // BMD-405 AC6a: exactly one HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE error
-        // renders the distinctiveness variant with a metric-tool link.
-        await expect(errorFilePage.distinctivenessHeading).toBeVisible()
-        await expect(errorFilePage.errorSummary).not.toBeVisible()
-        await expect(errorFilePage.metricToolLink).toHaveAttribute(
-          'href',
-          METRIC_TOOL_URL
-        )
+        // BMD-405 AC6a: HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE sends the user to
+        // the metric tool, naming the habitat, with nothing to upload again.
+        await errorFilePage.expectDropout({
+          backHref: uploadHref(id),
+          intro: null,
+          problems: [
+            problem('HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE', { items: ['H1'] })
+          ]
+        })
         // BMD-405 AC6b: the statutory metric link opens in a new window
-        await expect(errorFilePage.metricToolLink).toHaveAttribute(
-          'target',
-          '_blank'
-        )
-        // QA fix (frontend PR#175): the single-error layout no longer shows
-        // the "Upload a different file" button or "Back to project" link.
-        await expect(errorFilePage.uploadDifferentFileLink).not.toBeVisible()
-        await expect(errorFilePage.backToProjectLink).not.toBeVisible()
+        await errorFilePage.expectMetricToolLink()
       })
     }
   )
@@ -1033,23 +980,16 @@ function describeDistinctivenessError() {
 
 // ─── Unenhanceable baseline ──────────────────────────────────────────────────
 
-async function assertUnenhanceableDropout(errorFilePage) {
-  await expect(errorFilePage.projectProblemHeading).toBeVisible()
-  await expect(errorFilePage.serviceEligibilityHeading).toBeVisible()
-  await expect(errorFilePage.unenhanceableHelpText).toBeVisible()
-  await expect(errorFilePage.metricToolLink).toHaveAttribute(
-    'href',
-    METRIC_TOOL_URL
-  )
-  // Unlike the other metric-tool pages, this link opens in the same tab and
-  // says nothing about a new one.
-  await expect(errorFilePage.metricToolLink).toHaveText(
-    'metric tool (spreadsheet)'
-  )
-  await expect(errorFilePage.metricToolLink).not.toHaveAttribute(
-    'target',
-    '_blank'
-  )
+// BASELINE_NOT_ENHANCEABLE is an eligibility problem: shown alone, naming the
+// habitat, with the metric tool link (in a new tab, as every one is since
+// BMD-1110) and no line about uploading a new file.
+async function assertUnenhanceableDropout(errorFilePage, id, habitat) {
+  await errorFilePage.expectDropout({
+    backHref: uploadHref(id),
+    intro: null,
+    problems: [problem('BASELINE_NOT_ENHANCEABLE', { items: [habitat] })]
+  })
+  await errorFilePage.expectMetricToolLink()
 }
 
 // Sole witness for BASELINE_NOT_ENHANCEABLE, and for TREE_NOT_ENHANCEABLE (a
@@ -1057,9 +997,8 @@ async function assertUnenhanceableDropout(errorFilePage) {
 // real GeoPackage. The backend's refuse-unenhanceable-baselines tests
 // hand-build their documents and no integration test mentions the codes. Break
 // a layer's extraction and they keep passing, but that layer's file stops being
-// refused and this page never shows. BASELINE_NOT_ENHANCEABLE's page names no
-// habitat (frontend PR #447), so its tests prove the file is refused, not which
-// habitat caused it; the tree test also asserts the tree its list names. Do not
+// refused and this page never shows. Since BMD-1110 the page lists the habitat
+// each code names, so each test also asserts which habitat caused it. Do not
 // delete without an integration test that uploads these fixtures.
 //
 // One test per extraction path, not per rule: AC2 and AC5 share the hedgerow
@@ -1071,11 +1010,13 @@ function describeUnenhanceableBaseline() {
   const cases = [
     {
       name: 'a Medium distinctiveness watercourse in Good condition',
-      file: UNENHANCEABLE_WATERCOURSE_FILE
+      file: UNENHANCEABLE_WATERCOURSE_FILE,
+      habitat: 'R001'
     },
     {
       name: 'a Very Low distinctiveness hedgerow',
-      file: UNENHANCEABLE_VERY_LOW_HEDGEROW_FILE
+      file: UNENHANCEABLE_VERY_LOW_HEDGEROW_FILE,
+      habitat: 'HG001'
     }
   ]
 
@@ -1119,7 +1060,7 @@ function describeUnenhanceableBaseline() {
         )
         await page.waitForURL(ERROR_FILE_URL, { timeout: UPLOAD_TIMEOUT })
 
-        await assertUnenhanceableDropout(errorFilePage)
+        await assertUnenhanceableDropout(errorFilePage, id, 'H001')
 
         await projectSummaryPage.open(id)
         expect(
@@ -1130,15 +1071,15 @@ function describeUnenhanceableBaseline() {
         ).toBeVisible()
       })
 
-      for (const { name, file } of cases) {
-        test(`a file enhancing ${name} is refused`, async ({
+      for (const { name, file, habitat } of cases) {
+        test(`a file enhancing ${name} is refused, naming it`, async ({
           createProjectFlow,
           projectDashboardPage,
           uploadPostInterventionFileFlow,
           errorFilePage,
           page
         }) => {
-          await uploadToErrorFile(
+          const id = await uploadToErrorFile(
             {
               createProjectFlow,
               projectDashboardPage,
@@ -1148,12 +1089,12 @@ function describeUnenhanceableBaseline() {
             file
           )
 
-          await assertUnenhanceableDropout(errorFilePage)
+          await assertUnenhanceableDropout(errorFilePage, id, habitat)
         })
       }
 
-      // A tree in Good condition has its own code and copy: the problems
-      // list names it and says to record it as Retained, or lost and Created
+      // A tree in Good condition has its own code and words, under Trees: the
+      // page names it and says to record it as Retained, or lost and Created
       // lower, rather than sending the user to the metric tool.
       test('a file enhancing an individual tree in Good condition is refused, naming the tree', async ({
         createProjectFlow,
@@ -1162,7 +1103,7 @@ function describeUnenhanceableBaseline() {
         errorFilePage,
         page
       }) => {
-        await uploadToErrorFile(
+        const id = await uploadToErrorFile(
           {
             createProjectFlow,
             projectDashboardPage,
@@ -1172,16 +1113,11 @@ function describeUnenhanceableBaseline() {
           UNENHANCEABLE_TREE_FILE
         )
 
-        await expect(
-          errorFilePage.postInterventionRejectedHeading
-        ).toBeVisible()
-        await expect(errorFilePage.treeNotEnhanceableHeading).toBeVisible()
-        await expect(
-          page.getByText('Habitat Ref T001 — Individual trees - Rural tree', {
-            exact: true
-          })
-        ).toBeVisible()
-        await expect(errorFilePage.serviceEligibilityHeading).not.toBeVisible()
+        await errorFilePage.expectDropout({
+          backHref: uploadHref(id),
+          intro: 'one',
+          problems: [problem('TREE_NOT_ENHANCEABLE', { items: ['T001'] })]
+        })
       })
     }
   )
@@ -1236,18 +1172,18 @@ function describeIncompleteBaseline() {
         )
         await page.waitForURL(ERROR_FILE_URL, { timeout: UPLOAD_TIMEOUT })
 
-        await expect(errorFilePage.genericHeading).toBeVisible()
-        await expect(errorFilePage.layerHeadings).toHaveText([
-          'Habitat parcels'
-        ])
-        await expect(
-          errorFilePage.incompleteBaselineHabitatText(
-            INCOMPLETE_BASELINE_AREA_REF
-          )
-        ).toBeVisible()
-        await expect(errorFilePage.errorSummary).not.toBeVisible()
+        await errorFilePage.expectDropout({
+          backHref: uploadHref(id),
+          intro: 'one',
+          problems: [
+            problem('BASELINE_HABITATS_INCOMPLETE', {
+              ref: INCOMPLETE_BASELINE_AREA_REF,
+              items: []
+            })
+          ]
+        })
 
-        await errorFilePage.backToProjectLink.click()
+        await projectSummaryPage.open(id)
         await expect(projectSummaryPage.heading).toBeVisible()
         expect(
           await projectSummaryPage.tileValue(AREA_HABITATS, TILE_BASELINE)
@@ -1257,14 +1193,16 @@ function describeIncompleteBaseline() {
         ).toBeVisible()
       })
 
-      test('a file whose baseline has incomplete habitats on several layers is refused without naming one', async ({
+      // H002, HG001 and R001, one on each layer, listed under the words for
+      // several.
+      test('a file whose baseline has incomplete habitats on several layers is refused, listing each', async ({
         createProjectFlow,
         projectDashboardPage,
         uploadPostInterventionFileFlow,
         errorFilePage,
         page
       }) => {
-        await uploadToErrorFile(
+        const id = await uploadToErrorFile(
           {
             createProjectFlow,
             projectDashboardPage,
@@ -1274,9 +1212,16 @@ function describeIncompleteBaseline() {
           INCOMPLETE_BASELINE_EVERY_LAYER_FILE
         )
 
-        await expect(errorFilePage.genericHeading).toBeVisible()
-        await expect(errorFilePage.incompleteBaselineHabitatsText).toBeVisible()
-        await expect(errorFilePage.layerHeadings).toHaveCount(0)
+        await errorFilePage.expectDropout({
+          backHref: uploadHref(id),
+          intro: 'one',
+          problems: [
+            problem('BASELINE_HABITATS_INCOMPLETE', {
+              several: true,
+              items: ['H002', 'HG001', 'R001']
+            })
+          ]
+        })
       })
     }
   )
@@ -1288,11 +1233,13 @@ function describeIncompleteBaseline() {
 // any authenticated completer, because the projectId is only a path segment
 // used to build the upload session. Ownership is enforced at validation time:
 // the backend scopes the project to the caller's org context, so the save can't
-// find it and the frontend surfaces a misleading error page. Since frontend
-// PR#483 (BMD-1204, 2026-11-10) that page is the service problem ("Sorry, there
-// is a problem with the service"), as on the baseline upload; before, it was
-// the Natural England catch-all. Verified directly against the running stack
-// (not inferred) before writing these assertions.
+// find it and the frontend surfaces a misleading error page: a
+// VALIDATION_FAILED error, worded as a service problem, as on the baseline
+// upload ("There is a problem with the service", frontend PR#483, kept by
+// BMD-1110 until UCD words it); before that it was the Natural England
+// catch-all. The page was
+// verified against the running stack before BMD-1110, and its BMD-1110
+// wording and Back link against frontend PR #581 in this PR's CI run.
 function describeCrossUserAccess() {
   test.describe(
     'Upload post-intervention — cross-user access',
@@ -1341,10 +1288,12 @@ function describeCrossUserAccess() {
             timeout: UPLOAD_TIMEOUT
           })
 
-          await expect(otherErrorFilePage.serviceProblemHeading).toBeVisible()
-          await expect(
-            otherPage.getByText(CATCH_ALL_MISMATCH_COPY)
-          ).toHaveCount(0)
+          await otherErrorFilePage.expectDropout({
+            backHref: uploadHref(ownerProjectId),
+            heading: SERVICE_PROBLEM_HEADING,
+            intro: null,
+            problems: [problem('VALIDATION_FAILED', { items: [] })]
+          })
         } finally {
           await otherContext.close()
         }
@@ -1377,7 +1326,7 @@ function describeUploaderRejection() {
         errorFilePage,
         page
       }) => {
-        await uploadToErrorFile(
+        const id = await uploadToErrorFile(
           {
             createProjectFlow,
             projectDashboardPage,
@@ -1387,10 +1336,14 @@ function describeUploaderRejection() {
           UPLOADER_REJECTION_FILE
         )
 
-        await expect(errorFilePage.genericHeading).toBeVisible()
-        await expect(
-          page.getByText("We couldn't accept your file. Please try again.")
-        ).toBeVisible()
+        await expect(errorFilePage.fileProblemHeading).toBeVisible()
+        await expect(errorFilePage.noErrorsBody).toBeVisible()
+        // The rejection keeps the project, so Back goes to its upload page.
+        await expect(errorFilePage.backLink).toHaveAttribute(
+          'href',
+          uploadHref(id)
+        )
+        await expect(errorFilePage.sectionHeadings).toHaveCount(0)
       })
     }
   )
@@ -1420,19 +1373,9 @@ function describeUploadTimeout() {
 
 // What only a BNG Service template file can get wrong at this upload: it holds
 // both stages, and each post-intervention habitat is linked to the baseline
-// habitat it was copied from. Each code's text is the frontend's
-// (src/server/common/error-text/error-text.yaml), and each habitat it lists is
+// habitat it was copied from. Each code's words are the frontend's
+// (src/server/common/error-text/error-text.yaml), and each habitat it names is
 // the backend's, as the drop-out page shows them.
-const TABLES_EMPTY_HEADING =
-  'The Post-Intervention tables in this file are all empty, so it has no post-intervention habitats to upload. Upload it as a baseline, or add the post-intervention habitats and upload it again.'
-const PARENT_SHAPE_CHANGED_HEADING =
-  'One or more baseline habitats do not have the shape their post-intervention habitats were copied from'
-const PARENT_SHAPE_CHANGED_HABITAT =
-  'Area Habitats Baseline H001 — Other lowland acid grassland, copied to H001'
-const DEGRADE_NOT_VALID_HEADING =
-  'One or more habitats are Created in the habitat type of the baseline habitat they are linked to, but not in a lower condition or not created 30+ years in advance'
-const DEGRADE_NOT_VALID_HABITAT =
-  'Hedgerows Post-Intervention HG017 — Ecologically valuable line of trees - associated with bank or ditch, copied from HG017'
 // A hedgerow only the small site has, so a project still holding it was not
 // touched by an upload refused after it.
 const SMALL_SITE_ONLY_HEDGEROW = 'HG005a'
@@ -1452,7 +1395,7 @@ function describeServiceTemplateChecks() {
         errorFilePage,
         page
       }) => {
-        await uploadToErrorFile(
+        const id = await uploadToErrorFile(
           {
             createProjectFlow,
             projectDashboardPage,
@@ -1462,19 +1405,18 @@ function describeServiceTemplateChecks() {
           SMALL_SITE_BASELINE
         )
 
-        await expect(
-          errorFilePage.postInterventionRejectedHeading
-        ).toBeVisible()
-        await expect(
-          errorFilePage.singleErrorHeading(TABLES_EMPTY_HEADING)
-        ).toBeVisible()
+        await errorFilePage.expectDropout({
+          backHref: uploadHref(id),
+          intro: 'one',
+          problems: [problem('POST_INTERVENTION_TABLES_EMPTY', { items: [] })]
+        })
       })
 
       // STAGED_BASELINE_DRIFTED. A Retained habitat's parent_geom is its
       // parent's shape moved 5 m, as if the baseline changed after the copy.
       // Uploaded over a stored project, as the lineage checks run before the
       // write that replaces both documents.
-      test('a file whose baseline habitat changed shape after it was copied is refused, listing it, and leaves the stored project as it was', async ({
+      test('a file whose baseline habitat changed shape after it was copied is refused, naming it, and leaves the stored project as it was', async ({
         createProjectFlow,
         projectDashboardPage,
         uploadPostInterventionFileFlow,
@@ -1500,17 +1442,13 @@ function describeServiceTemplateChecks() {
         )
         await page.waitForURL(ERROR_FILE_URL, { timeout: UPLOAD_TIMEOUT })
 
-        await expect(
-          errorFilePage.postInterventionRejectedHeading
-        ).toBeVisible()
-        await expect(
-          errorFilePage.singleErrorHeading(PARENT_SHAPE_CHANGED_HEADING)
-        ).toBeVisible()
-        await expect(
-          page.getByRole('listitem').filter({
-            hasText: PARENT_SHAPE_CHANGED_HABITAT
-          })
-        ).toBeVisible()
+        await errorFilePage.expectDropout({
+          backHref: uploadHref(id),
+          intro: 'one',
+          problems: [
+            problem('STAGED_BASELINE_DRIFTED', { ref: 'H001', items: [] })
+          ]
+        })
 
         expect(
           await findPiRef(page, id, 'hedgerow', SMALL_SITE_ONLY_HEDGEROW)
@@ -1520,14 +1458,14 @@ function describeServiceTemplateChecks() {
       // STAGED_HABITAT_DEGRADE_NOT_VALID. HG017 is Created again in its own
       // type, in a lower condition, with no years created in advance; the
       // Metric guide asks for 30 plus.
-      test('a hedgerow that gets worse without 30+ years created in advance is refused, listing it', async ({
+      test('a hedgerow that gets worse without 30+ years created in advance is refused, naming it', async ({
         createProjectFlow,
         projectDashboardPage,
         uploadPostInterventionFileFlow,
         errorFilePage,
         page
       }) => {
-        await uploadToErrorFile(
+        const id = await uploadToErrorFile(
           {
             createProjectFlow,
             projectDashboardPage,
@@ -1537,17 +1475,16 @@ function describeServiceTemplateChecks() {
           HEDGEROW_DEGRADE_NO_ADVANCE
         )
 
-        await expect(
-          errorFilePage.postInterventionRejectedHeading
-        ).toBeVisible()
-        await expect(
-          errorFilePage.singleErrorHeading(DEGRADE_NOT_VALID_HEADING)
-        ).toBeVisible()
-        await expect(
-          page.getByRole('listitem').filter({
-            hasText: DEGRADE_NOT_VALID_HABITAT
-          })
-        ).toBeVisible()
+        await errorFilePage.expectDropout({
+          backHref: uploadHref(id),
+          intro: 'one',
+          problems: [
+            problem('STAGED_HABITAT_DEGRADE_NOT_VALID', {
+              ref: 'HG017',
+              items: []
+            })
+          ]
+        })
       })
 
       // R003 is Created again in its baseline condition with only its
@@ -1589,13 +1526,7 @@ function describeServiceTemplateChecks() {
 // corpus file to a check, each uploaded at the baseline + post-intervention
 // upload. Such an upload checks the file's Baseline tables as well as its
 // Post-Intervention ones, so a fault in a habitat both stages hold is reported
-// once for each.
-const ST_CATCH_ALL_BODY = `${SERVICE_TEMPLATE_MISMATCH_COPY}. Rename the layers and columns and`
-const ST_REDLINE_MISMATCH =
-  'Layer "Red Line Boundary" does not match the BNG Service template'
-const ST_REDLINE_WRONG_GEOMETRY_TYPE =
-  'expected geometry type "POLYGON" in gpkg_geometry_columns but found "POINT"'
-const ST_UNENHANCEABLE_TREE = 'Habitat Ref T008 — Individual trees - Rural tree'
+// once for each, which the page shows once.
 // Created, then Enhanced, on each layer.
 const ST_CONFLICTING_TIMING_REFS = [
   ['area', 'H005'],
@@ -1606,13 +1537,6 @@ const ST_CONFLICTING_TIMING_REFS = [
   ['watercourse', 'R006']
 ]
 const ST_PRICED_AREA_REF = 'H006'
-const ST_COMMENT_INVALID_HEADING =
-  'One or more comments contain characters that are not valid UTF-8'
-const ST_COMMENT_ROW = 'fid 6'
-// Two error summary lines and the comment's bullet.
-const ST_REF_AND_COMMENT_BULLETS = 3
-const ST_COMMENT_TOO_LONG_ROW =
-  'Area Habitats Post-Intervention, H005: Comment has 1,151 characters. The maximum is 999'
 const ST_INCOMPLETE_AREA_REF = 'H002'
 // The small site's hedgerows, which a refused file must leave in place.
 const ST_STORED_HEDGEROW_REFS = ['HG001', 'HG005']
@@ -1668,18 +1592,23 @@ function describeServiceTemplateImports() {
     { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
     () => {
       // The file's only problem is in its Red Line Boundary table, so the
-      // page is the template's catch-all, linking back to this upload.
-      for (const { name, file } of [
+      // page shows that one problem, linking back to this upload.
+      for (const { name, file, expected } of [
         {
           name: 'a Red Line Boundary table with no geometry column',
-          file: REDLINE_NO_GEOMETRY_COLUMN
+          file: REDLINE_NO_GEOMETRY_COLUMN,
+          expected: problem('GPKG_RLB_NO_GEOMETRY_COLUMN', { items: [] })
         },
         {
           name: 'a Red Line Boundary table with two geometry columns',
-          file: REDLINE_MULTIPLE_GEOMETRY_COLUMNS
+          file: REDLINE_MULTIPLE_GEOMETRY_COLUMNS,
+          expected: problem('GPKG_BASELINE_MULTIPLE_GEOMETRY_COLUMNS', {
+            ref: 'Red Line Boundary',
+            items: []
+          })
         }
       ]) {
-        test(`${name} is refused on the BNG Service template catch-all page`, async ({
+        test(`${name} is refused, the page showing that one problem`, async ({
           createProjectFlow,
           projectDashboardPage,
           uploadPostInterventionFileFlow,
@@ -1696,20 +1625,16 @@ function describeServiceTemplateImports() {
             file
           )
 
-          await expect(errorFilePage.geopackageErrorHeading).toBeVisible()
-          await expect(errorFilePage.errorSummary).not.toBeVisible()
-          await expect(page.getByText(ST_CATCH_ALL_BODY)).toBeVisible()
-          await expect(errorFilePage.uploadNewFileLink).toHaveAttribute(
-            'href',
-            `/projects/${id}/upload-post-intervention-file`
-          )
-          await expect(errorFilePage.uploadDifferentFileLink).not.toBeVisible()
-          await expect(errorFilePage.backToProjectLink).not.toBeVisible()
+          await errorFilePage.expectDropout({
+            backHref: uploadHref(id),
+            intro: 'one',
+            problems: [expected]
+          })
         })
       }
 
       // Its geometry type and its geometry column's type are two problems.
-      test('a Red Line Boundary table with the wrong geometry type is refused in the problems list', async ({
+      test('a Red Line Boundary table with the wrong geometry type is refused, showing both problems', async ({
         createProjectFlow,
         projectDashboardPage,
         uploadPostInterventionFileFlow,
@@ -1726,26 +1651,24 @@ function describeServiceTemplateImports() {
           REDLINE_WRONG_GEOMETRY_TYPE
         )
 
-        await expect(
-          errorFilePage.postInterventionRejectedHeading
-        ).toBeVisible()
-        await expect(errorFilePage.errorSummary).toContainText(
-          ST_REDLINE_MISMATCH
-        )
-        await expect(
-          page.getByRole('listitem').filter({
-            hasText: ST_REDLINE_WRONG_GEOMETRY_TYPE
-          })
-        ).toBeVisible()
-        await expect(errorFilePage.uploadDifferentFileLink).toHaveAttribute(
-          'href',
-          `/projects/${id}/upload-post-intervention-file`
-        )
+        await errorFilePage.expectDropout({
+          backHref: uploadHref(id),
+          intro: 'several',
+          problems: [
+            problem('GPKG_BASELINE_GEOMETRY_TYPE_NAME', {
+              ref: 'Red Line Boundary',
+              items: []
+            }),
+            problem('GPKG_BASELINE_COLUMN_SQLITE_TYPE', {
+              items: ['Red Line Boundary']
+            })
+          ]
+        })
       })
 
       // The blank Habitat Ref is on a post-intervention row only, so this
       // proves the Post-Intervention tables' refs are checked.
-      test('a post-intervention habitat with no reference is refused on its own page', async ({
+      test('a post-intervention habitat with no reference is refused, listing it by its fid', async ({
         createProjectFlow,
         projectDashboardPage,
         uploadPostInterventionFileFlow,
@@ -1762,28 +1685,24 @@ function describeServiceTemplateImports() {
           POST_INTERVENTION_HABITAT_REF_BLANK
         )
 
-        await expect(errorFilePage.projectProblemHeading).toBeVisible()
-        await expect(errorFilePage.habitatParcelsHeading).toBeVisible()
-        await expect(errorFilePage.errorSummary).not.toBeVisible()
-        await expect(page.getByText(HABITAT_REF_MISSING_COPY)).toHaveCount(1)
-        await expect(errorFilePage.uploadDifferentFileLink).toHaveAttribute(
-          'href',
-          `/projects/${id}/upload-post-intervention-file`
-        )
-        await expect(errorFilePage.backToProjectLink).toBeVisible()
+        await errorFilePage.expectDropout({
+          backHref: uploadHref(id),
+          intro: 'one',
+          problems: [problem('HABITAT_REF_MISSING', { items: ['fid 44'] })]
+        })
       })
 
       // H005 is Created as Lowland meadows (Very High) in its
       // post-intervention row only, so only a check of the Post-Intervention
       // tables' proposed habitats finds it.
-      test('a file whose proposed habitat alone is High/Very High distinctiveness shows the distinctiveness single-error page', async ({
+      test('a file whose proposed habitat alone is High/Very High distinctiveness shows the service eligibility problem, naming it', async ({
         createProjectFlow,
         projectDashboardPage,
         uploadPostInterventionFileFlow,
         errorFilePage,
         page
       }) => {
-        await uploadToErrorFile(
+        const id = await uploadToErrorFile(
           {
             createProjectFlow,
             projectDashboardPage,
@@ -1793,38 +1712,36 @@ function describeServiceTemplateImports() {
           DISTINCTIVENESS_POST_INTERVENTION_ONLY
         )
 
-        await expect(errorFilePage.distinctivenessHeading).toBeVisible()
-        await expect(errorFilePage.errorSummary).not.toBeVisible()
-        await expect(errorFilePage.metricToolLink).toHaveAttribute(
-          'href',
-          METRIC_TOOL_URL
-        )
-        await expect(errorFilePage.metricToolLink).toHaveAttribute(
-          'target',
-          '_blank'
-        )
-        await expect(errorFilePage.uploadDifferentFileLink).not.toBeVisible()
-        await expect(errorFilePage.backToProjectLink).not.toBeVisible()
+        await errorFilePage.expectDropout({
+          backHref: uploadHref(id),
+          intro: null,
+          problems: [
+            problem('HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE', {
+              items: ['H005']
+            })
+          ]
+        })
+        await errorFilePage.expectMetricToolLink()
       })
 
       // BMD-1099: H002 is marked irreplaceable in its post-intervention row
       // only, so the backend's IRREPLACEABLE_HABITAT error carries
       // stage 'post-intervention' alone.
       //
-      // Sole witness for that error rendering as the service eligibility page.
+      // Sole witness for that error rendering as the service eligibility problem.
       // The backend rule is covered (import-upload-file.test.js › "refuses a
       // woodland at post-intervention…"), but the frontend's
       // error-file/controller.test.js only feeds the code at both stages, from
       // a mocked backend. Do not delete without adding a post-intervention-only
       // IRREPLACEABLE_HABITAT case there first.
-      test('an area habitat irreplaceable at post-intervention only is refused on the service eligibility page', async ({
+      test('an area habitat irreplaceable at post-intervention only shows the service eligibility problem, naming it', async ({
         createProjectFlow,
         projectDashboardPage,
         uploadPostInterventionFileFlow,
         errorFilePage,
         page
       }) => {
-        await uploadToErrorFile(
+        const id = await uploadToErrorFile(
           {
             createProjectFlow,
             projectDashboardPage,
@@ -1834,19 +1751,12 @@ function describeServiceTemplateImports() {
           IRREPLACEABLE_AREA_HABITAT_POST_INTERVENTION_ONLY
         )
 
-        await expect(errorFilePage.errorSummary).not.toBeVisible()
-        await expect(errorFilePage.genericHeading).toBeVisible()
-        await expect(errorFilePage.serviceEligibilityHeading).toBeVisible()
-        await expect(errorFilePage.irreplaceableHelpText).toBeVisible()
-        await expect(errorFilePage.metricToolLink).toHaveAttribute(
-          'href',
-          METRIC_TOOL_URL
-        )
-        await expect(errorFilePage.metricToolLink).not.toHaveAttribute(
-          'target',
-          '_blank'
-        )
-        await expect(errorFilePage.uploadDifferentFileLink).not.toBeVisible()
+        await errorFilePage.expectDropout({
+          backHref: uploadHref(id),
+          intro: null,
+          problems: [problem('IRREPLACEABLE_HABITAT', { items: ['H002'] })]
+        })
+        await errorFilePage.expectMetricToolLink()
       })
 
       // Refused after the lineage checks, so the stored project is checked
@@ -1881,7 +1791,7 @@ function describeServiceTemplateImports() {
         await uploadPostInterventionFileFlow.uploadFile(id, UNENHANCEABLE_AREA)
         await page.waitForURL(ERROR_FILE_URL, { timeout: UPLOAD_TIMEOUT })
 
-        await assertUnenhanceableDropout(errorFilePage)
+        await assertUnenhanceableDropout(errorFilePage, id, 'H001')
 
         await projectSummaryPage.open(id)
         expect(
@@ -1896,24 +1806,26 @@ function describeServiceTemplateImports() {
         }
       })
 
-      for (const { name, file } of [
+      for (const { name, file, habitat } of [
         {
           name: 'a Medium distinctiveness watercourse in Good condition',
-          file: UNENHANCEABLE_WATERCOURSE
+          file: UNENHANCEABLE_WATERCOURSE,
+          habitat: 'R001'
         },
         {
           name: 'a Very Low distinctiveness hedgerow',
-          file: UNENHANCEABLE_VERY_LOW_HEDGEROW
+          file: UNENHANCEABLE_VERY_LOW_HEDGEROW,
+          habitat: 'HG001'
         }
       ]) {
-        test(`a file enhancing ${name} is refused on the service eligibility page`, async ({
+        test(`a file enhancing ${name} is refused as a service eligibility problem, naming it`, async ({
           createProjectFlow,
           projectDashboardPage,
           uploadPostInterventionFileFlow,
           errorFilePage,
           page
         }) => {
-          await uploadToErrorFile(
+          const id = await uploadToErrorFile(
             {
               createProjectFlow,
               projectDashboardPage,
@@ -1923,7 +1835,7 @@ function describeServiceTemplateImports() {
             file
           )
 
-          await assertUnenhanceableDropout(errorFilePage)
+          await assertUnenhanceableDropout(errorFilePage, id, habitat)
         })
       }
 
@@ -1934,7 +1846,7 @@ function describeServiceTemplateImports() {
         errorFilePage,
         page
       }) => {
-        await uploadToErrorFile(
+        const id = await uploadToErrorFile(
           {
             createProjectFlow,
             projectDashboardPage,
@@ -1944,28 +1856,24 @@ function describeServiceTemplateImports() {
           UNENHANCEABLE_TREE
         )
 
-        await expect(
-          errorFilePage.postInterventionRejectedHeading
-        ).toBeVisible()
-        await expect(errorFilePage.treeNotEnhanceableHeading).toBeVisible()
-        await expect(
-          page.getByText(ST_UNENHANCEABLE_TREE, { exact: true })
-        ).toBeVisible()
-        await expect(errorFilePage.serviceEligibilityHeading).not.toBeVisible()
+        await errorFilePage.expectDropout({
+          backHref: uploadHref(id),
+          intro: 'one',
+          problems: [problem('TREE_NOT_ENHANCEABLE', { items: ['T008'] })]
+        })
       })
 
-      // The habitat with no ref is reported for each stage, which the page
-      // shows once, as a heading with nothing under it; the comment is listed
-      // by its fid. So the page's bullets are its two summary lines and the
-      // comment's one.
-      test('a habitat with no reference among other errors is a heading with no habitats listed', async ({
+      // The Baseline and Post-Intervention tables each have a habitat with no
+      // ref at fid 1, so the page lists both by their fid, each with its
+      // stage; the comment is listed by its fid too, in a section of its own.
+      test('habitats with no reference among other errors are listed by their fid and stage', async ({
         createProjectFlow,
         projectDashboardPage,
         uploadPostInterventionFileFlow,
         errorFilePage,
         page
       }) => {
-        await uploadToErrorFile(
+        const id = await uploadToErrorFile(
           {
             createProjectFlow,
             projectDashboardPage,
@@ -1975,32 +1883,27 @@ function describeServiceTemplateImports() {
           HABITAT_REF_MISSING_AND_COMMENT_INVALID
         )
 
-        const main = page.getByRole('main')
-        await expect(
-          errorFilePage.postInterventionRejectedHeading
-        ).toBeVisible()
-        await expect(
-          errorFilePage.singleErrorHeading(HABITAT_REF_MISSING_COPY)
-        ).toHaveCount(1)
-        await expect(
-          errorFilePage.singleErrorHeading(ST_COMMENT_INVALID_HEADING)
-        ).toBeVisible()
-        await expect(main.getByRole('listitem')).toHaveCount(
-          ST_REF_AND_COMMENT_BULLETS
-        )
-        await expect(
-          main.getByRole('listitem').filter({ hasText: ST_COMMENT_ROW })
-        ).toBeVisible()
+        await errorFilePage.expectDropout({
+          backHref: uploadHref(id),
+          intro: 'several',
+          problems: [
+            problem('HABITAT_REF_MISSING', {
+              several: true,
+              items: ['fid 1 (baseline)', 'fid 1 (post-intervention)']
+            }),
+            problem('COMMENT_INVALID_CHARACTERS', { items: ['fid 6'] })
+          ]
+        })
       })
 
-      test('a comment longer than 999 characters is refused, giving its length', async ({
+      test('a comment longer than 999 characters is refused, naming its habitat', async ({
         createProjectFlow,
         projectDashboardPage,
         uploadPostInterventionFileFlow,
         errorFilePage,
         page
       }) => {
-        await uploadToErrorFile(
+        const id = await uploadToErrorFile(
           {
             createProjectFlow,
             projectDashboardPage,
@@ -2010,14 +1913,14 @@ function describeServiceTemplateImports() {
           COMMENT_TOO_LONG
         )
 
-        await expect(
-          errorFilePage.postInterventionRejectedHeading
-        ).toBeVisible()
-        await expect(errorFilePage.errorSummary).toBeVisible()
-        await expect(page.getByText(ST_COMMENT_TOO_LONG_ROW)).toBeVisible()
+        await errorFilePage.expectDropout({
+          backHref: uploadHref(id),
+          intro: 'one',
+          problems: [problem('TEXT_TOO_LONG', { items: ['H005'] })]
+        })
       })
 
-      test('a comment that is not valid UTF-8 is refused on its own page', async ({
+      test('a comment that is not valid UTF-8 is refused, listing it by its fid', async ({
         createProjectFlow,
         projectDashboardPage,
         uploadPostInterventionFileFlow,
@@ -2034,15 +1937,13 @@ function describeServiceTemplateImports() {
           COMMENT_INVALID_CHARACTERS
         )
 
-        await expect(errorFilePage.geopackageErrorHeading).toBeVisible()
-        await expect(errorFilePage.errorSummary).not.toBeVisible()
-        await expect(
-          page.getByText(COMMENT_INVALID_CHARACTERS_COPY)
-        ).toBeVisible()
-        await expect(errorFilePage.uploadNewFileLink).toHaveAttribute(
-          'href',
-          `/projects/${id}/upload-post-intervention-file`
-        )
+        await errorFilePage.expectDropout({
+          backHref: uploadHref(id),
+          intro: 'one',
+          problems: [
+            problem('COMMENT_INVALID_CHARACTERS', { items: ['fid 6'] })
+          ]
+        })
       })
 
       // H002 has no Baseline Condition, so its baseline row is Incomplete,
@@ -2080,16 +1981,18 @@ function describeServiceTemplateImports() {
         )
         await page.waitForURL(ERROR_FILE_URL, { timeout: UPLOAD_TIMEOUT })
 
-        await expect(errorFilePage.genericHeading).toBeVisible()
-        await expect(errorFilePage.layerHeadings).toHaveText([
-          'Habitat parcels'
-        ])
-        await expect(
-          errorFilePage.incompleteBaselineHabitatText(ST_INCOMPLETE_AREA_REF)
-        ).toBeVisible()
-        await expect(errorFilePage.errorSummary).not.toBeVisible()
+        await errorFilePage.expectDropout({
+          backHref: uploadHref(id),
+          intro: 'one',
+          problems: [
+            problem('BASELINE_HABITATS_INCOMPLETE', {
+              ref: ST_INCOMPLETE_AREA_REF,
+              items: []
+            })
+          ]
+        })
 
-        await errorFilePage.backToProjectLink.click()
+        await projectSummaryPage.open(id)
         await expect(projectSummaryPage.heading).toBeVisible()
         expect(
           await projectSummaryPage.tileValue(AREA_HABITATS, TILE_BASELINE)
@@ -2099,15 +2002,16 @@ function describeServiceTemplateImports() {
         ).toBeVisible()
       })
 
-      // H002, HG001 and R007, one on each layer.
-      test('a file whose baseline has incomplete habitats on several layers is refused without naming one', async ({
+      // H002, HG001 and R007, one on each layer, listed under the words for
+      // several.
+      test('a file whose baseline has incomplete habitats on several layers is refused, listing each', async ({
         createProjectFlow,
         projectDashboardPage,
         uploadPostInterventionFileFlow,
         errorFilePage,
         page
       }) => {
-        await uploadToErrorFile(
+        const id = await uploadToErrorFile(
           {
             createProjectFlow,
             projectDashboardPage,
@@ -2117,9 +2021,16 @@ function describeServiceTemplateImports() {
           BASELINE_INCOMPLETE_EVERY_LAYER
         )
 
-        await expect(errorFilePage.genericHeading).toBeVisible()
-        await expect(errorFilePage.incompleteBaselineHabitatsText).toBeVisible()
-        await expect(errorFilePage.layerHeadings).toHaveCount(0)
+        await errorFilePage.expectDropout({
+          backHref: uploadHref(id),
+          intro: 'one',
+          problems: [
+            problem('BASELINE_HABITATS_INCOMPLETE', {
+              several: true,
+              items: ['H002', 'HG001', 'R007']
+            })
+          ]
+        })
       })
     }
   )
