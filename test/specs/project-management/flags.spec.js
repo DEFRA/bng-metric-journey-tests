@@ -17,7 +17,7 @@ import {
   FLAG7_TEXT as FLAG7
 } from '@utils/orange-flag-texts.js'
 import { SERVICE_TEMPLATE_ONLY } from '@utils/template-run.js'
-import { AREA_HABITATS, FLAGS } from '@utils/unit-type-labels.js'
+import { AREA_HABITATS, FLAGS, SUMMARY } from '@utils/unit-type-labels.js'
 import { noBaselineSummaryRedirectHref } from '@utils/upload-file-navigation.js'
 
 const E2E_SKIP_REASON = 'Requires stub auth — not available in e2e mode'
@@ -58,6 +58,10 @@ const DEGRADED_WATERCOURSE_ROWS = [
 // The Actions row counts flags, not habitats: one on the baseline R003 and
 // three on the Created one.
 const DEGRADED_WATERCOURSE_FLAG_COUNT = 4
+
+// The head of the left navigation on a flagged project (BMD-1179).
+const NAV_HEAD = [SUMMARY, FLAGS, AREA_HABITATS]
+const NO_FLAGS_NAV_HEAD = [SUMMARY, AREA_HABITATS]
 
 // The sortable table compares a Ref by its data-sort-value, which pads every
 // run of digits, so "H9" sorts before "H10".
@@ -164,16 +168,34 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       }
     )
 
+    // BMD-1179: the item sits between Summary and Area habitats, reads just
+    // "Flags" (no count or badge), keeps its place on its own page, and is
+    // the only current item there. Sole journey witness for the position;
+    // the frontend's unit-type-navigation.test.js checks it against
+    // fabricated projects only.
     test(
-      'the Flags item in the left navigation opens the Flags page',
+      'the Flags item in the left navigation, between Summary and Area habitats, opens the Flags page as the only current item',
       { tag: '@regression' },
       async ({ projectSummaryPage, flagsPage, page }) => {
         await projectSummaryPage.open(project.id)
 
+        expect(
+          (await projectSummaryPage.navItemTexts()).slice(0, NAV_HEAD.length)
+        ).toEqual(NAV_HEAD)
         await projectSummaryPage.navLink(FLAGS).click()
 
         await expect(page).toHaveURL(`/projects/${project.id}/flags`)
         await expect(flagsPage.heading).toBeVisible()
+        const items = await flagsPage.navItemTexts()
+        expect(items.slice(0, NAV_HEAD.length)).toEqual(NAV_HEAD)
+        await expect(flagsPage.currentNavItem()).toHaveAttribute(
+          'aria-current',
+          'page'
+        )
+        // Every other item is still a link, so none of them is current.
+        expect(await flagsPage.navLinkTexts()).toEqual(
+          items.filter((item) => item !== FLAGS)
+        )
       }
     )
   })
@@ -312,6 +334,13 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         // from a rendered nav. navItem matches text too: hidden, not disabled.
         await expect(projectSummaryPage.navLink(AREA_HABITATS)).toBeVisible()
         await expect(projectSummaryPage.navItem(FLAGS)).toHaveCount(0)
+        // With no Flags item, Area habitats follows Summary directly.
+        expect(
+          (await projectSummaryPage.navItemTexts()).slice(
+            0,
+            NO_FLAGS_NAV_HEAD.length
+          )
+        ).toEqual(NO_FLAGS_NAV_HEAD)
       })
     }
   )

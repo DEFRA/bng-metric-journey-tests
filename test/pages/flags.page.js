@@ -53,6 +53,21 @@ export class FlagsPage extends BasePage {
     return this.navigation.getByText(FLAGS, { exact: true })
   }
 
+  /** The left navigation's items in rendered order, the current one included. */
+  async navItemTexts() {
+    const texts = await this.navigation.getByRole('listitem').allInnerTexts()
+    return texts.map((text) => text.trim())
+  }
+
+  /**
+   * The left navigation's links. The current item renders as text, not a
+   * link, so every item but the current one is here.
+   */
+  async navLinkTexts() {
+    const texts = await this.navigation.getByRole('link').allInnerTexts()
+    return texts.map((text) => text.trim())
+  }
+
   columnHeaders() {
     return this.table.getByRole('columnheader')
   }

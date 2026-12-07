@@ -289,6 +289,16 @@ export class ProjectSummaryPage extends BasePage {
     return this.navigation.getByRole('link', { name: text })
   }
 
+  /**
+   * The left navigation's items in rendered order — links and the current
+   * item alike. A collapsed section has no children, so each reads as one
+   * label.
+   */
+  async navItemTexts() {
+    const texts = await this.navigation.getByRole('listitem').allInnerTexts()
+    return texts.map((text) => text.trim())
+  }
+
   tileValue(sectionLabel, tileHeading) {
     return readTileValue(
       this.unitSection(sectionLabel),
