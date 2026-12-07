@@ -53,6 +53,16 @@ export class FlagsPage extends BasePage {
     return this.navigation.getByText(FLAGS, { exact: true })
   }
 
+  /**
+   * Every nav element marked current, whatever it renders as. The ARIA
+   * `current` state has no getByRole option, so this reads the attribute
+   * (as WatercoursesPostInterventionPage does); not tied to `<strong>`, so a
+   * link wrongly marked current is caught too.
+   */
+  currentNavItems() {
+    return this.navigation.locator('[aria-current="page"]')
+  }
+
   /** The left navigation's items in rendered order, the current one included. */
   async navItemTexts() {
     const texts = await this.navigation.getByRole('listitem').allInnerTexts()

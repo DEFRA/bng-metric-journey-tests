@@ -188,11 +188,9 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         await expect(flagsPage.heading).toBeVisible()
         const items = await flagsPage.navItemTexts()
         expect(items.slice(0, NAV_HEAD.length)).toEqual(NAV_HEAD)
-        await expect(flagsPage.currentNavItem()).toHaveAttribute(
-          'aria-current',
-          'page'
-        )
-        // Every other item is still a link, so none of them is current.
+        await expect(flagsPage.currentNavItems()).toHaveCount(1)
+        await expect(flagsPage.currentNavItems()).toHaveText(FLAGS)
+        // Every other item is still available as a link.
         expect(await flagsPage.navLinkTexts()).toEqual(
           items.filter((item) => item !== FLAGS)
         )
