@@ -293,7 +293,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       // backend works the flags out and finds none, so every habitat has an
       // empty orangeFlags. The page says so, the summary has no flags row,
       // and the left navigation does not link the page (BMD-1179).
-      test('a project with no flags says so, and its summary has no flags row', async ({
+      test('a project with no flags says so, has no flags row in its summary and no Flags link in the left nav', async ({
         flagsPage,
         projectSummaryPage
       }) => {
