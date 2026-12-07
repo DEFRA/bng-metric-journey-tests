@@ -11,25 +11,25 @@
 // Anything else stops the run rather than quietly testing Chromium.
 
 const BROWSERS = {
-  chromium: { browserName: 'chromium', channel: undefined },
-  firefox: { browserName: 'firefox', channel: undefined },
-  webkit: { browserName: 'webkit', channel: undefined },
+  chromium: { browserName: 'chromium' },
+  firefox: { browserName: 'firefox' },
+  webkit: { browserName: 'webkit' },
   msedge: { browserName: 'chromium', channel: 'msedge' }
 }
 
 /**
  * @param {string | undefined} value
- * @returns {{ browserName: 'chromium' | 'firefox' | 'webkit', channel: string | undefined }}
+ * @returns {{ browserName: 'chromium' | 'firefox' | 'webkit', channel?: string }}
  */
 function parseBrowser(value) {
   const name = value === undefined || value === '' ? 'chromium' : value
-  const browser = BROWSERS[name]
-  if (!browser) {
+  // Own keys only: an inherited name such as `constructor` is not a browser.
+  if (!Object.hasOwn(BROWSERS, name)) {
     throw new Error(
       `BROWSER must be one of ${Object.keys(BROWSERS).join(', ')}, not "${value}"`
     )
   }
-  return /** @type {any} */ (browser)
+  return /** @type {any} */ (BROWSERS[name])
 }
 
 export const { browserName, channel } = parseBrowser(process.env.BROWSER)

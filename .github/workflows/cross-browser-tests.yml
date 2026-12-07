@@ -5,6 +5,12 @@ name: Run Cross-Browser Regression Tests on GitHub
 # the journey-tests workflow: each browser builds its own stack, runs the
 # service-template run, and uploads its own report and logs. fail-fast is off,
 # so one browser failing never cancels the others.
+#
+# The stack steps repeat journey-tests.yml's on purpose, as
+# resilience-tests.yml's do. Calling journey-tests.yml as a reusable workflow,
+# or moving the steps into a shared composite action, would tie this run to
+# that workflow and change it, and it is kept unchanged. A change to a stack
+# step there (a compose env var, a wait timeout) belongs here too.
 
 permissions:
   contents: read
