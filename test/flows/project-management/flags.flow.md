@@ -4,7 +4,7 @@
 
 The user opens the **Flags** page for a project, from the left navigation or from the project summary's Actions row, and reads every orange flag the backend raised on its habitats: one row per flagged habitat, with its stage, Ref, unit type, habitat type, the flag wording and its supporting information. The Ref links to the habitat's details page. Display only; nothing here is saved.
 
-Added by **BMD-1137** (frontend PR#575, 2026-12-02). **BMD-1202** (frontend PR#576, 2026-12-02) linked it from the project summary's Actions table. The flags themselves are derived by the backend on import (**BMD-822**, backend PR#695) and saved as codes on each feature (`orangeFlags: ['FLAG1', …]`, both documents, all five layers). The words are the frontend's (`ORANGE_FLAG_TEXT`, `src/server/common/helpers/orange-flags.js`).
+Added by **BMD-1137** (frontend PR#575, 2026-12-02). **BMD-1202** (frontend PR#576, 2026-12-02) linked it from the project summary's Actions table. **BMD-1179** (frontend PR#590, 2026-12-04) moved the left navigation item up to between Summary and Area habitats, and shows it only when something is flagged. The flags themselves are derived by the backend on import (**BMD-822**, backend PR#695) and saved as codes on each feature (`orangeFlags: ['FLAG1', …]`, both documents, all five layers). The words are the frontend's (`ORANGE_FLAG_TEXT`, `src/server/common/helpers/orange-flags.js`).
 
 ## Steps
 
@@ -16,10 +16,10 @@ Added by **BMD-1137** (frontend PR#575, 2026-12-02). **BMD-1202** (frontend PR#5
 - **Backend endpoint:** `GET /projects/{id}` via `fetchProjectOrThrow`
 - **Entry points:**
 
-  | From                                | Link                          | When                                                                       |
-  | ----------------------------------- | ----------------------------- | -------------------------------------------------------------------------- |
-  | Left navigation, every project page | "Flags", after the unit types | the project has a baseline (`hasBaselineData`), before **Project details** |
-  | Project summary's Actions table     | "View flags"                  | at least one flag; description `{n} flag(s) to review` (BMD-1202, Step 3)  |
+  | From                                | Link                                               | When                                                                                                                                                                                                                                                                              |
+  | ----------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | Left navigation, every project page | "Flags", between **Summary** and **Area habitats** | the project has a baseline (`hasBaselineData`) **and** at least one flag (`countOrangeFlags > 0`, the count the Actions row uses), or this is the Flags page itself (BMD-1179). Otherwise there is no item at all, not a disabled one, and Area habitats follows Summary directly |
+  | Project summary's Actions table     | "View flags"                                       | at least one flag; description `{n} flag(s) to review` (BMD-1202, Step 3)                                                                                                                                                                                                         |
 
 - **Description:** Wide two-column layout. The navigation landmark is named **"Flags"** (`appProjectNavigation({ label: "Flags" })`), with "Flags" as the current item. The main column shows the project name as a `govuk-caption-l`, `<h1>Flags</h1>` and an **"Upload file"** button (`data-testid="upload-file-button"`, `returnUrl` this page). Then one of three states:
 
@@ -103,3 +103,4 @@ The BNG Service template projects the specs already share give both states witho
 
 - The **flags-not-worked-out** inset needs a project saved before BMD-822. Every upload now works the flags out, so a journey test cannot reach it; `flags/controller.test.js` covers its rendering against a fabricated project. Not a placeholder: the state disappears as old projects are re-uploaded.
 - The frontend unit tests (`flags/controller.test.js`, `orange-flags.test.js`, `action-rows.test.js`) hand the page fabricated projects. Only a journey test shows that the codes the backend really saves reach the page, in the right stage, and that the Actions count matches the page.
+- **Left navigation (BMD-1179).** `flags.spec.js` › _no flags_ shows there is no Flags item when nothing is flagged, and › _entry points_ follows the item when there is. No journey test checks its **position** (AC1: between Summary and Area habitats); only the frontend's `unit-type-navigation.test.js` covers that.
