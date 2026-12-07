@@ -32,6 +32,7 @@ import {
   DEFAULT_SITE_BASELINE,
   DISTINCTIVENESS_OUT_OF_SCOPE,
   DISTINCTIVENESS_OUT_OF_SCOPE_AND_COMMENT_INVALID,
+  DITCH_OUTSIDE_OVER_LIMIT,
   DUPLICATE_HABITAT_REF,
   HABITAT_REF_INVALID_CHARACTERS,
   HABITAT_REF_MISSING_EVERY_LAYER,
@@ -619,7 +620,7 @@ function describeStructuralErrors() {
 // change are pinned in the backend against a real PostGIS — a sub-tolerance gap
 // is accepted ("accepts a small gap left between the parcels and the redline")
 // and an oversize one is still caught ("detects area sum mismatch"), both in
-// ../bng-metric-backend/integration-tests/postgis-validate-baseline-layers.test.js.
+// ../bng-metric-backend/integration-tests/geometry-validate-baseline-layers.test.js.
 // The browser-level pair that used to sit here added only a second assertion of
 // the same two rules, so it was retired; the rendering of the replacement check
 // is still covered by describeParcelTooSmall() below.
@@ -990,7 +991,7 @@ function describeFieldValidation() {
 //
 // Only the redline-level gate is exercised here. The per-rule detection for
 // the parcel, hedgerow, watercourse, tree and outside-England gates lives in
-// ../bng-metric-backend/integration-tests/postgis-validate-baseline-layers.test.js.
+// ../bng-metric-backend/integration-tests/geometry-validate-baseline-layers.test.js.
 const GEOMETRIC_GATE_CASES = [
   {
     title:
@@ -1666,6 +1667,36 @@ function describeServiceTemplateChecks() {
           problem('AREA_SUM_MISMATCH', { items: [] })
         ])
         await expect(errorFilePage.main).not.toContainText(SLIVER)
+      })
+
+      // Sole journey witness for WATERCOURSES_OUTSIDE_REDLINE at the baseline
+      // upload (BMD-1109). A ditch may lie 5 m outside the red line boundary,
+      // and R002 ends 5.1 m outside it, with nothing else wrong. Backend
+      // integration-tests/geometry-validate-baseline-layers.test.js and the
+      // harness's upload check hold each watercourse type and distance; the
+      // frontend's error-file/controller.test.js words the page from a made-up
+      // error. Deleting this leaves nothing that shows these words from a
+      // real file's refusal at the baseline upload.
+      test('a ditch further outside the redline boundary than a ditch may lie is refused, naming it', async ({
+        createProjectFlow,
+        projectDashboardPage,
+        uploadBaselineFileFlow,
+        errorFilePage,
+        page
+      }) => {
+        const id = await uploadToErrorFile(
+          {
+            createProjectFlow,
+            projectDashboardPage,
+            uploadBaselineFileFlow,
+            page
+          },
+          DITCH_OUTSIDE_OVER_LIMIT
+        )
+
+        await expectProblems(errorFilePage, id, [
+          problem('WATERCOURSES_OUTSIDE_REDLINE', { ref: 'R002', items: [] })
+        ])
       })
 
       // Two habitats, H001 and H002, are out of scope, listed below the
