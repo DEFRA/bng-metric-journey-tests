@@ -6,7 +6,7 @@ The user opens the **Reports** page for a project from the left-hand unit-type n
 
 Added by **BMD-984** (frontend PR#248, 2026-09-18; backend PR#297). Two routes, deliberately split: `/projects/{id}/reports` is an ordinary HTML page that describes the report, and `/projects/{id}/report.pdf` is the download itself. The page exists so there is room to say what the report contains before the user commits to a download, and so future reports have somewhere to live.
 
-The **only** entry point is the `Reports` item in the unit-type navigation — added unconditionally and always last by `buildUnitTypeNavigation`, so it appears on every page built from that helper. Since BMD-849 (PR#514) **Project details** sits just before it, and since BMD-1137 (PR#575) **Flags** before that, once the project has a baseline. The project summary gained no download button of its own. See [`project-summary.flow.md`](project-summary.flow.md) and [`area-summary.flow.md`](area-summary.flow.md) Step 1 for the nav tables.
+The **only** entry point is the `Reports` item in the unit-type navigation — added unconditionally and always last by `buildUnitTypeNavigation`, so it appears on every page built from that helper. Since BMD-849 (PR#514) **Project details** sits just before it. **Flags** (BMD-1137, PR#575) sits between Summary and Area habitats since BMD-1179 (PR#590), and only when the project has at least one flag. The project summary gained no download button of its own. See [`project-summary.flow.md`](project-summary.flow.md) and [`area-summary.flow.md`](area-summary.flow.md) Step 1 for the nav tables.
 
 ## Steps
 

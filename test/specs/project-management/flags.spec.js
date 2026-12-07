@@ -17,7 +17,7 @@ import {
   FLAG7_TEXT as FLAG7
 } from '@utils/orange-flag-texts.js'
 import { SERVICE_TEMPLATE_ONLY } from '@utils/template-run.js'
-import { FLAGS } from '@utils/unit-type-labels.js'
+import { AREA_HABITATS, FLAGS } from '@utils/unit-type-labels.js'
 import { noBaselineSummaryRedirectHref } from '@utils/upload-file-navigation.js'
 
 const E2E_SKIP_REASON = 'Requires stub auth — not available in e2e mode'
@@ -308,7 +308,10 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         expect(
           descriptions.filter((description) => /to review$/.test(description))
         ).toEqual([])
-        await expect(projectSummaryPage.navLink(FLAGS)).toHaveCount(0)
+        // Anchor on a link that is always there, so the absence below is read
+        // from a rendered nav. navItem matches text too: hidden, not disabled.
+        await expect(projectSummaryPage.navLink(AREA_HABITATS)).toBeVisible()
+        await expect(projectSummaryPage.navItem(FLAGS)).toHaveCount(0)
       })
     }
   )

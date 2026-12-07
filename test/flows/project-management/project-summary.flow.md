@@ -24,6 +24,7 @@ Added by **BMD-870** (frontend PR#219, 2026-08-14), which built the baseline-onl
 | **BMD-1111**    | #561 | 2026-11-30 | Rows above the download row for what is left to do: incomplete baseline habitats, incomplete Enhanced and Created habitats, incomplete project details (Step 4) |
 | **BMD-1137**    | #575 | 2026-12-02 | A "Flags" item in the left navigation, after the unit types and before Project details, once the project has a baseline ([`flags.flow.md`](flags.flow.md))      |
 | **BMD-1202**    | #576 | 2026-12-02 | An Actions row `{n} flag(s) to review` → "View flags", after the incomplete-habitat rows and before the project details row (Step 4)                            |
+| **BMD-1179**    | #590 | 2026-12-04 | The "Flags" nav item moved to between Summary and Area habitats, and shows only when the project has at least one flag                                          |
 
 BMD-849 did not make the "View project details" section a link: the left navigation's
 "Project details" item replaced it, and PR#545 removed the section.
@@ -54,17 +55,17 @@ the API response and are rendered **nowhere** — do not expect to assert them f
 
   **Left navigation** — `<nav aria-label="Project summary">`, built by `buildUnitTypeNavigation` (`src/server/common/helpers/unit-type-navigation.js`). **Changed by BMD-854**: the items are now real links, and the list is **conditional rather than a fixed four**:
 
-  | Item            | When present                                                                                          |
-  | --------------- | ----------------------------------------------------------------------------------------------------- |
-  | Summary         | always — current here, so rendered `<strong aria-current="page">` with no `href`                      |
-  | Area habitats   | always — links to `/projects/{id}/area-summary`                                                       |
-  | Hedgerows       | only when `projectHasHabitatData(project, 'hedgerows')`                                               |
-  | Watercourses    | only when `projectHasHabitatData(project, 'watercourses')`                                            |
-  | Flags           | only when the project has a baseline — links to `/projects/{id}/flags` (BMD-1137, frontend PR#575)    |
-  | Project details | always — links to `/project-details/{id}?returnUrl=…` (BMD-849, frontend PR#514), just before Reports |
-  | Reports         | always — links to `/projects/{id}/reports`; **always last**                                           |
+  | Item            | When present                                                                                                                                                                          |
+  | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | Summary         | always — current here, so rendered `<strong aria-current="page">` with no `href`                                                                                                      |
+  | Flags           | only when the project has at least one flag (`countOrangeFlags > 0`) — links to `/projects/{id}/flags` (BMD-1137, frontend PR#575; moved here and gated on flags by BMD-1179, PR#590) |
+  | Area habitats   | always — links to `/projects/{id}/area-summary`                                                                                                                                       |
+  | Hedgerows       | only when `projectHasHabitatData(project, 'hedgerows')`                                                                                                                               |
+  | Watercourses    | only when `projectHasHabitatData(project, 'watercourses')`                                                                                                                            |
+  | Project details | always — links to `/project-details/{id}?returnUrl=…` (BMD-849, frontend PR#514), just before Reports                                                                                 |
+  | Reports         | always — links to `/projects/{id}/reports`; **always last**                                                                                                                           |
 
-  So the nav carries **four to seven items** (Flags is always there on this page, which only renders with a baseline). **BMD-984** (frontend PR#248, 2026-09-18) added **Reports** after the loop over the optional unit types, so unlike Hedgerows and Watercourses it is not habitat-gated — it renders for every project and is always the final item. Its page is documented in [`project-reports.flow.md`](project-reports.flow.md). This is also the **only** entry point to the site report: the summary page itself gained no download button, just the nav item.
+  So the nav carries **four to seven items** (Flags only when something is flagged; this page only renders with a baseline, so that is the only condition here). **BMD-984** (frontend PR#248, 2026-09-18) added **Reports** after the loop over the optional unit types, so unlike Hedgerows and Watercourses it is not habitat-gated — it renders for every project and is always the final item. Its page is documented in [`project-reports.flow.md`](project-reports.flow.md). This is also the **only** entry point to the site report: the summary page itself gained no download button, just the nav item.
 
   On this page every unit type renders collapsed — `withBaselineChild` attaches the **Baseline** child only to the section whose own summary or baseline page is current, and none of them is current here.
 

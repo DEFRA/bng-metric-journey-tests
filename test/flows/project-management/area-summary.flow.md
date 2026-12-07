@@ -18,15 +18,15 @@ Added by **BMD-854** (frontend PR#237, 2026-08-25, "Area Habitats Redesign"), wh
 
   **Left navigation** — `<nav aria-label="Project summary">` built by `buildUnitTypeNavigation` (`src/server/common/helpers/unit-type-navigation.js`). Items are **conditional**, not a fixed list:
 
-  | Item            | When present                                                             |
-  | --------------- | ------------------------------------------------------------------------ |
-  | Summary         | always — links to `/projects/{id}/project-summary`                       |
-  | Area habitats   | always                                                                   |
-  | Hedgerows       | only when `projectHasHabitatData(project, 'hedgerows')`                  |
-  | Watercourses    | only when `projectHasHabitatData(project, 'watercourses')`               |
-  | Flags           | only when the project has a baseline — `/projects/{id}/flags` (BMD-1137) |
-  | Project details | always — `/project-details/{id}?returnUrl=` this page (BMD-849)          |
-  | Reports         | always — links to `/projects/{id}/reports`; **always last** in the list  |
+  | Item            | When present                                                                                                                                 |
+  | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+  | Summary         | always — links to `/projects/{id}/project-summary`                                                                                           |
+  | Flags           | only when the project has a baseline and at least one flag — `/projects/{id}/flags` (BMD-1137; BMD-1179 moved it here and gated it on flags) |
+  | Area habitats   | always                                                                                                                                       |
+  | Hedgerows       | only when `projectHasHabitatData(project, 'hedgerows')`                                                                                      |
+  | Watercourses    | only when `projectHasHabitatData(project, 'watercourses')`                                                                                   |
+  | Project details | always — `/project-details/{id}?returnUrl=` this page (BMD-849)                                                                              |
+  | Reports         | always — links to `/projects/{id}/reports`; **always last** in the list                                                                      |
 
   `projectHasHabitatData` is true when **either** `baseline` **or** `postIntervention` carries a non-empty array for that type — so a hedgerow that exists only post-intervention still earns its nav item.
 
