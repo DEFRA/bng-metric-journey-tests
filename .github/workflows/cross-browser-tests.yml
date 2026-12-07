@@ -1,0 +1,52 @@
+name: Run Cross-Browser Regression Tests on GitHub
+
+# The main journey workflow runs one browser, Chromium unless dispatched with
+# another. This one runs a small set of tests tagged @cross-browser, one
+# journey through each essential page, in all four browsers the suite
+# supports. It calls journey-tests.yml once per browser, so each browser gets
+# its own stack, report and logs, and one failing never cancels the others.
+
+permissions:
+  # What journey-tests.yml asks for.
+  checks: write
+  pull-requests: write
+
+on:
+  workflow_dispatch:
+    inputs:
+      frontend-branch:
+        description: Branch of bng-metric-frontend to build
+        required: false
+        default: main
+      backend-branch:
+        description: Branch of bng-metric-backend to build
+        required: false
+        default: main
+
+  # Nightly, against frontend and backend main, an hour after the resilience
+  # tests. Not a required check.
+  schedule:
+    - cron: '0 3 * * *'
+
+  # Changes to the workflow or the browser choice are checked on their PR, as a
+  # non-required check. A change to a tagged test does not start it, so a
+  # break there shows up in the next nightly run.
+  pull_request:
+    paths:
+      - .github/workflows/cross-browser-tests.yml
+      - test/utils/browser.js
+
+jobs:
+  cross-browser:
+    name: Cross-browser (${{ matrix.browser }})
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit, msedge]
+    uses: ./.github/workflows/journey-tests.yml
+    with:
+      browser: ${{ matrix.browser }}
+      profile: '@cross-browser'
+      template-run: service-template
+      frontend-branch: ${{ inputs.frontend-branch || 'main' }}
+      backend-branch: ${{ inputs.backend-branch || 'main' }}

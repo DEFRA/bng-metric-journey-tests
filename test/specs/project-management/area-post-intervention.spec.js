@@ -977,7 +977,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       // `data-sort-value`s, and that the component binds at all on this page.
       test(
         'clicking a column heading re-orders a grid ascending, then descending',
-        { tag: '@happy-path' },
+        { tag: ['@happy-path', '@cross-browser'] },
         async ({ areaPostInterventionPage }) => {
           const grid = areaPostInterventionPage
           await grid.open(manyRowProject.id)

@@ -54,7 +54,7 @@ Override options:
 
 ```sh
 HEADED=true npm run test:local          # headed browser (visible window)
-BROWSER=firefox npm run test:local      # use Firefox or webkit
+BROWSER=firefox npm run test:local      # use firefox, webkit or msedge (Microsoft Edge)
 PROFILE=@smoke npm run test:local              # run only @smoke-tagged tests
 PROFILE=@project-management npm run test:local # run all tests for a domain
 PROFILE=@upload-file npm run test:local        # any tag works
@@ -169,11 +169,25 @@ GitHub → Actions → Run Journey Tests on GitHub → Run workflow
   Use workflow from: <select branch of journey-tests to run>
   frontend-branch: main  (or a feature branch)
   backend-branch: main   (or a feature branch)
-  browser: chromium
+  browser: chromium  (or firefox, webkit, msedge)
   template-run: service-template  (or both, or legacy)
 ```
 
-The workflow has a job for each template run it is asked for: **Run Journey Tests (legacy)** with `SERVICE_TEMPLATE_ENABLED=false`, and **Run Journey Tests (service-template)** with it `true`, each against its own stack started in that state. They run side by side, neither cancels the other, and each uploads its own report and logs (`playwright-report-<run>`, `docker-compose-logs-<run>`). **For now the default is the service-template run only**, for PRs here and the frontend's and backend's runs, to keep CI short while the BNG Service template run is built (BMD-1088); dispatch it with `template-run: both` or `legacy` for the legacy run. The default goes back to `both` when that work is done. A third job, **Run Journey Tests**, passes only when every run passed; it keeps the name the single job had, so it is the check to require. A dispatched run can pick one with `template-run`. With a `profile` set, a `service-template` run with no tests that match it passes empty, as the profile's specs may still be left out of that run. A `legacy` run with none still fails, so a mistyped profile cannot pass.
+The workflow has a job for each template run it is asked for: **Run Journey Tests (legacy)** with `SERVICE_TEMPLATE_ENABLED=false`, and **Run Journey Tests (service-template)** with it `true`, each against its own stack started in that state. They run side by side, neither cancels the other, and each uploads its own report and logs (`playwright-report-<run>-<browser>`, `docker-compose-logs-<run>-<browser>`). **For now the default is the service-template run only**, for PRs here and the frontend's and backend's runs, to keep CI short while the BNG Service template run is built (BMD-1088); dispatch it with `template-run: both` or `legacy` for the legacy run. The default goes back to `both` when that work is done. A third job, **Run Journey Tests**, passes only when every run passed; it keeps the name the single job had, so it is the check to require. A dispatched run can pick one with `template-run`. With a `profile` set, a `service-template` run with no tests that match it passes empty, as the profile's specs may still be left out of that run. A `legacy` run with none still fails, so a mistyped profile cannot pass.
+
+---
+
+## GitHub workflow — cross-browser regression
+
+`cross-browser-tests.yml` (**Run Cross-Browser Regression Tests on GitHub**) runs about ten tests tagged `@cross-browser`, one journey through each essential page, in Chromium, Firefox, WebKit and Microsoft Edge. It runs nightly at 03:00 UTC against frontend and backend `main`, and can be dispatched with branch inputs:
+
+```
+GitHub → Actions → Run Cross-Browser Regression Tests on GitHub → Run workflow
+  frontend-branch: main
+  backend-branch: main
+```
+
+Each browser runs as its own job, **Cross-browser (<browser>)**, in the service-template run, with its own report and logs. It is not a required check. To run the set locally: `BROWSER=msedge SERVICE_TEMPLATE_ENABLED=true PROFILE=@cross-browser npm run test:github`.
 
 ---
 
@@ -193,7 +207,7 @@ The workflow has a job for each template run it is asked for: **Run Journey Test
 | `RUN_MODE`                 | `local`     | `local` / `github` / `e2e` — selects base URL                                                                                        |
 | `ENVIRONMENT`              | `dev`       | CDP environment name (used when `RUN_MODE=e2e`)                                                                                      |
 | `BASE_URL`                 | _(derived)_ | Override the target URL directly                                                                                                     |
-| `BROWSER`                  | `chromium`  | `chromium` / `firefox` / `webkit`                                                                                                    |
+| `BROWSER`                  | `chromium`  | `chromium` / `firefox` / `webkit` / `msedge` (Microsoft Edge)                                                                        |
 | `HEADED`                   | _(unset)_   | Set to `true` for headed browser                                                                                                     |
 | `PROFILE`                  | _(unset)_   | Tag filter, e.g. `@smoke`, `@project-management`, or `@upload-file`. Uses Playwright `{ tag }` annotations.                          |
 | `SERVICE_TEMPLATE_ENABLED` | `false`     | `true` runs the BNG Service template run, `false` the legacy run. Must match the stack's flag; `compose.yml` passes it to both apps. |

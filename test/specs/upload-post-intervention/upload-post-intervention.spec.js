@@ -265,59 +265,65 @@ function describeHappyPath() {
       // summary redirects to the upload-type page (BMD-1076) and the
       // post-intervention pages redirect — nothing would show the upload was
       // stored.
-      test('uploading a valid .gpkg file reaches the project summary and lists its habitats', async ({
-        createProjectFlow,
-        projectDashboardPage,
-        uploadBaselineFileFlow,
-        uploadPostInterventionFileFlow,
-        projectSummaryPage,
-        page
-      }) => {
-        // Two real uploads back this test.
-        test.setTimeout(UPLOAD_TIMEOUT * 2)
-
-        const { id } = await setupProject(
+      test(
+        'uploading a valid .gpkg file reaches the project summary and lists its habitats',
+        { tag: '@cross-browser' },
+        async ({
           createProjectFlow,
           projectDashboardPage,
-          PROJECT_LABEL
-        )
-        await uploadBaselineFileFlow.uploadFileAndWaitForSummary(
-          id,
-          HAPPY_PATH.baseline
-        )
-        await expect(
-          projectSummaryPage.uploadPostInterventionLink(AREA_HABITATS)
-        ).toBeVisible()
-        await expect(projectSummaryPage.unitSection(HEDGEROWS)).toBeVisible()
+          uploadBaselineFileFlow,
+          uploadPostInterventionFileFlow,
+          projectSummaryPage,
+          page
+        }) => {
+          // Two real uploads back this test.
+          test.setTimeout(UPLOAD_TIMEOUT * 2)
 
-        await uploadPostInterventionFileFlow.uploadFileAndWaitForSummary(
-          id,
-          HAPPY_PATH.postIntervention
-        )
+          const { id } = await setupProject(
+            createProjectFlow,
+            projectDashboardPage,
+            PROJECT_LABEL
+          )
+          await uploadBaselineFileFlow.uploadFileAndWaitForSummary(
+            id,
+            HAPPY_PATH.baseline
+          )
+          await expect(
+            projectSummaryPage.uploadPostInterventionLink(AREA_HABITATS)
+          ).toBeVisible()
+          await expect(projectSummaryPage.unitSection(HEDGEROWS)).toBeVisible()
 
-        // BMD-1056 AC6: the upload replaced the uploaded baseline with one
-        // derived from COMPLETE_FILE, which has no Hedgerows layer. The
-        // baseline file's HR1/HR2 are gone rather than kept alongside it. A
-        // BNG Service template file brings its own baseline, hedgerows and all.
-        if (!isServiceTemplateRun()) {
-          await expect(projectSummaryPage.unitSection(HEDGEROWS)).toHaveCount(0)
+          await uploadPostInterventionFileFlow.uploadFileAndWaitForSummary(
+            id,
+            HAPPY_PATH.postIntervention
+          )
+
+          // BMD-1056 AC6: the upload replaced the uploaded baseline with one
+          // derived from COMPLETE_FILE, which has no Hedgerows layer. The
+          // baseline file's HR1/HR2 are gone rather than kept alongside it. A
+          // BNG Service template file brings its own baseline, hedgerows and all.
+          if (!isServiceTemplateRun()) {
+            await expect(projectSummaryPage.unitSection(HEDGEROWS)).toHaveCount(
+              0
+            )
+          }
+
+          // The post-intervention document is stored: the summary stops offering
+          // its upload, and the file's parcels are listed on the area habitats
+          // post-intervention page.
+          await expect(projectSummaryPage.heading).toBeVisible()
+          await expect(
+            projectSummaryPage.uploadPostInterventionLink(AREA_HABITATS)
+          ).toHaveCount(0)
+          const { unitPage, label } = await openPiTabFor(
+            page,
+            id,
+            'area',
+            HAPPY_PATH.area
+          )
+          await expect(unitPage.refLink(label, HAPPY_PATH.area)).toBeVisible()
         }
-
-        // The post-intervention document is stored: the summary stops offering
-        // its upload, and the file's parcels are listed on the area habitats
-        // post-intervention page.
-        await expect(projectSummaryPage.heading).toBeVisible()
-        await expect(
-          projectSummaryPage.uploadPostInterventionLink(AREA_HABITATS)
-        ).toHaveCount(0)
-        const { unitPage, label } = await openPiTabFor(
-          page,
-          id,
-          'area',
-          HAPPY_PATH.area
-        )
-        await expect(unitPage.refLink(label, HAPPY_PATH.area)).toBeVisible()
-      })
+      )
     }
   )
 }

@@ -487,7 +487,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
     // three; that state is no longer reachable this way.
     test(
       'summary renders the caption, heading and navigation, with a unit-type section only where the project has data',
-      { tag: ['@smoke', '@happy-path'] },
+      { tag: ['@smoke', '@happy-path', '@cross-browser'] },
       async ({ projectSummaryPage, page }) => {
         await projectSummaryPage.open(project.id)
 

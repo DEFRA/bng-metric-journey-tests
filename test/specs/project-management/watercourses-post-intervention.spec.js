@@ -927,7 +927,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       // differs between them.
       test(
         'clicking a habitat reference opens that watercourse on the post-intervention details page',
-        { tag: '@happy-path' },
+        { tag: ['@happy-path', '@cross-browser'] },
         async ({
           page,
           watercoursesPostInterventionPage,
