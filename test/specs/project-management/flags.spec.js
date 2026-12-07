@@ -291,9 +291,9 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       // trading-higher-deficit-not-covered-from-below-baseline.gpkg: the
       // backend works the flags out and finds none, so every habitat has an
-      // empty orangeFlags. The page says so, and
-      // the summary has no flags row, though it still links the page.
-      test('a project with no flags says so, and its summary has no flags row', async ({
+      // empty orangeFlags. The page says so, the summary has no flags row,
+      // and the left navigation does not link the page (BMD-1179).
+      test('a project with no flags says so, has no flags row in its summary and no Flags link in the left nav', async ({
         flagsPage,
         projectSummaryPage
       }) => {
@@ -308,7 +308,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         expect(
           descriptions.filter((description) => /to review$/.test(description))
         ).toEqual([])
-        await expect(projectSummaryPage.navLink(FLAGS)).toBeVisible()
+        await expect(projectSummaryPage.navLink(FLAGS)).toHaveCount(0)
       })
     }
   )
