@@ -986,7 +986,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       //    client-side JS.
       test(
         'clicking a column heading re-orders a tab grid ascending, then descending',
-        { tag: '@happy-path' },
+        { tag: ['@happy-path', '@cross-browser'] },
         async ({ hedgerowsPostInterventionPage }) => {
           const grid = hedgerowsPostInterventionPage
           await grid.open(project.id)

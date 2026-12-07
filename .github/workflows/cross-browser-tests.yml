@@ -1,15 +1,13 @@
 name: Run Cross-Browser Regression Tests on GitHub
 
-# The main journey workflow runs one browser, Chromium unless dispatched with
-# another. This one runs a small set of tests tagged @cross-browser, one
-# journey through each essential page, in all four browsers the suite
-# supports. It calls journey-tests.yml once per browser, so each browser gets
-# its own stack, report and logs, and one failing never cancels the others.
+# A small set of tests tagged @cross-browser, one journey through each
+# essential page, in all four browsers the suite supports. It is separate from
+# the journey-tests workflow: each browser builds its own stack, runs the
+# service-template run, and uploads its own report and logs. fail-fast is off,
+# so one browser failing never cancels the others.
 
 permissions:
-  # What journey-tests.yml asks for.
-  checks: write
-  pull-requests: write
+  contents: read
 
 on:
   workflow_dispatch:
@@ -37,16 +35,100 @@ on:
       - test/utils/browser.js
 
 jobs:
-  cross-browser:
+  run-tests:
     name: Cross-browser (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit, msedge]
-    uses: ./.github/workflows/journey-tests.yml
-    with:
-      browser: ${{ matrix.browser }}
-      profile: '@cross-browser'
-      template-run: service-template
-      frontend-branch: ${{ inputs.frontend-branch || 'main' }}
-      backend-branch: ${{ inputs.backend-branch || 'main' }}
+    env:
+      BROWSER: ${{ matrix.browser }}
+      # The stack and the suite both read it (test/utils/template-run.js).
+      SERVICE_TEMPLATE_ENABLED: 'true'
+    steps:
+      - name: Check out journey-tests
+        uses: actions/checkout@v7.0.1
+
+      - name: Check out bng-metric-frontend
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: DEFRA/bng-metric-frontend
+          ref: ${{ inputs.frontend-branch || 'main' }}
+          path: bng-metric-frontend
+
+      - name: Check out bng-metric-backend
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: DEFRA/bng-metric-backend
+          ref: ${{ inputs.backend-branch || 'main' }}
+          path: bng-metric-backend
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install test dependencies
+        run: npm ci
+
+      # Microsoft Edge is the real browser, not a Playwright build. The runner
+      # image already has it, and Playwright refuses to install over an existing
+      # Edge without --force.
+      - name: Install Playwright browser
+        run: |
+          case "$BROWSER" in
+            msedge) npx playwright install --with-deps --force msedge ;;
+            *) npx playwright install --with-deps "$BROWSER" ;;
+          esac
+
+      - name: Build frontend image
+        run: |
+          docker build \
+            --platform linux/amd64 \
+            -t defradigital/bng-metric-frontend:${{ github.sha }} \
+            ./bng-metric-frontend
+
+      - name: Build backend image
+        run: |
+          docker build \
+            --platform linux/amd64 \
+            -t defradigital/bng-metric-backend:${{ github.sha }} \
+            ./bng-metric-backend
+
+      - name: Start Docker Compose stack
+        env:
+          BNG_METRIC_FRONTEND_TAG: ${{ github.sha }}
+          BNG_METRIC_BACKEND_TAG: ${{ github.sha }}
+          BNG_METRIC_BACKEND_PATH: ./bng-metric-backend
+        run: docker compose up --wait --wait-timeout 120 -d
+
+      # Firefox and WebKit read /etc/hosts; Chromium and Edge are given the
+      # mapping at launch (test/setup/auth.setup.js).
+      - name: Add host entries for identity stub
+        run: echo "127.0.0.1 cdp-defra-id-stub" | sudo tee -a /etc/hosts
+
+      - name: Run cross-browser tests
+        env:
+          PROFILE: '@cross-browser'
+        run: npm run test:github
+
+      - name: Collect Docker Compose logs
+        if: always()
+        run: docker compose logs > logs.txt
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-${{ matrix.browser }}
+          path: ./playwright-report
+
+      - name: Upload Docker Compose logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: docker-compose-logs-${{ matrix.browser }}
+          path: ./logs.txt

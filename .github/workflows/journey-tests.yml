@@ -227,14 +227,14 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report-${{ matrix.run }}-${{ env.BROWSER }}
+          name: playwright-report-${{ matrix.run }}
           path: ./playwright-report
 
       - name: Upload Docker Compose logs
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: docker-compose-logs-${{ matrix.run }}-${{ env.BROWSER }}
+          name: docker-compose-logs-${{ matrix.run }}
           path: ./logs.txt
 
   # One check for every run, under the name the single job had, so a rule that

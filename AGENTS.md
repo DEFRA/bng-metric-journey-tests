@@ -490,7 +490,7 @@ The override recreates the backend and the frontend with their Postgres, S3, CDP
 
 ### Cross-browser regression
 
-`.github/workflows/cross-browser-tests.yml` runs the tests tagged `@cross-browser` (see **@cross-browser — what to tag**) in all four browsers: Chromium, Firefox, WebKit and Microsoft Edge. It runs nightly against frontend and backend `main`, on manual dispatch with branch inputs, and on PRs that change the workflow or `test/utils/browser.js`. It is not a required check. It calls `journey-tests.yml` once per browser in the service-template run, so each browser gets its own stack, report and logs (`playwright-report-service-template-<browser>`), and one browser failing never cancels the others.
+`.github/workflows/cross-browser-tests.yml` runs the tests tagged `@cross-browser` (see **@cross-browser — what to tag**) in all four browsers: Chromium, Firefox, WebKit and Microsoft Edge. It runs nightly against frontend and backend `main`, on manual dispatch with branch inputs, and on PRs that change the workflow or `test/utils/browser.js`. It is not a required check. It is independent of `journey-tests.yml`: each browser is its own job that builds its own stack in the service-template run and uploads its own report and logs (`playwright-report-<browser>`), and one browser failing never cancels the others.
 
 `BROWSER` is read in `test/utils/browser.js`, which `playwright.config.js` and `auth.setup.js` both use. `msedge` is Microsoft Edge, run as Chromium on the `msedge` channel. It is the installed browser, not a Playwright build, so install it with `npx playwright install msedge` (add `--force` if Edge is already installed, as it is on GitHub runners). Any other value stops the run.
 

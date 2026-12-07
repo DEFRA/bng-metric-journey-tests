@@ -173,7 +173,7 @@ GitHub → Actions → Run Journey Tests on GitHub → Run workflow
   template-run: service-template  (or both, or legacy)
 ```
 
-The workflow has a job for each template run it is asked for: **Run Journey Tests (legacy)** with `SERVICE_TEMPLATE_ENABLED=false`, and **Run Journey Tests (service-template)** with it `true`, each against its own stack started in that state. They run side by side, neither cancels the other, and each uploads its own report and logs (`playwright-report-<run>-<browser>`, `docker-compose-logs-<run>-<browser>`). **For now the default is the service-template run only**, for PRs here and the frontend's and backend's runs, to keep CI short while the BNG Service template run is built (BMD-1088); dispatch it with `template-run: both` or `legacy` for the legacy run. The default goes back to `both` when that work is done. A third job, **Run Journey Tests**, passes only when every run passed; it keeps the name the single job had, so it is the check to require. A dispatched run can pick one with `template-run`. With a `profile` set, a `service-template` run with no tests that match it passes empty, as the profile's specs may still be left out of that run. A `legacy` run with none still fails, so a mistyped profile cannot pass.
+The workflow has a job for each template run it is asked for: **Run Journey Tests (legacy)** with `SERVICE_TEMPLATE_ENABLED=false`, and **Run Journey Tests (service-template)** with it `true`, each against its own stack started in that state. They run side by side, neither cancels the other, and each uploads its own report and logs (`playwright-report-<run>`, `docker-compose-logs-<run>`). **For now the default is the service-template run only**, for PRs here and the frontend's and backend's runs, to keep CI short while the BNG Service template run is built (BMD-1088); dispatch it with `template-run: both` or `legacy` for the legacy run. The default goes back to `both` when that work is done. A third job, **Run Journey Tests**, passes only when every run passed; it keeps the name the single job had, so it is the check to require. A dispatched run can pick one with `template-run`. With a `profile` set, a `service-template` run with no tests that match it passes empty, as the profile's specs may still be left out of that run. A `legacy` run with none still fails, so a mistyped profile cannot pass.
 
 ---
 
@@ -187,7 +187,7 @@ GitHub → Actions → Run Cross-Browser Regression Tests on GitHub → Run work
   backend-branch: main
 ```
 
-Each browser runs as its own job, **Cross-browser (<browser>)**, in the service-template run, with its own report and logs. It is not a required check. To run the set locally: `BROWSER=msedge SERVICE_TEMPLATE_ENABLED=true PROFILE=@cross-browser npm run test:github`.
+It is independent of **Run Journey Tests**: each browser runs as its own job, **Cross-browser (<browser>)**, building its own stack in the service-template run, and uploads its own report and logs (`playwright-report-<browser>`, `docker-compose-logs-<browser>`). It is not a required check. To run the set locally: `BROWSER=msedge SERVICE_TEMPLATE_ENABLED=true PROFILE=@cross-browser npm run test:github`.
 
 ---
 
