@@ -1500,10 +1500,14 @@ function describeServiceTemplateChecks() {
         await expect(page).toHaveURL(new RegExp(uploadHref(id)))
       })
 
-      test('habitat parcels that do not cover the redline boundary are refused', async ({
+      // The Back link is followed here, not only read: BMD-1110 AC8 says it
+      // returns the user to the upload page. Every other drop-out test checks
+      // its href.
+      test('habitat parcels that do not cover the redline boundary are refused, and Back returns to the upload', async ({
         createProjectFlow,
         projectDashboardPage,
         uploadBaselineFileFlow,
+        uploadBaselineFilePage,
         errorFilePage,
         page
       }) => {
@@ -1520,6 +1524,9 @@ function describeServiceTemplateChecks() {
         await expectProblems(errorFilePage, id, [
           problem('AREA_SUM_MISMATCH', { items: [] })
         ])
+        await errorFilePage.backLink.click()
+        await expect(page).toHaveURL(new RegExp(`${uploadHref(id)}$`))
+        await expect(uploadBaselineFilePage.heading).toBeVisible()
       })
 
       // The parcels also fall short of the boundary, but an eligibility
