@@ -1676,7 +1676,7 @@ function describeServiceTemplateChecks() {
       // harness's upload check hold each watercourse type and distance; the
       // frontend's error-file/controller.test.js words the page from a made-up
       // error. Deleting this leaves nothing that shows these words from a
-      // real file's refusal.
+      // real file's refusal at the baseline upload.
       test('a ditch further outside the redline boundary than a ditch may lie is refused, naming it', async ({
         createProjectFlow,
         projectDashboardPage,
