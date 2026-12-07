@@ -401,6 +401,17 @@ The rest are caught differently:
 - **Rules 2 and 4** (is it a functional journey? a redundant variant?) are **your**
   judgement — the guard cannot tell a render from an action.
 
+### @cross-browser — what to tag
+
+`@cross-browser` selects the small set the nightly cross-browser workflow runs in Chromium, Firefox, WebKit and Microsoft Edge (see **Cross-browser regression**). It is an **additional** tag, like `@happy-path`. Keep the set at about ten tests:
+
+- **One representative journey per essential page or behaviour.** Prefer tests that exercise what differs between browsers: form submits, file inputs and uploads, downloads, client-side JavaScript (sortable grids, tabs, focus), and navigation between pages. Do not tag a passive render that another tagged test already passes through.
+- **Independently runnable.** It must pass when selected alone, in any order (`PROFILE=@cross-browser`).
+- **Runs in the service-template run**, which the workflow uses. Never tag a `@legacy-only` test.
+- **Put it on the test**, not on a describe, so adding one never pulls in its siblings.
+
+If a test cannot run in one browser, skip it there with `test.skip(process.env.BROWSER === '…', '<reason>')`, as `define-project-name.spec.js` does for Firefox. Do not remove the tag.
+
 ### @\<domain\> — what to tag
 
 Every spec file belongs to exactly one **user-flow domain** (e.g. `project-management`). Tag all tests in the file with the domain name using a named outer `test.describe` with a `tag` option:
@@ -454,7 +465,8 @@ PROFILE=@project-management npm run test:github
 | `npm run test:e2e`                                  | Playwright against CDP deployed env (real Defra ID) — set `ENVIRONMENT=dev\|test` and `DEFRA_ID_USERNAME`/`DEFRA_ID_PASSWORD`                |
 | `SERVICE_TEMPLATE_ENABLED=true npm run test:github` | The BNG Service template run, against a stack started with the same flag — see **Template Runs**                                             |
 | `HEADED=true npm run test:local`                    | Headed browser for debugging                                                                                                                 |
-| `BROWSER=firefox npm run test:local`                | Override browser                                                                                                                             |
+| `BROWSER=firefox npm run test:local`                | Override browser: `chromium`, `firefox`, `webkit` or `msedge` (Microsoft Edge)                                                               |
+| `PROFILE=@cross-browser npm run test:github`        | The cross-browser set — see **Cross-browser regression**                                                                                     |
 | `PROFILE=@smoke npm run test:github`                | Run only `@smoke`-tagged tests against Docker Compose stack                                                                                  |
 | `PROFILE=@smoke npm run test:e2e`                   | Run only `@smoke`-tagged tests on the CDP portal                                                                                             |
 | `PROFILE=@happy-path npm run test:e2e`              | Run only happy-path journeys on the CDP portal — avoids tripping its monitoring alerts (see **@happy-path**)                                 |
@@ -475,6 +487,18 @@ docker compose up --wait -d --remove-orphans   # put the normal stack back
 ```
 
 The override recreates the backend and the frontend with their Postgres, S3, CDP Uploader, Redis and backend connections going through Toxiproxy. It also adds a backend that is always too busy to check files and an uploader that never finishes scanning, which a test reaches with `toxiproxy.pointAt()`, plus `test-postgres` and `test-redis` proxies that give tests their own way into Postgres and Redis (`test/utils/stack-access.js`). Put the normal stack back before running the main suite.
+
+### Cross-browser regression
+
+`.github/workflows/cross-browser-tests.yml` runs the tests tagged `@cross-browser` (see **@cross-browser — what to tag**) in all four browsers: Chromium, Firefox, WebKit and Microsoft Edge. It runs only nightly against frontend and backend `main`, and on manual dispatch with branch inputs. It never runs on a PR, so it is never a PR check; a change to a tagged test or to `test/utils/browser.js` is caught by the next nightly run, or by dispatching the workflow from the branch. It is independent of `journey-tests.yml`: each browser is its own job that builds its own stack in the service-template run and uploads its own report and logs (`playwright-report-<browser>`), and one browser failing never cancels the others.
+
+`BROWSER` is read in `test/utils/browser.js`, which `playwright.config.js` and `auth.setup.js` both use. `msedge` is Microsoft Edge, run as Chromium on the `msedge` channel. It is the installed browser, not a Playwright build, so install it with `npx playwright install msedge` (add `--force` if Edge is already installed, as it is on GitHub runners). Any other value stops the run.
+
+```sh
+for b in chromium firefox webkit msedge; do
+  BROWSER=$b SERVICE_TEMPLATE_ENABLED=true PROFILE=@cross-browser npm run test:github
+done
+```
 
 ### Metric workbook recalculation
 

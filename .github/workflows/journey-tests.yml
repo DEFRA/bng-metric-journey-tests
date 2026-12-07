@@ -16,7 +16,7 @@ on:
         required: false
         default: main
       browser:
-        description: Browser to run tests against
+        description: Browser to run tests against (msedge = Microsoft Edge)
         required: false
         default: chromium
         type: choice
@@ -24,6 +24,7 @@ on:
           - chromium
           - firefox
           - webkit
+          - msedge
       profile:
         description: 'Tag filter (e.g. @smoke, @project-management). Leave blank to run all tests.'
         required: false
@@ -177,8 +178,15 @@ jobs:
       - name: Install test dependencies
         run: npm ci
 
+      # Microsoft Edge is the real browser, not a Playwright build. The runner
+      # image already has it, and Playwright refuses to install over an existing
+      # Edge without --force.
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps ${{ inputs.browser || 'chromium' }}
+        run: |
+          case "$BROWSER" in
+            msedge) npx playwright install --with-deps --force msedge ;;
+            *) npx playwright install --with-deps "$BROWSER" ;;
+          esac
 
       - name: Build frontend image
         run: |

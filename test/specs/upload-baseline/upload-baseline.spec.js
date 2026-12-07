@@ -134,54 +134,58 @@ function describeHappyPath() {
     'Upload baseline — happy path',
     { tag: ['@smoke', '@happy-path'] },
     () => {
-      test('uploading a valid .gpkg file reaches the project summary with its baseline results', async ({
-        createProjectFlow,
-        projectDashboardPage,
-        uploadBaselineFileFlow,
-        projectSummaryPage,
-        areaBaselinePage,
-        page
-      }) => {
-        const { id, name } = await uploadToProjectSummary(
-          { createProjectFlow, projectDashboardPage, uploadBaselineFileFlow },
-          VALID_BASELINE_FILE
-        )
+      test(
+        'uploading a valid .gpkg file reaches the project summary with its baseline results',
+        { tag: '@cross-browser' },
+        async ({
+          createProjectFlow,
+          projectDashboardPage,
+          uploadBaselineFileFlow,
+          projectSummaryPage,
+          areaBaselinePage,
+          page
+        }) => {
+          const { id, name } = await uploadToProjectSummary(
+            { createProjectFlow, projectDashboardPage, uploadBaselineFileFlow },
+            VALID_BASELINE_FILE
+          )
 
-        // BMD-870: a successful baseline upload lands on the project summary.
-        // The baseline is stored, so the unit-type sections render; no
-        // post-intervention document exists yet, so each section still offers
-        // that upload.
-        await expect(projectSummaryPage.heading).toBeVisible()
-        await expect(
-          projectSummaryPage.uploadPostInterventionLink(AREA_HABITATS)
-        ).toBeVisible()
+          // BMD-870: a successful baseline upload lands on the project summary.
+          // The baseline is stored, so the unit-type sections render; no
+          // post-intervention document exists yet, so each section still offers
+          // that upload.
+          await expect(projectSummaryPage.heading).toBeVisible()
+          await expect(
+            projectSummaryPage.uploadPostInterventionLink(AREA_HABITATS)
+          ).toBeVisible()
 
-        await areaBaselinePage.open(id)
-        await expect(areaBaselinePage.heading).toBeVisible()
-        await expect(
-          areaBaselinePage.table().getByRole('link').first()
-        ).toBeVisible()
+          await areaBaselinePage.open(id)
+          await expect(areaBaselinePage.heading).toBeVisible()
+          await expect(
+            areaBaselinePage.table().getByRole('link').first()
+          ).toBeVisible()
 
-        // BMD-1043: every dashboard row links to the summary, whatever the
-        // project's state. This is the only place that link is followed for a
-        // project with a real uploaded baseline.
-        await projectDashboardPage.open()
-        await expect(projectDashboardPage.projectLink(name)).toHaveAttribute(
-          'href',
-          `/projects/${id}/project-summary`
-        )
+          // BMD-1043: every dashboard row links to the summary, whatever the
+          // project's state. This is the only place that link is followed for a
+          // project with a real uploaded baseline.
+          await projectDashboardPage.open()
+          await expect(projectDashboardPage.projectLink(name)).toHaveAttribute(
+            'href',
+            `/projects/${id}/project-summary`
+          )
 
-        // ...and following it lands on the summary. Asserted here rather than
-        // in project-summary.spec.js, whose tests reach the page by URL: this
-        // is the only journey that arrives the way the ticket describes, by
-        // selecting a project with a baseline from the dashboard.
-        await projectDashboardPage.projectLink(name).click()
+          // ...and following it lands on the summary. Asserted here rather than
+          // in project-summary.spec.js, whose tests reach the page by URL: this
+          // is the only journey that arrives the way the ticket describes, by
+          // selecting a project with a baseline from the dashboard.
+          await projectDashboardPage.projectLink(name).click()
 
-        await expect(page).toHaveURL(
-          new RegExp(`/projects/${id}/project-summary$`)
-        )
-        await expect(projectSummaryPage.heading).toBeVisible()
-      })
+          await expect(page).toHaveURL(
+            new RegExp(`/projects/${id}/project-summary$`)
+          )
+          await expect(projectSummaryPage.heading).toBeVisible()
+        }
+      )
     }
   )
 }

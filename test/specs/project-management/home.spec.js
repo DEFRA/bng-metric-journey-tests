@@ -4,7 +4,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
   test.describe('Home page', () => {
     test(
       'unauthenticated visitor sees sign-in button',
-      { tag: '@smoke' },
+      { tag: ['@smoke', '@cross-browser'] },
       async ({ homePage, layoutPage, page }) => {
         await homePage.open()
 

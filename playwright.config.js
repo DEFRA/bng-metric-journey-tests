@@ -1,5 +1,6 @@
 import 'dotenv/config'
 import { defineConfig } from '@playwright/test'
+import { browserName, channel } from './test/utils/browser.js'
 import { proxyConfig } from './test/utils/env.js'
 import { templateRunProject } from './test/utils/template-run.js'
 
@@ -72,7 +73,9 @@ export default defineConfig({
       launchOptions: { args: ['--disable-http2'] }
     }),
     headless: process.env.HEADED !== 'true',
-    browserName: /** @type {any} */ (process.env.BROWSER ?? 'chromium'),
+    // BROWSER=msedge runs Chromium on the msedge channel (test/utils/browser.js).
+    browserName,
+    ...(channel && { channel }),
 
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',

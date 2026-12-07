@@ -14,6 +14,7 @@ import {
   proxyConfig
 } from '../utils/env.js'
 import { DefraIdLoginFlow } from '../flows/authentication/defra-id-login.flow.js'
+import { browserName, channel } from '../utils/browser.js'
 
 // Unauthenticated state: used in e2e mode where the stub is not available.
 const EMPTY_STATE = JSON.stringify({ cookies: [], origins: [] })
@@ -146,30 +147,33 @@ export default async function globalSetup() {
     return
   }
 
-  const browserName = process.env.BROWSER ?? 'chromium'
-  const browserType = { chromium, firefox, webkit }[browserName] ?? chromium
+  // Microsoft Edge (BROWSER=msedge) is Chromium on the msedge channel, so it
+  // takes Chromium's browser type and launch options (test/utils/browser.js).
+  const browserType = { chromium, firefox, webkit }[browserName]
 
   // Launch options are browser-specific — the CI workflow adds custom hostnames
   // (cdp-defra-id-stub) to /etc/hosts for Firefox and WebKit since they have
   // no equivalent of Chromium's --host-resolver-rules.
-  const launchOptions =
-    {
-      chromium: {
-        args: [
-          '--no-sandbox',
-          '--disable-setuid-sandbox',
-          '--host-resolver-rules=MAP cdp-defra-id-stub 127.0.0.1,MAP localhost 127.0.0.1'
-        ]
-      },
-      firefox: {
-        // Disable IPv6 DNS preference — GitHub Actions runners can resolve
-        // localhost as ::1 (IPv6) while Docker services only bind 127.0.0.1.
-        firefoxUserPrefs: { 'network.dns.disableIPv6': true }
-      },
-      webkit: {}
-    }[browserName] ?? {}
+  const browserOptions = {
+    chromium: {
+      args: [
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--host-resolver-rules=MAP cdp-defra-id-stub 127.0.0.1,MAP localhost 127.0.0.1'
+      ]
+    },
+    firefox: {
+      // Disable IPv6 DNS preference — GitHub Actions runners can resolve
+      // localhost as ::1 (IPv6) while Docker services only bind 127.0.0.1.
+      firefoxUserPrefs: { 'network.dns.disableIPv6': true }
+    },
+    webkit: {}
+  }[browserName]
 
-  const browser = await browserType.launch(launchOptions)
+  const browser = await browserType.launch({
+    ...browserOptions,
+    ...(channel && { channel })
+  })
 
   try {
     // ── BNG completer user ─────────────────────────────────────────────────

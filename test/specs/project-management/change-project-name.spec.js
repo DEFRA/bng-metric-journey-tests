@@ -97,36 +97,40 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       test.use({ storageState: STORAGE_STATE })
       test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
 
-      test('valid name updates project and redirects to the project summary', async ({
-        createProjectFlow,
-        projectDashboardPage,
-        changeProjectNamePage,
-        page
-      }) => {
-        const { id } = await setupProject(
+      test(
+        'valid name updates project and redirects to the project summary',
+        { tag: '@cross-browser' },
+        async ({
           createProjectFlow,
-          projectDashboardPage
-        )
-        const newName = `Renamed project ${Date.now()}`
+          projectDashboardPage,
+          changeProjectNamePage,
+          page
+        }) => {
+          const { id } = await setupProject(
+            createProjectFlow,
+            projectDashboardPage
+          )
+          const newName = `Renamed project ${Date.now()}`
 
-        await changeProjectNamePage.open(id)
-        await changeProjectNamePage.enterName(newName)
-        await changeProjectNamePage.submit()
+          await changeProjectNamePage.open(id)
+          await changeProjectNamePage.enterName(newName)
+          await changeProjectNamePage.submit()
 
-        // BMD-1076: the summary passes a project with no baseline straight on
-        // to the upload-type page, whose caption carries the new name.
-        await expect(page).toHaveURL(noBaselineSummaryRedirectHref(id))
-        await expect(page.getByText(newName)).toBeVisible()
+          // BMD-1076: the summary passes a project with no baseline straight on
+          // to the upload-type page, whose caption carries the new name.
+          await expect(page).toHaveURL(noBaselineSummaryRedirectHref(id))
+          await expect(page.getByText(newName)).toBeVisible()
 
-        await projectDashboardPage.open()
-        const projectRow = page
-          .getByTestId('projects-table')
-          .getByRole('row')
-          .filter({ hasText: newName })
-        await expect(projectRow.getByRole('cell').nth(1)).toContainText(
-          /\d{1,2} \w+ \d{4} at \d{1,2}:\d{2}(am|pm)/
-        )
-      })
+          await projectDashboardPage.open()
+          const projectRow = page
+            .getByTestId('projects-table')
+            .getByRole('row')
+            .filter({ hasText: newName })
+          await expect(projectRow.getByRole('cell').nth(1)).toContainText(
+            /\d{1,2} \w+ \d{4} at \d{1,2}:\d{2}(am|pm)/
+          )
+        }
+      )
     }
   )
 

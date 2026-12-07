@@ -546,7 +546,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       test(
         'clicking a tab selects it, moves focus and reveals its panel',
-        { tag: '@happy-path' },
+        { tag: ['@happy-path', '@cross-browser'] },
         async ({ hedgerowsPostInterventionPage }) => {
           await hedgerowsPostInterventionPage.open(project.id)
 
@@ -986,7 +986,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       //    client-side JS.
       test(
         'clicking a column heading re-orders a tab grid ascending, then descending',
-        { tag: '@happy-path' },
+        { tag: ['@happy-path', '@cross-browser'] },
         async ({ hedgerowsPostInterventionPage }) => {
           const grid = hedgerowsPostInterventionPage
           await grid.open(project.id)

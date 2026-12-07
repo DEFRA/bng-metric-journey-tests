@@ -150,7 +150,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
     // backend response.
     test(
       'downloads a real PDF named after the project id, not the site',
-      { tag: ['@smoke', '@happy-path'] },
+      { tag: ['@smoke', '@happy-path', '@cross-browser'] },
       async ({ projectReportsPage }) => {
         await projectReportsPage.open(project.id)
 
