@@ -187,7 +187,7 @@ GitHub → Actions → Run Cross-Browser Regression Tests on GitHub → Run work
   backend-branch: main
 ```
 
-It is independent of **Run Journey Tests**: each browser runs as its own job, **Cross-browser (<browser>)**, building its own stack in the service-template run, and uploads its own report and logs (`playwright-report-<browser>`, `docker-compose-logs-<browser>`). It is not a required check. To run the set locally: `BROWSER=msedge SERVICE_TEMPLATE_ENABLED=true PROFILE=@cross-browser npm run test:github`.
+It is independent of **Run Journey Tests**: each browser runs as its own job, **Cross-browser (<browser>)**, building its own stack in the service-template run, and uploads its own report and logs (`playwright-report-<browser>`, `docker-compose-logs-<browser>`). It never runs on a PR, so it is never a PR check. To run the set locally: `BROWSER=msedge SERVICE_TEMPLATE_ENABLED=true PROFILE=@cross-browser npm run test:github`.
 
 ---
 

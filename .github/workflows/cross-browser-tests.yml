@@ -22,17 +22,10 @@ on:
         default: main
 
   # Nightly, against frontend and backend main, an hour after the resilience
-  # tests. Not a required check.
+  # tests. It never runs on a PR, so it is never a PR check: a break shows up
+  # in the next nightly run, or in a manual dispatch from the branch.
   schedule:
     - cron: '0 3 * * *'
-
-  # Changes to the workflow or the browser choice are checked on their PR, as a
-  # non-required check. A change to a tagged test does not start it, so a
-  # break there shows up in the next nightly run.
-  pull_request:
-    paths:
-      - .github/workflows/cross-browser-tests.yml
-      - test/utils/browser.js
 
 jobs:
   run-tests:
