@@ -13,8 +13,11 @@ import {
 } from '@utils/run-projects.js'
 import {
   FLAG1_TEXT as FLAG1,
+  FLAG2_TEXT as FLAG2,
+  FLAG5_TEXT as FLAG5,
   FLAG6_TEXT as FLAG6,
   FLAG7_TEXT as FLAG7,
+  FLAG9_TEXT as FLAG9,
   ORANGE_FLAG_TEXTS
 } from '@utils/orange-flag-texts.js'
 import { SERVICE_TEMPLATE_ONLY } from '@utils/template-run.js'
@@ -62,6 +65,90 @@ const DEGRADED_WATERCOURSE_ROWS = [
 // The Actions row counts flags, not habitats: one on the baseline R003 and
 // three on the Created one.
 const DEGRADED_WATERCOURSE_FLAG_COUNT = 4
+
+const NO_DATA = 'No data'
+const DELAYED_COMMENT = 'Delayed: work starts 30 or more years after the losses'
+
+// default-site.gpkg (getRunAllUnitTypesPostInterventionProject in the BNG
+// Service template run): one known row for each stage and unit type it flags,
+// with vertical habitats and trees among the Area rows, and FLAG2, FLAG5,
+// FLAG7 and FLAG9 in Flag ref order. H024 is flagged at both stages, so its
+// Enhanced Ref must open the post-intervention page, not the baseline one.
+const ENHANCED_REF = 'H024'
+const DEFAULT_SITE_KNOWN_ROWS = [
+  {
+    Stage: 'Baseline',
+    Ref: 'H024',
+    'Unit type': 'Area',
+    'Habitat type': 'Other coniferous woodland',
+    Flag: [FLAG7],
+    'Supporting information': NO_DATA
+  },
+  {
+    Stage: 'Enhanced',
+    Ref: ENHANCED_REF,
+    'Unit type': 'Area',
+    'Habitat type': 'Other coniferous woodland',
+    Flag: [FLAG7, FLAG9],
+    'Supporting information': NO_DATA
+  },
+  {
+    Stage: 'Created',
+    Ref: 'H027',
+    'Unit type': 'Area',
+    'Habitat type': 'Blackthorn scrub',
+    Flag: [FLAG2, FLAG7],
+    'Supporting information': NO_DATA
+  },
+  {
+    Stage: 'Created',
+    Ref: 'HG016',
+    'Unit type': 'Hedgerow',
+    'Habitat type': 'Native hedgerow with trees',
+    Flag: [FLAG5, FLAG9],
+    'Supporting information': DELAYED_COMMENT
+  },
+  {
+    Stage: 'Baseline',
+    Ref: 'R002',
+    'Unit type': 'Watercourse',
+    'Habitat type': 'Ditches',
+    Flag: [FLAG7],
+    'Supporting information': NO_DATA
+  },
+  {
+    Stage: 'Created',
+    Ref: 'R003',
+    'Unit type': 'Watercourse',
+    'Habitat type': 'Culvert',
+    Flag: [FLAG5, FLAG9],
+    'Supporting information': DELAYED_COMMENT
+  },
+  {
+    Stage: 'Enhanced',
+    Ref: 'T001',
+    'Unit type': 'Area',
+    'Habitat type': 'Urban tree',
+    Flag: [FLAG9],
+    'Supporting information': 'Crown works and mulching to raise the condition'
+  },
+  {
+    Stage: 'Enhanced',
+    Ref: 'V002',
+    'Unit type': 'Area',
+    'Habitat type': 'Ground based green wall',
+    Flag: [FLAG5],
+    'Supporting information': NO_DATA
+  },
+  {
+    Stage: 'Created',
+    Ref: 'V003',
+    'Unit type': 'Area',
+    'Habitat type': 'Artificial features of hard structures',
+    Flag: [FLAG5, FLAG7, FLAG9],
+    'Supporting information': DELAYED_COMMENT
+  }
+]
 
 const STAGES = ['Baseline', 'Created', 'Enhanced']
 const UNIT_TYPES = ['Area', 'Hedgerow', 'Watercourse']
@@ -205,6 +292,9 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         expect(
           [...new Set(rows.map((row) => row['Unit type']))].sort()
         ).toEqual(UNIT_TYPES)
+        // AC2/AC3: known rows keep their stage, unit type and flags, in
+        // Flag ref order.
+        expect(rows).toEqual(expect.arrayContaining(DEFAULT_SITE_KNOWN_ROWS))
 
         // AC2: every listed habitat has a flag, each in the ticket's words.
         expect(rows.filter((row) => row.Flag.length === 0)).toEqual([])
@@ -226,9 +316,9 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           )
         }
 
-        // AC9: an Enhanced row opens the post-intervention details page.
-        const enhanced = rows.find((row) => row.Stage === 'Enhanced')
-        await flagsPage.refLink('Enhanced', enhanced.Ref).first().click()
+        // AC9: the Enhanced H024 opens the post-intervention details page,
+        // not the baseline H024's.
+        await flagsPage.refLink('Enhanced', ENHANCED_REF).click()
 
         await expect(page).toHaveURL(
           new RegExp(
@@ -238,7 +328,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         await expect(
           page.getByRole('heading', {
             level: 1,
-            name: new RegExp(enhanced.Ref)
+            name: new RegExp(ENHANCED_REF)
           })
         ).toBeVisible()
       })
