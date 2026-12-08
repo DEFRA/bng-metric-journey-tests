@@ -292,6 +292,24 @@ export class PostInterventionHabitatDetailsPage extends BaselineHabitatDetailsPa
   }
 
   /**
+   * A Created or Enhanced tree's edit form (BMD-1211): its broad habitat is
+   * "Individual trees" as read-only text, never a dropdown, and Habitat type
+   * offers only the given tree habitat types.
+   *
+   * @param {string[]} habitatTypes the options Habitat type offers, in order
+   */
+  async assertFixedTreeBroadHabitat(habitatTypes) {
+    await expect(this.broadHabitatKey).toBeVisible()
+    await expect(
+      this.page.getByRole('main').getByText('Individual trees', { exact: true })
+    ).toBeVisible()
+    await expect(this.broadHabitatSelect).toHaveCount(0)
+    await expect(this.habitatTypeSelect.getByRole('option')).toHaveText(
+      habitatTypes
+    )
+  }
+
+  /**
    * Assert the Created area edit form (BMD-1048 AC1/AC2): the feature ref as
    * the H1, the read-only Intervention and Size rows, the reference input
    * pre-filled with the ref, a dropdown for each editable field, the derived

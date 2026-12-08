@@ -1277,6 +1277,27 @@ const SERVICE_TEMPLATE_CREATED_TREE = {
   ref: 'T005',
   comment: 'Delayed: work starts 30 or more years after the losses'
 }
+// BMD-1211: a tree's broad habitat is fixed as Individual trees. The default
+// site's Created tree T005 (Urban tree) is offered both tree habitat types,
+// its Enhanced tree T001 (Urban tree) only its own.
+const INDIVIDUAL_TREES = 'Individual trees'
+const TREE_HABITAT_TYPES = ['Rural tree', 'Urban tree']
+const SERVICE_TEMPLATE_FIXED_BROAD_TREES = [
+  { ref: 'T005', habitatTypes: TREE_HABITAT_TYPES },
+  { ref: 'T001', habitatTypes: ['Urban tree'] }
+]
+// T005 saved as a Rural tree in Poor condition: Medium (4), High (1.15), its
+// 30-year delay kept.
+const SERVICE_TEMPLATE_RURAL_TREE_SAVE = {
+  ref: 'T005',
+  condition: 'Poor',
+  units: '0.05'
+}
+// The default site with T005's Proposed Rural or Urban Tree blanked, cut by
+// fixture-mutations.py (build_bmd1211_created_tree_no_habitat_type_fixture):
+// the harness corpus has no Created tree without a habitat type.
+const CREATED_TREE_NO_HABITAT_TYPE =
+  'default-site created tree no habitat type.gpkg'
 // H005 in AREA_CREATED_INCOMPLETE: Allotments, High, created over a
 // Biodiverse green roof, with no target condition or timing. Saved in Good
 // condition with no timing: 1.498784835 ha x 2 x 3 x 1.15 x 0.965 x 1.
@@ -6307,6 +6328,82 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           await expect(details.commentInput).toHaveValue(comment)
         }
       )
+
+      // BMD-1211 AC3 Scenario A and AC4. Choosing the other tree habitat type
+      // clears the target condition and leaves the broad habitat fixed; the
+      // save keeps the tree in Individual trees. The backend's save is
+      // integration-tested (habitats.test.js); nothing else saves a tree's
+      // habitat type through the page.
+      test(
+        'saving a Created tree as a Rural tree keeps it in Individual trees and recalculates it',
+        { tag: '@regression' },
+        async ({ page, postInterventionHabitatDetailsPage: details }) => {
+          const { ref, condition, units } = SERVICE_TEMPLATE_RURAL_TREE_SAVE
+          await openPiFeatureDetails(page, projectId, 'area', ref)
+
+          await details.habitatTypeSelect.selectOption('Rural tree')
+          await expect(details.targetConditionSelect).toHaveValue('')
+          await details.assertFixedTreeBroadHabitat(TREE_HABITAT_TYPES)
+          await details.targetConditionSelect.selectOption(condition)
+          await details.saveButton.click()
+
+          await expectOnPiPage(page, projectId, 'area')
+          expect(await areaRowByRef(page, projectId, ref)).toMatchObject({
+            Status: STATUS_COMPLETE,
+            Units: units,
+            'Broad habitat': INDIVIDUAL_TREES,
+            'Habitat type': 'Rural tree',
+            'Target condition': 'Poor (1)'
+          })
+
+          await openPiFeatureDetails(page, projectId, 'area', ref)
+          await details.assertFixedTreeBroadHabitat(TREE_HABITAT_TYPES)
+          await expect(details.habitatTypeSelect).toHaveValue('Rural tree')
+        }
+      )
+    }
+  )
+
+  // ─── BNG Service template Created tree with no habitat type (BMD-1211) ─────
+
+  test.describe(
+    'Post-intervention habitat details — BNG Service template Created tree with no habitat type',
+    { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
+    () => {
+      test.use({ storageState: STORAGE_STATE })
+      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+      test.describe.configure({ timeout: SHARED_BUILD_TEST_TIMEOUT })
+
+      let projectId
+      test.beforeAll(async ({ browser }) => {
+        ;({ id: projectId } = await buildPostInterventionOnlyProject(
+          browser,
+          CREATED_TREE_NO_HABITAT_TYPE
+        ))
+      })
+
+      // BMD-1211 AC2 and AC3 Scenario B. Sole journey witness for a tree
+      // imported with no habitat type: only such a tree offers the default
+      // option, as a tree with a saved type has none (BMD-1172). The
+      // frontend's created-tree-details.test.js covers the in-page script
+      // against a made-up reference; it cannot show that a real import of a
+      // blank-type tree renders this way.
+      test('a Created tree with no habitat type keeps its broad habitat fixed, offering every tree habitat type from the default option and back', async ({
+        page,
+        postInterventionHabitatDetailsPage: details
+      }) => {
+        const withDefault = ['Choose habitat type', ...TREE_HABITAT_TYPES]
+        await openPiFeatureDetails(page, projectId, 'area', 'T005')
+
+        await details.assertFixedTreeBroadHabitat(withDefault)
+        await expect(details.habitatTypeSelect).toHaveValue('')
+
+        await details.habitatTypeSelect.selectOption('Urban tree')
+        await details.habitatTypeSelect.selectOption('')
+        await details.assertFixedTreeBroadHabitat(withDefault)
+        await details.habitatTypeSelect.selectOption('Rural tree')
+        await expect(details.habitatTypeSelect).toHaveValue('Rural tree')
+      })
     }
   )
 
@@ -6414,6 +6511,24 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         }
       })
 
+      // BMD-1211 AC1. The frontend's controller tests render the fixed broad
+      // habitat from a mocked tree; this is the only check that a real tree,
+      // Created and Enhanced, reaches the page that way.
+      test('a Created or Enhanced tree shows its broad habitat as fixed text, offering only tree habitat types', async ({
+        page,
+        postInterventionHabitatDetailsPage: details
+      }) => {
+        for (const {
+          ref,
+          habitatTypes
+        } of SERVICE_TEMPLATE_FIXED_BROAD_TREES) {
+          await openPiFeatureDetails(page, project.id, 'area', ref)
+          await expect(piDetailsHeading(page, ref), ref).toBeVisible()
+          await details.assertFixedTreeBroadHabitat(habitatTypes)
+          await expect(details.habitatTypeSelect, ref).toHaveValue('Urban tree')
+        }
+      })
+
       test("a Retained feature shows its parent's comment as its supporting information", async ({
         page,
         postInterventionHabitatDetailsPage: details
@@ -6487,7 +6602,11 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           expect(await unitPage.rowByRef(label, edit.ref)).toMatchObject({
             Status: STATUS_COMPLETE,
             Units: edit.after.toFixed(2),
-            'Strategic significance': SIGNIFICANCE_DISPLAY[edit.to]
+            'Strategic significance': SIGNIFICANCE_DISPLAY[edit.to],
+            // BMD-1211 AC4: a tree is saved as Individual trees.
+            ...(edit.feature === 'tree' && {
+              'Broad habitat': INDIVIDUAL_TREES
+            })
           })
         })
       }

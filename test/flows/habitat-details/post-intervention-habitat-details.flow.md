@@ -351,6 +351,20 @@ type`, `Choose target condition`, `Choose strategic significance`, `Choose advan
     template tree whose condition gets worse (Category Existing, Created) has a baseline
     condition, so this needs the service-template flag to observe (BMD-1088); a legacy
     Created tree is Newly Planted with an N/A baseline and shows the short form anyway.
+  - **A Created or Enhanced tree's broad habitat is fixed `[IMPLEMENTED]`** (BMD-1211;
+    built by BMD-1172's `fixedBroadHabitat` in `tree-edit-kinds.js`, tested by frontend
+    PR #592). Broad habitat reads "Individual trees" as read-only text, styled like
+    Intervention and sent in a hidden input, never a dropdown. Habitat type offers Rural tree
+    and Urban tree on a Created tree, and only the tree's own type on an Enhanced tree.
+    A tree with a saved habitat type has no "Choose habitat type" option
+    (`withoutRequiredBlank`, BMD-1172). So only a Created tree saved without a type can be
+    taken back to the default option, and the tree types stay on offer when it is. A
+    save always stores Individual trees. The backend refuses a non-tree habitat with
+    `FEATURE_NOT_EDITABLE`. Journey checks in `post-intervention-habitat-details.spec.js`:
+    › _BNG Service template features_ for the page, › _BNG Service template area habitat
+    and tree saves_ for a Created tree saved as a Rural tree, › _BNG Service template
+    Created tree with no habitat type_ for the default option, and the strategic
+    significance saves for the tree rows' broad habitat.
   - **Standard time to target condition** on first load is the view-only value below (the
     edit page reuses it while the selection is unchanged); after a change it is rebuilt by
     `createdAreaDerived` (`src/shared/created-area-details.js`) with the same rules — a real
