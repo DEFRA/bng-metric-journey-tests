@@ -898,21 +898,6 @@ def recut_culvert_baseline_conditions():
             con.close()
 
 
-def build_bmd1211_created_tree_no_habitat_type_fixture():
-    """`default-site created tree no habitat type.gpkg`: BMD-1211 AC2, a Created
-    tree with no saved habitat type. A BNG Service template file: the default
-    site with its Created tree T005's Proposed Rural or Urban Tree blanked. The
-    harness corpus has no such file, so it is cut here, outside service-template/.
-    """
-    print("\nBMD-1211 created tree with no habitat type:")
-    _build_attribute_variant(
-        "service-template/default-site.gpkg",
-        "default-site created tree no habitat type.gpkg",
-        "Individual Trees Post-Intervention", "Habitat Ref", "T005",
-        {"Proposed Rural or Urban Tree": None},
-    )
-
-
 if __name__ == "__main__":
     recut_mixed_fixture()
     build_lost_tree_fixture()
@@ -936,5 +921,4 @@ if __name__ == "__main__":
     build_bmd1195_incomplete_baseline_fixtures()
     build_bmd1050_created_watercourse_fixtures()
     rewrite_template_tree_words()
-    build_bmd1211_created_tree_no_habitat_type_fixture()
     print("\nDone.")

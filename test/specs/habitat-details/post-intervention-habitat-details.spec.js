@@ -32,6 +32,7 @@ import {
   HEDGEROW_ENHANCEMENT_NOT_POSSIBLE,
   LONG_AND_PADDED_REFS,
   TRADING_ALL_MET,
+  TREE_CREATED_NO_HABITAT_TYPE,
   WATERCOURSE_ENCROACHMENT_REDUCED,
   WATERCOURSE_ENHANCED_CULVERT
 } from '@utils/service-template-files.js'
@@ -1295,11 +1296,6 @@ const SERVICE_TEMPLATE_RURAL_TREE_SAVE = {
   condition: 'Poor',
   units: '0.05'
 }
-// The default site with T005's Proposed Rural or Urban Tree blanked, cut by
-// fixture-mutations.py (build_bmd1211_created_tree_no_habitat_type_fixture):
-// the harness corpus has no Created tree without a habitat type.
-const CREATED_TREE_NO_HABITAT_TYPE =
-  'default-site created tree no habitat type.gpkg'
 // H005 in AREA_CREATED_INCOMPLETE: Allotments, High, created over a
 // Biodiverse green roof, with no target condition or timing. Saved in Good
 // condition with no timing: 1.498784835 ha x 2 x 3 x 1.15 x 0.965 x 1.
@@ -6381,7 +6377,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
       test.beforeAll(async ({ browser }) => {
         ;({ id: projectId } = await buildPostInterventionOnlyProject(
           browser,
-          CREATED_TREE_NO_HABITAT_TYPE
+          TREE_CREATED_NO_HABITAT_TYPE
         ))
       })
 
