@@ -446,21 +446,33 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       // Each stage links to its own details page (AC9): the two R003 rows are
       // different features with the same Ref. The baseline one is locked (the
       // project has post-intervention data) and still shows its saved flag in
-      // the details page's Flags panel (BMD-1114 AC1).
+      // the details page's Flags panel (BMD-1114 AC1). Its link names this
+      // page in returnUrl, so its Back comes back here.
       test(
         "a row's Ref opens that habitat's details page for its stage",
         { tag: ['@regression', '@happy-path'] },
         async ({ flagsPage, baselineHabitatDetailsPage, page }) => {
+          const flagsPath = `/projects/${project.id}/flags`
           const opened = [
-            { stage: 'Baseline', path: '/baseline-habitat-details' },
-            { stage: 'Created', path: '/post-intervention-habitat-details' }
+            {
+              stage: 'Baseline',
+              path: '/baseline-habitat-details',
+              query: `&returnUrl=${encodeURIComponent(flagsPath)}`
+            },
+            {
+              stage: 'Created',
+              path: '/post-intervention-habitat-details',
+              query: ''
+            }
           ]
-          for (const { stage, path } of opened) {
+          for (const { stage, path, query } of opened) {
             await flagsPage.open(project.id)
             await flagsPage.refLink(stage, 'R003').click()
 
             await expect(page, stage).toHaveURL(
-              new RegExp(`${path}\\?featureId=[^&]+&projectId=${project.id}$`)
+              new RegExp(
+                `${path}\\?featureId=[^&]+&projectId=${project.id}${query}$`
+              )
             )
             await expect(
               page.getByRole('heading', { level: 1, name: /R003/ }),
@@ -476,6 +488,11 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           await expect(baselineHabitatDetailsPage.flagsHeading).toBeVisible()
           await expect(baselineHabitatDetailsPage.saveButton).toHaveCount(0)
           await expect(baselineHabitatDetailsPage.flagItems).toHaveText([FLAG7])
+
+          // Back from it returns to the Flags page, not the habitat's list.
+          await baselineHabitatDetailsPage.backLink.click()
+          await expect(page).toHaveURL(flagsPath)
+          await expect(flagsPage.heading).toBeVisible()
         }
       )
     }

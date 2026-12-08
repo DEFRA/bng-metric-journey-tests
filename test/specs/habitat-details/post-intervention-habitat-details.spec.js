@@ -483,31 +483,28 @@ function detailsUrl({ projectId, featureId } = {}) {
   return `/post-intervention-habitat-details?${params.toString()}`
 }
 
-// The BMD-878 Back link and the BMD-935 Cancel link build their query as
-// featureId then projectId — the opposite order to detailsUrl() above.
+// "View baseline details" names the post-intervention page it is on in the
+// baseline page's returnUrl, and the baseline page's Back and Cancel go there
+// (BMD-962). That page's own query is kept whole, so a page opened from a grid
+// keeps the returnUrl that its own Back uses.
 //
-// Both links are the *same* computed value (`piBackHref` in the frontend's
-// common/helpers/habitat-details-controller.js), rendered twice on one page. So
-// asserting the href string alone proves nothing about which link carries it:
-// revert either assignment and a check for that string still passes off the
-// surviving link. Each link is therefore clicked here in turn.
-//
-// That is not hypothetical, and it makes this the sole witness for the Cancel
-// half (BMD-935 AC1). The frontend's own test —
-// baseline-habitat-details/controller.test.js, "Renders Cancel link to the
-// referring post-intervention habitat details page" — asserts
-// `result.toContain(<the shared href>)`, which the Back link already satisfies;
-// it cannot fail if `cancelHref` regresses to the baseline-list fallback. Do
-// not drop the Cancel assertions here until that test targets the
-// `<a ...>Cancel</a>` markup specifically.
+// Back and Cancel are the same computed value, rendered twice on one page, so
+// asserting the href string alone proves nothing about which link carries it.
+// Each link is therefore clicked here in turn. The frontend's
+// baseline-habitat-details/controller-return.test.js reads the two links
+// separately too.
 async function expectReturnLinksToPiDetails(
   page,
   baselineHabitatDetailsPage,
   postInterventionHabitatDetailsPage,
   { projectId, featureId, heading }
 ) {
-  const expectedHref = `/post-intervention-habitat-details?featureId=${featureId}&projectId=${projectId}`
-  const expectedUrl = new URL(expectedHref, baseUrl).toString()
+  const expectedHref = new URL(page.url()).searchParams.get('returnUrl')
+  const named = new URL(expectedHref, baseUrl)
+  expect(named.pathname).toBe('/post-intervention-habitat-details')
+  expect(named.searchParams.get('featureId')).toBe(featureId)
+  expect(named.searchParams.get('projectId')).toBe(projectId)
+  const expectedUrl = named.toString()
   const piHeading = page.getByRole('heading', { name: heading, exact: true })
 
   await expect(baselineHabitatDetailsPage.backLink).toHaveAttribute(
@@ -519,18 +516,16 @@ async function expectReturnLinksToPiDetails(
     expectedHref
   )
 
-  // BMD-935 AC1 — Cancel.
+  // Cancel.
   await baselineHabitatDetailsPage.cancelLink.click()
   await expect(page).toHaveURL(expectedUrl)
   await expect(piHeading).toBeVisible()
 
-  // Re-enter by clicking "View baseline details" again rather than navigating:
-  // the second visit needs its own Referer for the Back link to resolve the
-  // same way.
+  // Re-enter by clicking "View baseline details" again, as the user does.
   await postInterventionHabitatDetailsPage.viewBaselineLink.click()
   await expect(page).toHaveURL(BASELINE_DETAILS_URL_PATTERN)
 
-  // BMD-878 AC1 — Back.
+  // Back.
   await baselineHabitatDetailsPage.backLink.click()
   await expect(page).toHaveURL(expectedUrl)
   await expect(piHeading).toBeVisible()
@@ -1906,9 +1901,9 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
             'Habitat H1'
           )
 
-          // BMD-878 AC1 and BMD-935 AC1 (Retained). Reaching the baseline page
-          // by *clicking* sends a Referer, which is the only thing either
-          // link's target is derived from — a page.goto() here would silently
+          // Back and Cancel return to the post-intervention page (Retained).
+          // The baseline page is reached by clicking "View baseline details",
+          // which names that page in returnUrl; a page.goto() here would
           // exercise the baseline-list fallback instead and prove nothing.
           await expectReturnLinksToPiDetails(
             page,
