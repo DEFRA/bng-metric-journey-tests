@@ -1,6 +1,6 @@
 {
   "description": "Each file here is a copy of a file in bng-metric-harness/example-files/service-template/ (source), built by the harness's corpus recipes or bng-library's generator; its README says how. Refresh them with npm run check:fixtures -- --sync, never by hand.",
-  "harnessCommit": "aec94d56239c1889436e2de6bac311b07797e650",
+  "harnessCommit": "26c934fc02c1d90207c7f2fcac4908860a6e3387",
   "files": [
     {
       "file": "small-site-baseline.gpkg",
