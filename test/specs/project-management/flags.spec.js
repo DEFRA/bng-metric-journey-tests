@@ -14,11 +14,15 @@ import {
 import {
   FLAG1_TEXT as FLAG1,
   FLAG6_TEXT as FLAG6,
-  FLAG7_TEXT as FLAG7
+  FLAG7_TEXT as FLAG7,
+  ORANGE_FLAG_TEXTS
 } from '@utils/orange-flag-texts.js'
 import { SERVICE_TEMPLATE_ONLY } from '@utils/template-run.js'
 import { AREA_HABITATS, FLAGS, SUMMARY } from '@utils/unit-type-labels.js'
-import { noBaselineSummaryRedirectHref } from '@utils/upload-file-navigation.js'
+import {
+  noBaselineSummaryRedirectHref,
+  uploadFileHref
+} from '@utils/upload-file-navigation.js'
 
 const E2E_SKIP_REASON = 'Requires stub auth — not available in e2e mode'
 const PROJECT_LABEL = 'Flags test'
@@ -59,6 +63,9 @@ const DEGRADED_WATERCOURSE_ROWS = [
 // three on the Created one.
 const DEGRADED_WATERCOURSE_FLAG_COUNT = 4
 
+const STAGES = ['Baseline', 'Created', 'Enhanced']
+const UNIT_TYPES = ['Area', 'Hedgerow', 'Watercourse']
+
 // The head of the left navigation on a flagged project (BMD-1179).
 const NAV_HEAD = [SUMMARY, FLAGS, AREA_HABITATS]
 const NO_FLAGS_NAV_HEAD = [SUMMARY, AREA_HABITATS]
@@ -80,6 +87,25 @@ function tiesInRefOrder(sortedValues, refs) {
       value !== sortedValues[index - 1] ||
       refSortKey(refs[index - 1]).localeCompare(refSortKey(refs[index])) <= 0
   )
+}
+
+/**
+ * Whether the rows are in the page's default order: Ref ascending, and rows
+ * sharing a Ref in stage order, Baseline first.
+ */
+function inDefaultOrder(rows) {
+  return rows.every((row, index) => {
+    if (index === 0) {
+      return true
+    }
+    const previous = rows[index - 1]
+    const byRef = refSortKey(previous.Ref).localeCompare(refSortKey(row.Ref))
+    return (
+      byRef < 0 ||
+      (byRef === 0 &&
+        STAGES.indexOf(previous.Stage) <= STAGES.indexOf(row.Stage))
+    )
+  })
 }
 
 // The Flags page (BMD-1137) and its Actions row on the project summary
@@ -125,6 +151,11 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           'page'
         )
         await expect(flagsPage.columnHeaders()).toHaveText(FLAGS_COLUMNS)
+        // AC1/AC10: the button goes to the upload-type page and back here.
+        await expect(flagsPage.uploadFileButton).toHaveAttribute(
+          'href',
+          uploadFileHref(project.id, `/projects/${project.id}/flags`)
+        )
 
         // AC3/AC5: Retained habitats and unflagged ones are left out, rows
         // are in Ref order, and a habitat's flags read FLAG1 to FLAG10.
@@ -135,6 +166,84 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       }
     )
   })
+
+  // ─── Every stage and unit type ──────────────────────────────────────────────
+
+  test.describe(
+    'Flags — every stage and unit type',
+    { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
+    () => {
+      test.use({ storageState: STORAGE_STATE })
+      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+
+      let project
+      test.beforeAll(async ({ browser }) => {
+        project = await getRunAllUnitTypesPostInterventionProject(browser)
+      })
+
+      // default-site.gpkg flags habitats on every unit type at every stage.
+      //
+      // SOLE WITNESS that an Enhanced habitat's saved flags reach the page
+      // (AC2) and that its Ref opens the post-intervention details page
+      // (AC9). collectFlaggedHabitats takes Enhanced rows on a branch of its
+      // own; orange-flags.test.js and flags/controller.test.js test it with
+      // fabricated projects, and the backend's integration-tests/
+      // orange-flags.test.js saves Enhanced flags but never renders them.
+      // Do not delete without another test that renders an Enhanced row
+      // from a real upload. Also the only journey check of the default Ref
+      // order (AC5) across distinct, padded Refs.
+      test('lists flagged habitats at every stage and unit type, in Ref order, with an Enhanced Ref opening its details', async ({
+        flagsPage,
+        page
+      }) => {
+        await flagsPage.open(project.id)
+
+        const rows = await flagsPage.rows()
+        expect([...new Set(rows.map((row) => row.Stage))].sort()).toEqual(
+          STAGES
+        )
+        expect(
+          [...new Set(rows.map((row) => row['Unit type']))].sort()
+        ).toEqual(UNIT_TYPES)
+
+        // AC2: every listed habitat has a flag, each in the ticket's words.
+        expect(rows.filter((row) => row.Flag.length === 0)).toEqual([])
+        const texts = [...new Set(rows.flatMap((row) => row.Flag))]
+        expect(
+          texts.filter((text) => !ORANGE_FLAG_TEXTS.includes(text))
+        ).toEqual([])
+
+        // AC5: Ref ascending, and only Ref marked as sorted.
+        expect(inDefaultOrder(rows)).toBe(true)
+        await expect(flagsPage.columnHeader('Ref')).toHaveAttribute(
+          'aria-sort',
+          'ascending'
+        )
+        for (const column of ['Stage', 'Unit type', 'Habitat type']) {
+          await expect(flagsPage.columnHeader(column), column).toHaveAttribute(
+            'aria-sort',
+            'none'
+          )
+        }
+
+        // AC9: an Enhanced row opens the post-intervention details page.
+        const enhanced = rows.find((row) => row.Stage === 'Enhanced')
+        await flagsPage.refLink('Enhanced', enhanced.Ref).first().click()
+
+        await expect(page).toHaveURL(
+          new RegExp(
+            `/post-intervention-habitat-details\\?featureId=[^&]+&projectId=${project.id}$`
+          )
+        )
+        await expect(
+          page.getByRole('heading', {
+            level: 1,
+            name: new RegExp(enhanced.Ref)
+          })
+        ).toBeVisible()
+      })
+    }
+  )
 
   // ─── Entry points ───────────────────────────────────────────────────────────
 
@@ -283,11 +392,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           const unitTypes = await flagsPage.columnValues('Unit type')
           const refs = await flagsPage.columnValues('Ref')
           const groups = [...new Set(unitTypes)]
-          const expectedGroups = ['Area', 'Hedgerow', 'Watercourse']
           expect(groups, direction).toEqual(
-            direction === 'ascending'
-              ? expectedGroups
-              : [...expectedGroups].reverse()
+            direction === 'ascending' ? UNIT_TYPES : [...UNIT_TYPES].reverse()
           )
           expect(tiesInRefOrder(unitTypes, refs), direction).toBe(true)
         }
