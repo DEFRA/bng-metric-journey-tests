@@ -171,6 +171,8 @@ export const WATERCOURSE_ENHANCED_SHORTER = `${DIR}/watercourse-enhanced-shorter
 // H005, a Created area habitat with no target condition or timing: saved
 // Incomplete, with no units.
 export const AREA_CREATED_INCOMPLETE = `${DIR}/area-created-no-condition-or-timing.gpkg`
+// The default site with its Created tree T005 given no habitat type (BMD-1211).
+export const TREE_CREATED_NO_HABITAT_TYPE = `${DIR}/tree-created-no-habitat-type.gpkg`
 
 // H004 to H006, Enhanced Other neutral grassland with no target condition or
 // strategic significance: each saved Incomplete, with no units.

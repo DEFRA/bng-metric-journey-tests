@@ -1,6 +1,6 @@
 {
   "description": "Each file here is a copy of a file in bng-metric-harness/example-files/service-template/ (source), built by the harness's corpus recipes or bng-library's generator; its README says how. Refresh them with npm run check:fixtures -- --sync, never by hand.",
-  "harnessCommit": "b73ced9974217254076f15edca492814089727bb",
+  "harnessCommit": "26c934fc02c1d90207c7f2fcac4908860a6e3387",
   "files": [
     {
       "file": "small-site-baseline.gpkg",
@@ -547,6 +547,12 @@
       "source": "spatial-problems/remeandered-watercourse-outside.gpkg",
       "sha256": "af44dcd8fdb6157947480f273422caf14f1be610a40789b7ccda7a673ff14d94",
       "for": "R006 re-meandered onto a route that goes 15 m outside the red line boundary, its baseline line inside: refused at the post-intervention upload (WATERCOURSES_OUTSIDE_REDLINE, with nothing else wrong)"
+    },
+    {
+      "file": "tree-created-no-habitat-type.gpkg",
+      "source": "incomplete/tree-created-no-habitat-type.gpkg",
+      "sha256": "a6c8d65d87cedc24fd15b456c1ffa67c9bf6a7f5bdb2bd1ae16145a0b1065c54",
+      "for": "The default site with the Created tree T005 given no Proposed Rural or Urban Tree: accepted, T005 saved Incomplete in Individual trees, its page offering the default option and both tree habitat types (BMD-1211)"
     }
   ]
 }

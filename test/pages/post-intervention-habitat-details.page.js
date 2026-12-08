@@ -202,6 +202,17 @@ export class PostInterventionHabitatDetailsPage extends BaselineHabitatDetailsPa
       .locator('.app-stacked-fields__item')
       .filter({ has: this.supportingInformationHeading })
       .getByRole('paragraph')
+    // A tree's fixed broad habitat (BMD-1211): the value under its own label.
+    this.fixedBroadHabitatValue = page
+      .locator('.app-stacked-fields__item')
+      .filter({
+        has: page.getByRole('heading', {
+          name: 'Broad habitat',
+          level: 3,
+          exact: true
+        })
+      })
+      .getByRole('paragraph')
 
     // ─── Created area edit form (BMD-1048) ──────────────────────────────────
     // pi-habitat-details-created-edit.njk keeps the two section headings and
@@ -289,6 +300,21 @@ export class PostInterventionHabitatDetailsPage extends BaselineHabitatDetailsPa
     await expect(this.habitatReferenceInput).toHaveValue(ref)
     await expect(this.saveButton).toBeVisible()
     await expect(this.cancelLink).toBeVisible()
+  }
+
+  /**
+   * A Created or Enhanced tree's edit form (BMD-1211): its broad habitat is
+   * "Individual trees" as read-only text, never a dropdown, and Habitat type
+   * offers only the given tree habitat types.
+   *
+   * @param {string[]} habitatTypes the options Habitat type offers, in order
+   */
+  async assertFixedTreeBroadHabitat(habitatTypes) {
+    await expect(this.fixedBroadHabitatValue).toHaveText('Individual trees')
+    await expect(this.broadHabitatSelect).toHaveCount(0)
+    await expect(this.habitatTypeSelect.getByRole('option')).toHaveText(
+      habitatTypes
+    )
   }
 
   /**
