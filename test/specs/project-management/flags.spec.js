@@ -8,6 +8,7 @@ import {
 import { setupProject } from '@utils/project-helpers.js'
 import {
   getRunAllUnitTypesPostInterventionProject,
+  getRunNoHedgerowsBaselineProject,
   getRunNoHedgerowsPostInterventionProject,
   getRunNoWatercoursesProject
 } from '@utils/run-projects.js'
@@ -65,6 +66,15 @@ const DEGRADED_WATERCOURSE_ROWS = [
 // The Actions row counts flags, not habitats: one on the baseline R003 and
 // three on the Created one.
 const DEGRADED_WATERCOURSE_FLAG_COUNT = 4
+// The baseline-stage file alone (getRunNoHedgerowsBaselineProject): only the
+// baseline R003's FLAG7, so the singular wording (BMD-1202 AC1).
+const SINGLE_FLAG_ACTION = '1 flag to review'
+const FLAGS_ROW = /to review$/
+
+// The project summary's Actions rows a project with no habitat to complete
+// still shows (BMD-1111): its details, then the download row, always last.
+const PROJECT_DETAILS_ACTION = 'Complete your project details'
+const DOWNLOAD_ACTION = 'Download metric calculation spreadsheet'
 
 const NO_DATA = 'No data'
 const DELAYED_COMMENT = 'Delayed: work starts 30 or more years after the losses'
@@ -367,6 +377,28 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       }
     )
 
+    // BMD-1202 AC1: one flag reads "flag", not "flags". The rule is the
+    // frontend's (action-rows.test.js, a fabricated project); this is the only
+    // journey test to render the singular from a real upload. The project is
+    // shared with project-summary.spec.js, so one worker builds it once.
+    test(
+      'a single flag reads "1 flag to review" and links to the Flags page',
+      { tag: '@regression' },
+      async ({ projectSummaryPage, browser }) => {
+        const singleFlagProject =
+          await getRunNoHedgerowsBaselineProject(browser)
+        await projectSummaryPage.open(singleFlagProject.id)
+
+        const descriptions = await projectSummaryPage.actionDescriptions()
+        expect(
+          descriptions.filter((description) => FLAGS_ROW.test(description))
+        ).toEqual([SINGLE_FLAG_ACTION])
+        await expect(
+          projectSummaryPage.actionLink('View flags')
+        ).toHaveAttribute('href', `/projects/${singleFlagProject.id}/flags`)
+      }
+    )
+
     // BMD-1179: the item sits between Summary and Area habitats, reads just
     // "Flags" (no count or badge), keeps its place on its own page, and is
     // the only current item there. Sole journey witness for the position;
@@ -520,10 +552,12 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         await expect(flagsPage.notWorkedOutMessage).toHaveCount(0)
 
         await projectSummaryPage.open(project.id)
-        const descriptions = await projectSummaryPage.actionDescriptions()
-        expect(
-          descriptions.filter((description) => /to review$/.test(description))
-        ).toEqual([])
+        // BMD-1202 AC2: no flags row, not even one with a count of zero, and
+        // every other row still shown — the whole list, so a stray row fails.
+        expect(await projectSummaryPage.actionDescriptions()).toEqual([
+          PROJECT_DETAILS_ACTION,
+          DOWNLOAD_ACTION
+        ])
         // Anchor on a link that is always there, so the absence below is read
         // from a rendered nav. navItem matches text too: hidden, not disabled.
         await expect(projectSummaryPage.navLink(AREA_HABITATS)).toBeVisible()

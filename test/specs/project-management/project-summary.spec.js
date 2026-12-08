@@ -2051,9 +2051,17 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         // row is gone.
         await expect(page).toHaveURL(summaryPath)
         await expect(projectSummaryPage.heading).toBeVisible()
-        const after = await projectSummaryPage.actionDescriptions()
-        expect(after).not.toContain(PROJECT_DETAILS_ACTION)
-        expect(after.at(-1)).toBe(DOWNLOAD_ACTION)
+        // BMD-1202 AC3: the small site's baseline has no incomplete habitat
+        // but does have flags, so they are now the only thing left to do. The
+        // Actions table still shows, holding just the flags row and the
+        // download row. Only journey witness of the flags-only shape;
+        // project-summary/controller.test.js renders it from a fabricated
+        // project.
+        await expect(projectSummaryPage.actionsTable).toBeVisible()
+        expect(await projectSummaryPage.actionDescriptions()).toEqual([
+          FLAGS_ACTION,
+          DOWNLOAD_ACTION
+        ])
       })
     }
   )
