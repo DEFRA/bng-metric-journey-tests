@@ -1281,10 +1281,12 @@ const SERVICE_TEMPLATE_CREATED_TREE = {
 // site's Created tree T005 (Urban tree) is offered both tree habitat types,
 // its Enhanced tree T001 (Urban tree) only its own.
 const INDIVIDUAL_TREES = 'Individual trees'
-const TREE_HABITAT_TYPES = ['Rural tree', 'Urban tree']
+const RURAL_TREE = 'Rural tree'
+const URBAN_TREE = 'Urban tree'
+const TREE_HABITAT_TYPES = [RURAL_TREE, URBAN_TREE]
 const SERVICE_TEMPLATE_FIXED_BROAD_TREES = [
   { ref: 'T005', habitatTypes: TREE_HABITAT_TYPES },
-  { ref: 'T001', habitatTypes: ['Urban tree'] }
+  { ref: 'T001', habitatTypes: [URBAN_TREE] }
 ]
 // T005 saved as a Rural tree in Poor condition: Medium (4), High (1.15), its
 // 30-year delay kept.
@@ -6120,9 +6122,10 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
       test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
       test.describe.configure({ timeout: SHARED_BUILD_TEST_TIMEOUT })
 
-      // Its own copy of the default site, as these tests save. Each saves a
-      // different feature, so none depends on another: a failed test restarts
-      // the worker, whose beforeAll builds a fresh copy for its retry.
+      // Its own copy of the default site, as these tests save. None depends on
+      // another: the two that save T005 change different fields, and a failed
+      // test restarts the worker, whose beforeAll builds a fresh copy for its
+      // retry.
       let projectId
       test.beforeAll(async ({ browser }) => {
         ;({ id: projectId } = await buildPostInterventionOnlyProject(
@@ -6341,7 +6344,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           const { ref, condition, units } = SERVICE_TEMPLATE_RURAL_TREE_SAVE
           await openPiFeatureDetails(page, projectId, 'area', ref)
 
-          await details.habitatTypeSelect.selectOption('Rural tree')
+          await details.habitatTypeSelect.selectOption(RURAL_TREE)
           await expect(details.targetConditionSelect).toHaveValue('')
           await details.assertFixedTreeBroadHabitat(TREE_HABITAT_TYPES)
           await details.targetConditionSelect.selectOption(condition)
@@ -6352,13 +6355,13 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
             Status: STATUS_COMPLETE,
             Units: units,
             'Broad habitat': INDIVIDUAL_TREES,
-            'Habitat type': 'Rural tree',
+            'Habitat type': RURAL_TREE,
             'Target condition': 'Poor (1)'
           })
 
           await openPiFeatureDetails(page, projectId, 'area', ref)
           await details.assertFixedTreeBroadHabitat(TREE_HABITAT_TYPES)
-          await expect(details.habitatTypeSelect).toHaveValue('Rural tree')
+          await expect(details.habitatTypeSelect).toHaveValue(RURAL_TREE)
         }
       )
     }
@@ -6398,11 +6401,11 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         await details.assertFixedTreeBroadHabitat(withDefault)
         await expect(details.habitatTypeSelect).toHaveValue('')
 
-        await details.habitatTypeSelect.selectOption('Urban tree')
+        await details.habitatTypeSelect.selectOption(URBAN_TREE)
         await details.habitatTypeSelect.selectOption('')
         await details.assertFixedTreeBroadHabitat(withDefault)
-        await details.habitatTypeSelect.selectOption('Rural tree')
-        await expect(details.habitatTypeSelect).toHaveValue('Rural tree')
+        await details.habitatTypeSelect.selectOption(RURAL_TREE)
+        await expect(details.habitatTypeSelect).toHaveValue(RURAL_TREE)
       })
     }
   )
@@ -6525,7 +6528,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           await openPiFeatureDetails(page, project.id, 'area', ref)
           await expect(piDetailsHeading(page, ref), ref).toBeVisible()
           await details.assertFixedTreeBroadHabitat(habitatTypes)
-          await expect(details.habitatTypeSelect, ref).toHaveValue('Urban tree')
+          await expect(details.habitatTypeSelect, ref).toHaveValue(URBAN_TREE)
         }
       })
 
