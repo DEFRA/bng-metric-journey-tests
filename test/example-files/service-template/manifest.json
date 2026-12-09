@@ -553,6 +553,12 @@
       "source": "incomplete/tree-created-no-habitat-type.gpkg",
       "sha256": "a6c8d65d87cedc24fd15b456c1ffa67c9bf6a7f5bdb2bd1ae16145a0b1065c54",
       "for": "The default site with the Created tree T005 given no Proposed Rural or Urban Tree: accepted, T005 saved Incomplete in Individual trees, its page offering the default option and both tree habitat types (BMD-1211)"
+    },
+    {
+      "file": "every-orange-flag.gpkg",
+      "source": "valid/every-orange-flag.gpkg",
+      "sha256": "062499d2d538271feda653553d38340f74dfcef183b57df733f9ad096903e06b",
+      "for": "The small site with Created and Enhanced post-intervention habitats raising every orange flag between them: one flag, two, three and none, and Retained habitats over a flagged baseline habitat, for the post-intervention details page's Flags panel (BMD-1133)"
     }
   ]
 }

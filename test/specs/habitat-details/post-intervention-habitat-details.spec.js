@@ -29,6 +29,7 @@ import {
   AREA_ENHANCED_INCOMPLETE,
   CREATED_HEDGEROW_INCOMPLETE,
   DEFAULT_SITE,
+  EVERY_ORANGE_FLAG,
   HEDGEROW_ENHANCEMENT_NOT_POSSIBLE,
   LONG_AND_PADDED_REFS,
   TRADING_ALL_MET,
@@ -37,6 +38,16 @@ import {
   WATERCOURSE_ENHANCED_CULVERT
 } from '@utils/service-template-files.js'
 import { gridRefName } from '@utils/habitat-ref-display.js'
+import {
+  FLAG1_TEXT,
+  FLAG3_TEXT,
+  FLAG5_TEXT,
+  FLAG6_TEXT,
+  FLAG7_TEXT,
+  FLAG8_TEXT,
+  FLAG9_TEXT,
+  FLAG10_TEXT
+} from '@utils/orange-flag-texts.js'
 import { readTileUnits } from '@utils/tile-value.js'
 import { STATUS_COMPLETE, STATUS_INCOMPLETE } from '@utils/unit-type-labels.js'
 import {
@@ -8590,6 +8601,207 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           'Final time to target': '12 years (0.6521203607)'
         })
       })
+    }
+  )
+
+  // ─── Flags panel (BMD-1133) ────────────────────────────────────────────────
+
+  // The orange flags saved against a Created or Enhanced habitat, on its
+  // post-intervention details page (frontend PR#595, restyled by #596/#598).
+  // It is the baseline page's panel (BMD-1114): below the <h1>, above the
+  // "Post-intervention habitat details" section, plain text only. Harness
+  // every-orange-flag.gpkg raises FLAG1-FLAG10 between its Created and
+  // Enhanced habitats. FLAG10 is only ever raised alone, so "FLAG7 before
+  // FLAG10" has no real-data shape and is left to the frontend's
+  // orange-flags.test.js.
+  test.describe(
+    'Post-intervention habitat details — flags',
+    { tag: SERVICE_TEMPLATE_ONLY },
+    () => {
+      test.use({ storageState: STORAGE_STATE })
+      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+      test.describe.configure({ timeout: SHARED_BUILD_TEST_TIMEOUT })
+
+      // Read-only tests share one upload; the save test below builds its own.
+      function getEveryOrangeFlagProject(browser) {
+        return getSharedProject(
+          browser,
+          EVERY_ORANGE_FLAG,
+          { piFile: EVERY_ORANGE_FLAG },
+          async () => ({})
+        )
+      }
+
+      // Each Created or Enhanced page shape that can show the panel, with the
+      // flags its habitat saves on import. The backend works the flags out per
+      // layer, and the frontend renders them through the area, hedgerow and
+      // watercourse forms and the read-only vertical habitat page.
+      const FLAGGED_HABITATS = [
+        { type: 'area', ref: 'H003', flags: [FLAG8_TEXT] }, // Enhanced area
+        { type: 'area', ref: 'H001', flags: [FLAG10_TEXT] }, // Created area
+        // Enhanced vertical habitat (read-only page)
+        {
+          type: 'area',
+          ref: 'V002',
+          flags: [FLAG5_TEXT, FLAG7_TEXT, FLAG9_TEXT]
+        },
+        { type: 'area', ref: 'T005', flags: [FLAG3_TEXT, FLAG9_TEXT] }, // Created tree
+        { type: 'hedgerow', ref: 'HG001', flags: [FLAG5_TEXT, FLAG9_TEXT] }, // Enhanced
+        { type: 'hedgerow', ref: 'HG004', flags: [FLAG1_TEXT, FLAG6_TEXT] }, // Created
+        { type: 'watercourse', ref: 'R002', flags: [FLAG5_TEXT, FLAG9_TEXT] }, // Enhanced
+        { type: 'watercourse', ref: 'R003', flags: [FLAG1_TEXT, FLAG6_TEXT] } // Created
+      ]
+
+      // The panel sits below the <h1> and above the details section.
+      async function expectPanelBetweenHeadingAndDetails(details, ref) {
+        const heading = await details.headingTitle.boundingBox()
+        const panel = await details.flagsPanel.boundingBox()
+        const section = await details.viewOnlyHeading.boundingBox()
+        expect(panel.y, ref).toBeGreaterThanOrEqual(heading.y + heading.height)
+        expect(section.y, ref).toBeGreaterThanOrEqual(panel.y + panel.height)
+      }
+
+      async function expectFlags(details, ref, flags) {
+        await expect(details.flagsHeading, ref).toBeVisible()
+        await expect(details.flagItems, ref).toHaveText(flags)
+        await expect(details.flagsPanelControls, ref).toHaveCount(0)
+      }
+
+      async function expectNoFlagsPanel(details, ref) {
+        await expect(details.headingTitle, ref).toHaveText(
+          new RegExp(`${ref}$`)
+        )
+        await expect(details.flagsPanel, ref).toHaveCount(0)
+        await expect(details.viewOnlyHeading, ref).toBeVisible()
+      }
+
+      test(
+        "shows each Created or Enhanced habitat's saved flags as plain text, in Flag ref order, between the heading and the details",
+        { tag: '@smoke' },
+        async ({
+          browser,
+          page,
+          postInterventionHabitatDetailsPage: details
+        }) => {
+          const { id: projectId } = await getEveryOrangeFlagProject(browser)
+          for (const { type, ref, flags } of FLAGGED_HABITATS) {
+            await openPiFeatureDetails(page, projectId, type, ref)
+            await expectFlags(details, ref, flags)
+            await expectPanelBetweenHeadingAndDetails(details, ref)
+          }
+        }
+      )
+
+      // AC3 and AC4: no saved flags, or a Retained habitat, means no panel,
+      // even where the baseline habitat a Retained one keeps has flags (H002,
+      // R006 and T004 each keep a FLAG7 baseline habitat).
+      test(
+        'shows no Flags panel on a Created habitat with no flags or on a Retained habitat over a flagged baseline',
+        { tag: '@regression' },
+        async ({
+          browser,
+          page,
+          areaBaselinePage,
+          baselineHabitatDetailsPage,
+          postInterventionHabitatDetailsPage: details
+        }) => {
+          const { id: projectId } = await getEveryOrangeFlagProject(browser)
+          await areaBaselinePage.open(projectId)
+          await areaBaselinePage.refLink('H002').click()
+          await expect(baselineHabitatDetailsPage.flagItems).toHaveText([
+            FLAG7_TEXT
+          ])
+
+          for (const [type, ref] of [
+            ['watercourse', 'R004'],
+            ['area', 'H002'],
+            ['watercourse', 'R006'],
+            ['area', 'T004']
+          ]) {
+            await openPiFeatureDetails(page, projectId, type, ref)
+            await expectNoFlagsPanel(details, ref)
+          }
+        }
+      )
+
+      // AC6: the panel reads the saved habitat, so neither a changed value nor
+      // a refused save moves it, and neither is saved.
+      test(
+        'keeps the Flags panel as saved through an unsaved change and a refused save',
+        { tag: '@regression' },
+        async ({
+          browser,
+          page,
+          postInterventionHabitatDetailsPage: details
+        }) => {
+          const { id: projectId } = await getEveryOrangeFlagProject(browser)
+          const saved = [FLAG1_TEXT, FLAG6_TEXT]
+          await openPiFeatureDetails(page, projectId, 'hedgerow', 'HG004')
+          await expect(details.advanceYearsSelect).toHaveValue('30')
+          await expect(details.targetConditionSelect).toHaveValue('Poor')
+
+          await details.advanceYearsSelect.selectOption('0')
+          await details.targetConditionSelect.selectOption('Good')
+          await expectFlags(details, 'unsaved change', saved)
+
+          await details.habitatReferenceInput.fill('')
+          await details.saveButton.click()
+          await expect(details.errorSummary).toBeVisible()
+          await expectFlags(details, 'refused save', saved)
+
+          await openPiFeatureDetails(page, projectId, 'hedgerow', 'HG004')
+          await expect(details.advanceYearsSelect).toHaveValue('30')
+          await expect(details.targetConditionSelect).toHaveValue('Poor')
+          await expectFlags(details, 'reopened', saved)
+        }
+      )
+
+      // Sole witness that a successful post-intervention save re-derives the
+      // habitat's flags and the page shows them (AC5). The rule is unit-tested
+      // in the backend's apply-feature-update.test.js ("derives a
+      // post-intervention flag from the edited proposed side") against a
+      // hand-built project, and the frontend's controller-flags tests mock the
+      // backend; the integration suite saves only baseline edits
+      // (baseline-edit-orange-flags.test.js). Do not delete without a
+      // post-intervention save integration test that reads orangeFlags back.
+      test(
+        'shows the flags worked out again after a save: one removed and one added, then every flag removed',
+        { tag: '@regression' },
+        async ({
+          browser,
+          page,
+          postInterventionHabitatDetailsPage: details
+        }) => {
+          const { id: projectId } = await buildPostInterventionOnlyProject(
+            browser,
+            EVERY_ORANGE_FLAG
+          )
+
+          // R005 (Enhanced Ditches): Fairly Good raises FLAG7. Good drops it,
+          // and a delay in starting raises FLAG5.
+          await openPiFeatureDetails(page, projectId, 'watercourse', 'R005')
+          await expectFlags(details, 'R005 imported', [FLAG7_TEXT])
+          await details.targetConditionSelect.selectOption('Good')
+          await details.delayYearsSelect.selectOption('5')
+          await details.saveButton.click()
+          await expectOnPiPage(page, projectId, 'watercourse')
+          await openPiFeatureDetails(page, projectId, 'watercourse', 'R005')
+          await expect(details.targetConditionSelect).toHaveValue('Good')
+          await expectFlags(details, 'R005 saved', [FLAG5_TEXT])
+          await expectPanelBetweenHeadingAndDetails(details, 'R005')
+
+          // R002 (Enhanced Ditches): a 30+ year delay raises FLAG5 and FLAG9.
+          // No delay drops both, so the panel goes.
+          await openPiFeatureDetails(page, projectId, 'watercourse', 'R002')
+          await expectFlags(details, 'R002 imported', [FLAG5_TEXT, FLAG9_TEXT])
+          await details.delayYearsSelect.selectOption('0')
+          await details.saveButton.click()
+          await expectOnPiPage(page, projectId, 'watercourse')
+          await openPiFeatureDetails(page, projectId, 'watercourse', 'R002')
+          await expect(details.delayYearsSelect).toHaveValue('0')
+          await expectNoFlagsPanel(details, 'R002')
+        }
+      )
     }
   )
 })
