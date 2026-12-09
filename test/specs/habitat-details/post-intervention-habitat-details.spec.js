@@ -1868,11 +1868,12 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         '"View baseline details" links to the ref-matched baseline feature, whose Back and Cancel links return here',
         // @happy-path: a CDP-runnable functional journey (click through to the
         // baseline page, click Back or Cancel, land where you started). Covers
-        // the Enhanced area page too (BMD-878/BMD-935 admit either): Retained,
-        // Enhanced and Created area pages all extend
-        // layouts/pi-view-only-sections-page.njk, `viewBaselineHref` comes from
-        // the shared buildSharedPiViewOnlyFields, and the controller resolves
-        // the baseline feature by ref whatever the retention category.
+        // the Retained page only: an Enhanced habitat opens the edit form,
+        // which adds its own returnUrl to "View baseline details" (BMD-962,
+        // frontend PR#601), so its Back and Cancel are checked by the BNG
+        // Service template's "an Enhanced area habitat opens the area edit
+        // form" test. The controller resolves the baseline feature by ref
+        // whatever the retention category.
         { tag: ['@regression', '@happy-path'] },
         async ({
           browser,
@@ -5827,10 +5828,26 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           )
           await expect(details.habitatUnitsValue).toHaveText(units)
 
+          const featureId = new URL(page.url()).searchParams.get('featureId')
           await details.viewBaselineLink.click()
           await expect(page).toHaveURL(BASELINE_DETAILS_URL_PATTERN)
           await expect(baselineHabitatDetailsPage.headingTitle).toHaveText(
             `Habitat ${ref}`
+          )
+
+          // BMD-962: Back and Cancel return to this edit form. Sole journey
+          // witness that the Enhanced/Created edit form's "View baseline
+          // details" names its page in returnUrl: it is built apart from the
+          // Retained page (withBaselineReturn is called on each render path in
+          // the frontend's post-intervention-habitat-details/controller.js), so
+          // the Retained tests do not cover it. Only
+          // controller-enhanced-area.test.js checks it, against mocked data.
+          await expectReturnLinksToPiDetails(
+            page,
+            baselineHabitatDetailsPage,
+            details,
+            // The edit form is headed by the bare ref (assertCreatedEditForm).
+            { projectId: project.id, featureId, heading: ref }
           )
 
           // Each baseline is offered its own enhancements: a Low one, those

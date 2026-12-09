@@ -448,7 +448,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       // project has post-intervention data) and still shows its saved flag in
       // the details page's Flags panel (BMD-1114 AC1). Since BMD-962 (frontend
       // PR#601) the Baseline link carries this page as its returnUrl, so Back
-      // on baseline habitat details comes back here. The post-intervention
+      // and Cancel on baseline habitat details come back here. The post-intervention
       // details page takes only its own list as a return target, so the
       // Created link carries none.
       test(
@@ -492,11 +492,27 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           await expect(baselineHabitatDetailsPage.flagsHeading).toBeVisible()
           await expect(baselineHabitatDetailsPage.saveButton).toHaveCount(0)
           await expect(baselineHabitatDetailsPage.flagItems).toHaveText([FLAG7])
-          // BMD-962 AC1: Back returns to the Flags page it was opened from.
-          await expect(baselineHabitatDetailsPage.backLink).toHaveAttribute(
-            'href',
-            flagsPath
-          )
+          // BMD-962 AC1 and AC2: Back and Cancel return to the Flags page it
+          // was opened from. Both render the same computed href, so each is
+          // checked and clicked on its own: a check for the string alone
+          // passes off whichever link still carries it. This is the journey
+          // check that the Flags page's returnUrl is honoured; from a baseline
+          // list, the returnUrl and the fallback are the same URL.
+          const flagsUrl = new URL(flagsPath, page.url()).href
+          const { backLink, cancelLink } = baselineHabitatDetailsPage
+          await expect(backLink).toHaveAttribute('href', flagsPath)
+          await expect(cancelLink).toHaveAttribute('href', flagsPath)
+
+          await backLink.click()
+          await expect(page).toHaveURL(flagsUrl)
+          await expect(flagsPage.heading).toBeVisible()
+
+          // Re-enter the way the user does, by the Ref link.
+          await flagsPage.refLink('Baseline', 'R003').click()
+          await expect(page).toHaveURL(/\/baseline-habitat-details\?/)
+          await cancelLink.click()
+          await expect(page).toHaveURL(flagsUrl)
+          await expect(flagsPage.heading).toBeVisible()
         }
       )
     }
