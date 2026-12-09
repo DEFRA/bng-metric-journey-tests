@@ -13,11 +13,13 @@ const OUTCOME_COLUMNS = ['retained', 'enhanced', 'lost']
 // differ from the rounded Units by up to 1.5 hundredths.
 const ROUNDED_SUM_TOLERANCE = 0.015
 const ZERO_KM = '0.00 (0km)'
+const UNITS_OF_CELL = /^\d+\.\d{2}/
 
 /**
  * Every row of a baseline grid shows figures, not "No data", in the format
  * the ticket gives, and its retained, enhanced and lost units add up to its
- * Units, as on the Metric's baseline sheet.
+ * Units, as on the Metric's baseline sheet. The totals row leaves the three
+ * columns blank.
  */
 async function expectEveryRowAddsUp(baselinePage, suffix) {
   const refs = await baselinePage.columnValues('ref')
@@ -41,6 +43,42 @@ async function expectEveryRowAddsUp(baselinePage, suffix) {
       `${ref}: ${cells.join(' + ')} against ${units[row]} units`
     ).toBeLessThanOrEqual(ROUNDED_SUM_TOLERANCE)
   })
+
+  // AC1–AC3: no totals for the three columns.
+  for (const column of OUTCOME_COLUMNS) {
+    await expect(baselinePage.totalsCell(column)).toHaveText('')
+  }
+}
+
+/** The units a Retained, Enhanced or Lost cell shows, which it sorts by. */
+async function outcomeUnits(baselinePage, column) {
+  const cells = await baselinePage.columnValues(column)
+  return cells.map((cell) => Number(UNITS_OF_CELL.exec(cell.trim())[0]))
+}
+
+/**
+ * BMD-1206 AC5: clicking an outcome heading sorts the rows by its units,
+ * ascending then descending, and the totals row stays at the foot. Each page
+ * passes its own `outcomeFor` to the shared grid builder, so the sort values
+ * are proved per page, one column each.
+ */
+async function expectSortsByUnits(baselinePage, column) {
+  const header = baselinePage.columnHeader(column)
+  const sortButton = baselinePage.sortButton(column)
+
+  await sortButton.click()
+  await expect(header).toHaveAttribute('aria-sort', 'ascending')
+  const ascending = await outcomeUnits(baselinePage, column)
+  expect(ascending).toEqual([...ascending].sort((a, b) => a - b))
+  // Not vacuous: the column holds more than one value to order.
+  expect(new Set(ascending).size).toBeGreaterThan(1)
+  await expect(baselinePage.totalsCell('ref')).toHaveText('Total')
+
+  await sortButton.click()
+  await expect(header).toHaveAttribute('aria-sort', 'descending')
+  const descending = await outcomeUnits(baselinePage, column)
+  expect(descending).toEqual([...descending].sort((a, b) => b - a))
+  await expect(baselinePage.totalsCell('ref')).toHaveText('Total')
 }
 
 // The upload-to-page journey for BMD-1206: the backend works the figures out
@@ -86,6 +124,36 @@ test.describe(
       expect(ditch.retained).toBe(ZERO_KM)
       expect(ditch.enhanced).toBe(ZERO_KM)
       expect(ditch.lost).toBe(`${ditch.units} (${ditch.size})`)
+    })
+
+    test('area habitats: clicking Retained sorts the rows by the units retained', async ({
+      browser,
+      areaBaselinePage
+    }) => {
+      const project = await getRunAllUnitTypesPostInterventionProject(browser)
+      await areaBaselinePage.open(project.id)
+
+      await expectSortsByUnits(areaBaselinePage, 'retained')
+    })
+
+    test('hedgerows: clicking Enhanced sorts the rows by the units enhanced', async ({
+      browser,
+      hedgerowsBaselinePage
+    }) => {
+      const project = await getRunAllUnitTypesPostInterventionProject(browser)
+      await hedgerowsBaselinePage.open(project.id)
+
+      await expectSortsByUnits(hedgerowsBaselinePage, 'enhanced')
+    })
+
+    test('watercourses: clicking Lost sorts the rows by the units lost', async ({
+      browser,
+      watercoursesBaselinePage
+    }) => {
+      const project = await getRunAllUnitTypesPostInterventionProject(browser)
+      await watercoursesBaselinePage.open(project.id)
+
+      await expectSortsByUnits(watercoursesBaselinePage, 'lost')
     })
   }
 )
