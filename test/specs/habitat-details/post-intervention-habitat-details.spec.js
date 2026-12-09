@@ -40,6 +40,7 @@ import {
 import { gridRefName } from '@utils/habitat-ref-display.js'
 import {
   FLAG1_TEXT,
+  FLAG2_TEXT,
   FLAG3_TEXT,
   FLAG5_TEXT,
   FLAG6_TEXT,
@@ -8633,7 +8634,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
       }
 
       // Each Created or Enhanced page shape that can show the panel, with the
-      // flags its habitat saves on import. The backend works the flags out per
+      // flags its habitat saves on import: between them, every flag code. The backend works the flags out per
       // layer, and the frontend renders them through the area, hedgerow and
       // watercourse forms and the read-only vertical habitat page.
       const FLAGGED_HABITATS = [
@@ -8645,7 +8646,11 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           ref: 'V002',
           flags: [FLAG5_TEXT, FLAG7_TEXT, FLAG9_TEXT]
         },
+        { type: 'area', ref: 'V001', flags: [FLAG2_TEXT] }, // Created vertical habitat
         { type: 'area', ref: 'T005', flags: [FLAG3_TEXT, FLAG9_TEXT] }, // Created tree
+        // Enhanced tree: FLAG4 shares FLAG3's wording, so this is the only
+        // witness that the frontend maps FLAG4 at all.
+        { type: 'area', ref: 'T003', flags: [FLAG3_TEXT] },
         { type: 'hedgerow', ref: 'HG001', flags: [FLAG5_TEXT, FLAG9_TEXT] }, // Enhanced
         { type: 'hedgerow', ref: 'HG004', flags: [FLAG1_TEXT, FLAG6_TEXT] }, // Created
         { type: 'watercourse', ref: 'R002', flags: [FLAG5_TEXT, FLAG9_TEXT] }, // Enhanced
