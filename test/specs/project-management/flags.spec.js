@@ -448,9 +448,9 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       // project has post-intervention data) and still shows its saved flag in
       // the details page's Flags panel (BMD-1114 AC1). Since BMD-962 (frontend
       // PR#601) the Baseline link carries this page as its returnUrl, so Back
-      // and Cancel on baseline habitat details come back here. The post-intervention
-      // details page takes only its own list as a return target, so the
-      // Created link carries none.
+      // and Cancel on baseline habitat details come back here. The
+      // post-intervention details page takes only its own list as a return
+      // target, so the Created link carries none.
       test(
         "a row's Ref opens that habitat's details page for its stage",
         { tag: ['@regression', '@happy-path'] },
