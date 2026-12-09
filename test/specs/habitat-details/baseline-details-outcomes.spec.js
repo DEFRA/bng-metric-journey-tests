@@ -97,8 +97,9 @@ test.describe(
     }
 
     // Each parent of an Incomplete enhancement shows "No data" before the
-    // size the grid shows for its enhanced and lost units; every other
-    // habitat on the grid, trees included, shows exactly its grid row.
+    // size the grid shows for its enhanced and lost units, unless that size
+    // is zero; every other habitat on the grid, trees included, shows exactly
+    // its grid row.
     test('AC5: enhanced and lost units show "No data", with their size, where an enhanced habitat is incomplete', async ({
       browser,
       areaBaselinePage,
@@ -136,8 +137,16 @@ test.describe(
             OUTCOME_FIGURE
           )
           const [, size] = OUTCOME_FIGURE.exec(outcomes[label])
-          expect(values[label], `${ref} ${label}`).toBe(`${NO_DATA} (${size})`)
+          // A share of no size has no units to hide, so its zero is shown: a
+          // habitat enhanced whole loses nothing.
+          const expected =
+            Number.parseFloat(size) === 0
+              ? outcomes[label]
+              : `${NO_DATA} (${size})`
+          expect(values[label], `${ref} ${label}`).toBe(expected)
         }
+        // Each is enhanced whole, so its Enhanced units are always hidden.
+        expect(values.Enhanced, `${ref} Enhanced`).toMatch(/^No data \(/u)
       }
     })
   }
