@@ -129,6 +129,11 @@ const COLUMN_HEADINGS = [
   'Lost'
 ]
 
+// BMD-1206 AC4: the three columns read "No data" on a project with no
+// post-intervention habitats, and stay blank in the totals row.
+const OUTCOME_COLUMNS = ['retained', 'enhanced', 'lost']
+const NO_OUTCOME_DATA = 'No data'
+
 // Read-only, like every drill-down. The feature-table project comes from
 // @utils/summary-projects.js, shared with project-summary.spec.js and
 // area-summary.spec.js. The Status column describe makes the file's only
@@ -162,6 +167,15 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         await expect(areaBaselinePage.columnHeaders()).toHaveText(
           COLUMN_HEADINGS
         )
+        // BMD-1206 AC4: a baseline-only project has no figures to show, as
+        // the real backend sends no baselineOutcomes. The frontend's
+        // "No data" tests feed it a mocked payload.
+        for (const column of OUTCOME_COLUMNS) {
+          expect(await areaBaselinePage.columnValues(column)).toEqual(
+            Array(EXPECTED_ROWS).fill(NO_OUTCOME_DATA)
+          )
+          await expect(areaBaselinePage.totalsCell(column)).toHaveText('')
+        }
 
         // Parcels + trees in one table, not two.
         await expect(areaBaselinePage.featureRows()).toHaveCount(EXPECTED_ROWS)
