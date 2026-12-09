@@ -49,7 +49,7 @@ Added by **BMD-1137** (frontend PR#575, 2026-12-02). **BMD-1202** (frontend PR#5
     | FLAG10 | Ensure watercourse details are provided.                                                          |
 
   - **Supporting information** — the habitat's comment as saved, or `No data`.
-  - **Ref** — a link (same tab) to `/baseline-habitat-details?featureId=…&projectId=…` for a Baseline row, `/post-intervention-habitat-details?…` for a Created or Enhanced row; no `returnUrl`, so Back on the details page goes to the habitat's own list.
+  - **Ref** — a link (same tab) to `/baseline-habitat-details?featureId=…&projectId=…` plus `&returnUrl=/projects/{id}/flags` for a Baseline row, so Back and Cancel on baseline habitat details come back to this page (BMD-962, frontend PR#601). A Created or Enhanced row links to `/post-intervention-habitat-details?…` with no `returnUrl`: that page accepts only its own list as a return target, so its Back still goes to the habitat's list.
 
   **Order and sorting.** Rows render Ref ascending (numeric-aware), and rows sharing a Ref fall back to stage order Baseline → Created → Enhanced. The table is an MoJ sortable table (`HabitatDetailsSortableTable`): Stage, Ref, Unit type and Habitat type sort; Flag and Supporting information do not. Stage, Unit type and Habitat type carry `data-sort-ties-by-ref`, so tied rows stay in ascending Ref order in **both** directions. The table names its Ref column (`data-ref-column="1"`) because Ref is not its first column — the only grid where that is so.
 
