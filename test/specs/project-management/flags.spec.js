@@ -495,11 +495,17 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           // BMD-962 AC1 and AC2: Back and Cancel return to the Flags page it
           // was opened from. Both render the same computed href, so each is
           // checked and clicked on its own: a check for the string alone
-          // passes off whichever link still carries it. This is the journey
-          // check that the Flags page's returnUrl is honoured; from a baseline
-          // list, the returnUrl and the fallback are the same URL.
+          // passes off whichever link still carries it.
+          //
+          // This is the journey check that the Flags page's returnUrl is
+          // honoured. A click from the Flags page also sends it as the
+          // Referer, which the frontend falls back to, so the page is loaded
+          // again without one (page.goto sends none): only returnUrl can then
+          // name the Flags page. From a baseline list, returnUrl and the
+          // fallback are the same URL, so no list test can tell them apart.
           const flagsUrl = new URL(flagsPath, page.url()).href
           const { backLink, cancelLink } = baselineHabitatDetailsPage
+          await page.goto(page.url())
           await expect(backLink).toHaveAttribute('href', flagsPath)
           await expect(cancelLink).toHaveAttribute('href', flagsPath)
 
@@ -507,9 +513,10 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           await expect(page).toHaveURL(flagsUrl)
           await expect(flagsPage.heading).toBeVisible()
 
-          // Re-enter the way the user does, by the Ref link.
+          // Re-enter by the Ref link, then drop the Referer as above.
           await flagsPage.refLink('Baseline', 'R003').click()
           await expect(page).toHaveURL(/\/baseline-habitat-details\?/)
+          await page.goto(page.url())
           await cancelLink.click()
           await expect(page).toHaveURL(flagsUrl)
           await expect(flagsPage.heading).toBeVisible()

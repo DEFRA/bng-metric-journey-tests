@@ -495,10 +495,21 @@ function detailsUrl({ projectId, featureId } = {}) {
   return `/post-intervention-habitat-details?${params.toString()}`
 }
 
+// A URL's path and query parameters, in name order: two links to one page
+// can list the same parameters in a different order.
+function pageAndParams(url) {
+  const { pathname, searchParams } = new URL(url, baseUrl)
+  return {
+    pathname,
+    params: [...searchParams.entries()].sort(([a], [b]) => a.localeCompare(b))
+  }
+}
+
 // "View baseline details" names the post-intervention page it is on in the
 // baseline page's returnUrl, and the baseline page's Back and Cancel go there
 // (BMD-962). That page's own query is kept whole, so a page opened from a grid
-// keeps the returnUrl that its own Back uses.
+// keeps the returnUrl that its own Back uses: `piUrl`, the page the link was
+// followed from, is compared whole, its own returnUrl included.
 //
 // Back and Cancel are the same computed value, rendered twice on one page, so
 // asserting the href string alone proves nothing about which link carries it.
@@ -509,13 +520,14 @@ async function expectReturnLinksToPiDetails(
   page,
   baselineHabitatDetailsPage,
   postInterventionHabitatDetailsPage,
-  { projectId, featureId, heading }
+  { projectId, featureId, heading, piUrl }
 ) {
   const expectedHref = new URL(page.url()).searchParams.get('returnUrl')
   const named = new URL(expectedHref, baseUrl)
   expect(named.pathname).toBe('/post-intervention-habitat-details')
   expect(named.searchParams.get('featureId')).toBe(featureId)
   expect(named.searchParams.get('projectId')).toBe(projectId)
+  expect(pageAndParams(named)).toEqual(pageAndParams(piUrl))
   const expectedUrl = named.toString()
   const piHeading = page.getByRole('heading', { name: heading, exact: true })
 
@@ -1900,6 +1912,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           await expect(
             postInterventionHabitatDetailsPage.viewBaselineLink
           ).toBeVisible()
+          const piUrl = page.url()
           await postInterventionHabitatDetailsPage.viewBaselineLink.click()
           await expect(page).toHaveURL(BASELINE_DETAILS_URL_PATTERN)
 
@@ -1925,7 +1938,8 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
             {
               projectId: shared.id,
               featureId: shared.retainedWithBaseline,
-              heading: 'Habitat H1'
+              heading: 'Habitat H1',
+              piUrl
             }
           )
         }
@@ -5424,6 +5438,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           )
           await details.open(project.id, featureId)
 
+          const piUrl = page.url()
           await details.viewBaselineLink.click()
           await expect(page).toHaveURL(BASELINE_DETAILS_URL_PATTERN)
           expect(new URL(page.url()).searchParams.get('featureId')).not.toBe(
@@ -5437,7 +5452,12 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
             page,
             baselineHabitatDetailsPage,
             details,
-            { projectId: project.id, featureId, heading: retainedHeading }
+            {
+              projectId: project.id,
+              featureId,
+              heading: retainedHeading,
+              piUrl
+            }
           )
         }
       )
@@ -5828,7 +5848,8 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           )
           await expect(details.habitatUnitsValue).toHaveText(units)
 
-          const featureId = new URL(page.url()).searchParams.get('featureId')
+          const piUrl = page.url()
+          const featureId = new URL(piUrl).searchParams.get('featureId')
           await details.viewBaselineLink.click()
           await expect(page).toHaveURL(BASELINE_DETAILS_URL_PATTERN)
           await expect(baselineHabitatDetailsPage.headingTitle).toHaveText(
@@ -5847,7 +5868,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
             baselineHabitatDetailsPage,
             details,
             // The edit form is headed by the bare ref (assertCreatedEditForm).
-            { projectId: project.id, featureId, heading: ref }
+            { projectId: project.id, featureId, heading: ref, piUrl }
           )
 
           // Each baseline is offered its own enhancements: a Low one, those
