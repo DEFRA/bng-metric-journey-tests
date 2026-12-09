@@ -53,7 +53,11 @@ async function expectEveryRowAddsUp(baselinePage, suffix) {
 /** The units a Retained, Enhanced or Lost cell shows, which it sorts by. */
 async function outcomeUnits(baselinePage, column) {
   const cells = await baselinePage.columnValues(column)
-  return cells.map((cell) => Number(UNITS_OF_CELL.exec(cell.trim())[0]))
+  return cells.map((cell) => {
+    const match = UNITS_OF_CELL.exec(cell.trim())
+    expect(match, `${column} cell: "${cell}"`).not.toBeNull()
+    return Number(match[0])
+  })
 }
 
 /**
