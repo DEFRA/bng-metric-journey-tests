@@ -87,6 +87,10 @@ export class BaselineHabitatDetailsPage extends BasePage {
       'a, button, input, select, textarea, img, svg'
     )
 
+    // What the post-intervention habitats keep, enhance and lose of the
+    // habitat (BMD-1205): an "Intervention" column and a units column.
+    this.outcomeTable = page.getByTestId('baseline-outcomes')
+
     // A refused save re-renders the form with a GOV.UK error summary.
     this.errorSummary = page.getByRole('alert')
     this.errorSummaryLinks = this.errorSummary.getByRole('link')
@@ -119,6 +123,32 @@ export class BaselineHabitatDetailsPage extends BasePage {
     await super.open(
       `/baseline-habitat-details?projectId=${projectId}&featureId=${featureId}`
     )
+  }
+
+  /** The outcome table's column headings, in order. */
+  async outcomeHeadings() {
+    return (await this.outcomeTable.locator('thead th').allTextContents()).map(
+      (text) => text.trim()
+    )
+  }
+
+  /**
+   * The outcome table's rows: their labels in the order shown, and their
+   * values by label, e.g. `{ Retained: '6.00 (1ha)', Enhanced: …, Lost: … }`.
+   */
+  async outcomeRows() {
+    const rows = await this.outcomeTable.locator('tbody tr').all()
+    const pairs = await Promise.all(
+      rows.map(async (row) =>
+        (await row.locator('th, td').allTextContents()).map((text) =>
+          text.trim()
+        )
+      )
+    )
+    return {
+      order: pairs.map(([label]) => label),
+      values: Object.fromEntries(pairs)
+    }
   }
 
   async optionValues(select) {
