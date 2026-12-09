@@ -15,8 +15,14 @@ const UNITS_KILOMETRES = 'Units (kilometres)'
 const ROW_ORDER = ['Retained', 'Enhanced', 'Lost']
 const NO_DATA = 'No data'
 // "{units} ({size}{suffix})", as the baseline grids' Retained, Enhanced and
-// Lost cells show it (BMD-1206): its size, read back for AC5.
-const OUTCOME_SIZE = /\(([^)]+)\)$/u
+// Lost cells show it (BMD-1206): a real figure, not "No data", with its size
+// read back for AC5.
+const OUTCOME_FIGURE = /^\d+\.\d{2} \(([^)]+)\)$/u
+// invalid-data-incomplete.gpkg Enhances each of its area habitats H001 to
+// H006 whole, under the same ref. H004 to H006 have no proposed condition or
+// strategic significance, so they are saved Incomplete: only their parents'
+// enhanced and lost units cannot be worked out.
+const INCOMPLETE_ENHANCEMENT_PARENTS = new Set(['H004', 'H005', 'H006'])
 
 /**
  * The habitat's retained, enhanced and lost cells on its baseline grid, by
@@ -81,13 +87,18 @@ test.describe(
           heading
         ])
         expect(order).toEqual(ROW_ORDER)
+        // Figures, not "No data": a habitat whose saved figures were missed
+        // would show "No data" on both pages, and still match.
+        for (const label of ROW_ORDER) {
+          expect(values[label], `${ref} ${label}`).toMatch(OUTCOME_FIGURE)
+        }
         expect(values, ref).toEqual(outcomes)
       })
     }
 
-    // Three of the file's Enhanced area habitats are saved Incomplete, with
-    // no units, so their parents' enhanced and lost units cannot be worked
-    // out: those show "No data" before the size the grid shows.
+    // Each parent of an Incomplete enhancement shows "No data" before the
+    // size the grid shows for its enhanced and lost units; every other
+    // habitat on the grid, trees included, shows exactly its grid row.
     test('AC5: enhanced and lost units show "No data", with their size, where an enhanced habitat is incomplete', async ({
       browser,
       areaBaselinePage,
@@ -107,23 +118,27 @@ test.describe(
         })
       }
 
-      let withNoData = 0
+      expect(refs).toEqual(
+        expect.arrayContaining([...INCOMPLETE_ENHANCEMENT_PARENTS])
+      )
+
       for (const { ref, href, outcomes } of rows) {
         await page.goto(href)
         const { values } = await baselineHabitatDetailsPage.outcomeRows()
 
-        expect(values.Retained, ref).toBe(outcomes.Retained)
-        if (values.Enhanced === outcomes.Enhanced) {
-          expect(values.Lost, ref).toBe(outcomes.Lost)
+        if (!INCOMPLETE_ENHANCEMENT_PARENTS.has(ref)) {
+          expect(values, ref).toEqual(outcomes)
           continue
         }
-        withNoData += 1
+        expect(values.Retained, `${ref} Retained`).toBe(outcomes.Retained)
         for (const label of ['Enhanced', 'Lost']) {
-          const [, size] = OUTCOME_SIZE.exec(outcomes[label])
+          expect(outcomes[label], `${ref} ${label} on the grid`).toMatch(
+            OUTCOME_FIGURE
+          )
+          const [, size] = OUTCOME_FIGURE.exec(outcomes[label])
           expect(values[label], `${ref} ${label}`).toBe(`${NO_DATA} (${size})`)
         }
       }
-      expect(withNoData).toBeGreaterThan(0)
     })
   }
 )
@@ -162,9 +177,12 @@ test.describe(
       }
     })
 
-    // The table is drawn from what is saved, not recalculated as the
-    // editable fields change: a changed condition leaves it as it was.
-    test('AC8: changing an editable field leaves every row "No data"', async ({
+    // The table is drawn on the server from what is saved, so the changed
+    // values have to reach it: submitted with a blank reference, which is
+    // refused, the page is drawn again with them unsaved, and the shared
+    // project is left as it was. Only a project with no post-intervention
+    // data can be edited (BMD-1194), so every row stays "No data".
+    test('AC8: changed values submitted and shown again leave every row "No data"', async ({
       browser,
       areaBaselinePage,
       baselineHabitatDetailsPage
@@ -176,9 +194,16 @@ test.describe(
         project.id
       )
 
-      await baselineHabitatDetailsPage.selectDifferentCondition()
-      const { values } = await baselineHabitatDetailsPage.outcomeRows()
+      const condition =
+        await baselineHabitatDetailsPage.selectDifferentCondition()
+      await baselineHabitatDetailsPage.habitatReferenceInput.fill('')
+      await baselineHabitatDetailsPage.saveButton.click()
 
+      await expect(baselineHabitatDetailsPage.errorSummary).toBeVisible()
+      await expect(baselineHabitatDetailsPage.conditionSelect).toHaveValue(
+        condition
+      )
+      const { values } = await baselineHabitatDetailsPage.outcomeRows()
       expect(Object.values(values)).toEqual([NO_DATA, NO_DATA, NO_DATA])
     })
   }
