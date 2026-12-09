@@ -335,8 +335,8 @@ export function getServiceTemplateVeryLowDeficitProject(browser) {
 /**
  * Watercourses post-intervention stand-ins:
  *
- * - watercourses on all three tabs: the default site, whose Created R005 is
- *   left unpriced (Incomplete), and whose baseline R002 is removed;
+ * - watercourses on all three tabs: the default site, whose baseline R002 is
+ *   removed;
  * - a watercourse re-meandered to a longer course than its parent:
  *   watercourse-remeandered.gpkg, which only the BNG Service template run
  *   uses.
@@ -549,8 +549,7 @@ export function getServiceTemplateBlankProposedEncroachmentProject(browser) {
 /**
  * The default site with advance and delay both set on a Created and an
  * Enhanced habitat of every unit type, so one of each is saved Incomplete:
- * advance-delay-both-set-every-layer.gpkg. The default site's own Incomplete
- * Created watercourse makes two of those.
+ * advance-delay-both-set-every-layer.gpkg.
  */
 export function getServiceTemplateAdvanceAndDelayEveryLayerProject(browser) {
   return getServiceTemplatePostInterventionProject(

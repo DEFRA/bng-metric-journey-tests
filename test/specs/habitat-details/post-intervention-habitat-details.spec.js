@@ -1316,8 +1316,9 @@ const SERVICE_TEMPLATE_RURAL_TREE_SAVE = {
   units: '0.05'
 }
 // H005 in AREA_CREATED_INCOMPLETE: Allotments, High, created over a
-// Biodiverse green roof, with no target condition or timing. Saved in Good
-// condition with no timing: 1.498784835 ha x 2 x 3 x 1.15 x 0.965 x 1.
+// Biodiverse green roof, with no target condition or timing. Its blank
+// advance and delay are saved as 0 (BMD-1207). Saved in Good condition:
+// 1.498784835 ha x 2 x 3 x 1.15 x 0.965 x 1.
 const SERVICE_TEMPLATE_INCOMPLETE_CREATED_AREA = {
   ref: 'H005',
   completedUnits: 9.9797
@@ -1458,7 +1459,7 @@ const piDetailsHeading = (page, ref) =>
 // again in a lower condition, so it names the transition from its parent but,
 // being Created, links to no baseline (BMD-1218). R004's encroachment alone
 // increases, with 10 years created in advance; R005's condition gets worse
-// with neither advance nor delay, which saves it Incomplete. R006 is Enhanced,
+// with neither advance nor delay, each saved as 0 (BMD-1207). R006 is Enhanced,
 // re-meandered onto a longer route.
 // Every value below is the backend's and the frontend's for the same feature,
 // read from their code.
@@ -1500,7 +1501,7 @@ const ST_CREATED_WATERCOURSE_VALUES = {
 // 0.1300647 km x 4 x 1.5 x 1 x 1 x 1 x 0.8 x 0.84
 const ST_CREATED_WATERCOURSE_EXACT_UNITS = 0.5244
 const ST_NO_PARENT_WATERCOURSE_REF = 'R003'
-const ST_INCOMPLETE_WATERCOURSE_REF = 'R005'
+const ST_BLANK_TIMING_WATERCOURSE_REF = 'R005'
 const ST_ENHANCED_WATERCOURSE_REF = 'R006'
 // Trading-all-met's HG002, a Native hedgerow enhanced from Poor to Good: a
 // complete Enhanced hedgerow whose baseline can become another type (the
@@ -6026,8 +6027,9 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         type: 'Allotments',
         significance: 'High',
         condition: '',
-        advance: '',
-        delay: ''
+        // Blank in the file, saved as 0 (BMD-1207).
+        advance: '0',
+        delay: '0'
       }
 
       test('an incomplete Created area habitat shows its saved values, default options and zero units', async ({
@@ -6819,8 +6821,9 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         ])
       })
 
-      // HG015 with no target condition, advance or delay: saved Incomplete,
-      // its type and significance kept.
+      // HG015 with no target condition, advance or delay: saved Incomplete
+      // for want of the condition, its type and significance kept and its
+      // blank advance and delay saved as 0 (BMD-1207).
       test('an incomplete Created hedgerow shows its saved values, default options and zero units', async ({
         browser,
         page,
@@ -6848,8 +6851,8 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         await expectCreatedAreaSelections(details, {
           ...ST_CREATED_HEDGEROW_SELECTIONS,
           condition: '',
-          advance: '',
-          delay: ''
+          advance: '0',
+          delay: '0'
         })
         await expect(
           details.targetConditionSelect.getByRole('option')
@@ -7773,9 +7776,10 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         await expect(details.viewBaselineLink).toBeHidden()
       })
 
-      // Its condition gets worse with neither advance nor delay, so it is saved
-      // Incomplete, its values kept and its timing cleared.
-      test('an incomplete Created watercourse shows its saved values, default timing and zero units', async ({
+      // Its condition gets worse with neither advance nor delay in the file.
+      // Each is saved as 0 (BMD-1207), so it is Complete and priced, where it
+      // was saved Incomplete with no timing.
+      test('a Created watercourse with a blank advance and delay shows both as 0 years and is priced', async ({
         browser,
         page,
         postInterventionHabitatDetailsPage: details
@@ -7785,18 +7789,18 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           await watercourseRowByRef(
             page,
             shared.id,
-            ST_INCOMPLETE_WATERCOURSE_REF
+            ST_BLANK_TIMING_WATERCOURSE_REF
           )
-        ).toMatchObject({ Status: STATUS_INCOMPLETE, Units: '0.00' })
+        ).toMatchObject({ Status: STATUS_COMPLETE, Units: '0.17' })
         await openPiFeatureDetails(
           page,
           shared.id,
           'watercourse',
-          ST_INCOMPLETE_WATERCOURSE_REF
+          ST_BLANK_TIMING_WATERCOURSE_REF
         )
 
         await expect(details.habitatReferenceInput).toHaveValue(
-          ST_INCOMPLETE_WATERCOURSE_REF
+          ST_BLANK_TIMING_WATERCOURSE_REF
         )
         await expectCreatedAreaSelections(details, {
           type: 'Ditches',
@@ -7804,19 +7808,19 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           condition: 'Poor',
           watercourse: 'Minor',
           riparian: 'Major/Major',
-          advance: '',
-          delay: ''
+          advance: '0',
+          delay: '0'
         })
         await expectCreatedAreaValues(details, {
           distinctiveness: 'Medium (4)',
           standardTime: 'Moderate to Poor - 1 years',
           difficulty: 'Medium',
-          finalTime: '',
+          finalTime: '1 years (0.965)',
           applied: '0.67'
         })
         await expect(details.standardTimeToTargetKey).toBeVisible()
         await expect(details.finalTimeToTargetMultiplierKey).toBeVisible()
-        await expect(details.habitatUnitsValue).toHaveText('0.00')
+        await expect(details.habitatUnitsValue).toHaveText('0.17')
         await expect(details.saveButton).toBeVisible()
         await expect(details.uploadFileButton).toBeVisible()
       })
@@ -8474,7 +8478,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           page,
           projectId,
           'watercourse',
-          ST_INCOMPLETE_WATERCOURSE_REF
+          ST_BLANK_TIMING_WATERCOURSE_REF
         )
         await details.habitatReferenceInput.fill(duplicatedRef)
         await details.saveButton.click()
@@ -8484,7 +8488,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         await unitPage.tab(CREATED).click()
         await expect(unitPage.refLink(CREATED, duplicatedRef)).toHaveCount(1)
         await expect(
-          unitPage.refLink(CREATED, ST_INCOMPLETE_WATERCOURSE_REF)
+          unitPage.refLink(CREATED, ST_BLANK_TIMING_WATERCOURSE_REF)
         ).toHaveCount(0)
         await unitPage.tab(RETAINED).click()
         await expect(unitPage.refLink(RETAINED, duplicatedRef)).toHaveCount(1)

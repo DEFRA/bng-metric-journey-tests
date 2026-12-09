@@ -35,6 +35,7 @@ import {
   getRunWatercourseTradingMetProject,
   getServiceTemplateAdvanceAndDelayEveryLayerProject,
   getServiceTemplateIncompleteBaselineProject,
+  getServiceTemplateIncompleteEnhancementsProject,
   getServiceTemplateNetGainMetProject,
   getServiceTemplateWatercourseBelowTargetProject
 } from '@utils/run-projects.js'
@@ -151,10 +152,11 @@ const ENHANCED_TAB = 'Enhanced'
 const CREATED_TAB = 'Created'
 // The post-intervention rows' unit types, in row order, with how many
 // Incomplete habitats advance-delay-both-set-every-layer.gpkg gives each:
-// one Enhanced and one Created, except two Created watercourses (the default
-// site's own Incomplete R005 as well), so both the singular and the plural
-// wording. `fixture` names the page object that reads the list each row
-// links to.
+// one Enhanced and one Created. (The default site's own R005, with a blank
+// advance and delay, was a second Incomplete Created watercourse until
+// BMD-1207 saved those as 0, so no row here has the plural wording now: the
+// test after it has it.) `fixture` names the page object that reads the list
+// each row links to.
 const POST_INTERVENTION_UNITS = [
   {
     recordNoun: 'area habitat',
@@ -178,7 +180,7 @@ const POST_INTERVENTION_UNITS = [
     pagePath: 'watercourses-post-intervention',
     fixture: 'watercoursesPostInterventionPage',
     enhancedCount: 1,
-    createdCount: 2
+    createdCount: 1
   }
 ]
 // Enhanced rows before Created rows, as AC2 and AC4 give.
@@ -1874,8 +1876,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
   // Each row's count is checked against the Incomplete tags on the list it
   // links to, which is what the row promises the user. The baseline test uses
   // a project other specs build, so costs no upload of its own; the
-  // post-intervention test's project is built for it alone (one upload), as no
-  // other file gives a row of every intervention and unit type; the project
+  // post-intervention test's project, shared with one grid test, is the one
+  // file that gives a row of every intervention and unit type; the project
   // details test saves, so it builds and uploads its own. BNG Service template
   // only: the legacy template is being retired.
   //
@@ -1959,14 +1961,14 @@ test.describe('project-management', { tag: '@project-management' }, () => {
             hedgerowsPostInterventionPage,
             watercoursesPostInterventionPage
           }
-          // Its project is built for it alone, so this test always uploads.
+          // Its project may not be built yet, so allow for the upload.
           test.setTimeout(UPLOAD_TIMEOUT + 60_000)
           const project =
             await getServiceTemplateAdvanceAndDelayEveryLayerProject(browser)
           await projectSummaryPage.open(project.id)
 
-          // AC2, AC4: the six rows in order, "record" for one and "records"
-          // for two, then project details and download. No baseline row (the
+          // AC2, AC4: the six rows in order, each "record" for its one
+          // habitat, then project details and download. No baseline row (the
           // baseline is complete) and no Retained row: a Retained habitat is
           // never incomplete.
           expect(await projectSummaryPage.actionDescriptions()).toEqual([
@@ -2006,6 +2008,22 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           }
         }
       )
+
+      // invalid-data-incomplete.gpkg: H004 to H006, three Enhanced area
+      // habitats saved Incomplete, so their row reads "records". The only
+      // witness of the plural wording, now every row above counts one.
+      test('a row for more than one incomplete habitat reads "records"', async ({
+        projectSummaryPage,
+        browser
+      }) => {
+        const project =
+          await getServiceTemplateIncompleteEnhancementsProject(browser)
+        await projectSummaryPage.open(project.id)
+
+        expect(await projectSummaryPage.actionDescriptions()).toContain(
+          `3 incomplete enhanced area habitat records. ${ACTION_NOTE}`
+        )
+      })
 
       // The project details row reads the details the backend saves, not a
       // habitat status, so it needs a witness of its own. It saves, so it

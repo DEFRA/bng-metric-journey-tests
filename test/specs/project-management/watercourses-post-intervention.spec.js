@@ -206,7 +206,8 @@ const TARGET_COLUMNS = [
 //
 // BNG Service template: the default site for every grid. R003 is Created with
 // no parent at High significance, 30+ years delayed; R004 is Created from its
-// parent; R005 is Created and left Incomplete, so it lists no target values.
+// parent; R005 is Created with a blank advance and delay, saved as 0
+// (BMD-1207), so it is priced like the others.
 const GRID = isServiceTemplateRun()
   ? {
       multiRetainedRefs: ['R001', 'R007'],
@@ -216,7 +217,7 @@ const GRID = isServiceTemplateRun()
       mixEnhancedRef: 'R006',
       mixCreatedRef: 'R004',
       createdRefs: ['R003', 'R004', 'R005'],
-      createdPricedRefs: ['R003', 'R004']
+      createdPricedRefs: ['R003', 'R004', 'R005']
     }
   : {
       multiRetainedRefs: ['R003', 'R005'],
@@ -879,8 +880,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           GRID.createdRefs
         )
 
-        // Row by row over the priced watercourses: the default site's R005 is
-        // Incomplete, so it lists no target values.
+        // Row by row over the priced watercourses.
         for (const ref of GRID.createdPricedRefs) {
           const row = await grid.rowByRef(CREATED, ref)
           expect(row.Units, `${ref} Units`).toMatch(GRID_UNITS_2DP)

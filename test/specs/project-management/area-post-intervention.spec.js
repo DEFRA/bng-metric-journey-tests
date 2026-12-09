@@ -9,7 +9,7 @@ import {
 import {
   getRunAllUnitTypesPostInterventionProject,
   getRunAreaInterventionTypesProject,
-  getRunWatercourseInterventionTypesProject,
+  getServiceTemplateAdvanceAndDelayEveryLayerProject,
   getRunNoRetainedAreaProject,
   getRunRetainedSignificanceProject,
   getRunTreesPostInterventionProject,
@@ -410,7 +410,7 @@ const HEDGEROW_STATUS_DESCENDING = [
 const SERVICE_TEMPLATE_STATUS_ROWS = {
   area: { tab: ENHANCED, complete: 'H001', incomplete: 'H004' },
   hedgerows: { tab: ENHANCED, complete: 'HG002', incomplete: 'HG001' },
-  watercourses: { tab: CREATED, complete: 'R003', incomplete: 'R005' }
+  watercourses: { tab: CREATED, complete: 'R004', incomplete: 'R003' }
 }
 // area-created-no-condition-or-timing.gpkg: the default site with H005, one
 // of its 32 Created area habitats, saved Incomplete.
@@ -1318,7 +1318,10 @@ test.describe('project-management', { tag: '@project-management' }, () => {
   // The Status column in the BNG Service template run. Its corpus has no
   // project with a Complete and an Incomplete row on one tab of every grid, so
   // each grid is read on the project that has them: an Enhanced parcel or
-  // hedgerow the import left unpriced, and the default site's Created R005.
+  // hedgerow the import left unpriced, and the Created R003 that
+  // advance-delay-both-set-every-layer.gpkg gives both an advance and a delay.
+  // (The default site's own R005, blank in both, was that row until BMD-1207
+  // saved a blank advance or delay as 0.)
   test.describe(
     'Post-intervention grids — BNG Service template Status column',
     { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
@@ -1338,7 +1341,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         hedgerowProject =
           await getServiceTemplateHedgerowInvalidEnhancementProject(browser)
         watercourseProject =
-          await getRunWatercourseInterventionTypesProject(browser)
+          await getServiceTemplateAdvanceAndDelayEveryLayerProject(browser)
       })
 
       test('each grid tags a Complete row grey and an Incomplete row blue, with no status in the totals', async ({
