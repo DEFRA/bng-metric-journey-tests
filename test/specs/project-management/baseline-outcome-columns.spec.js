@@ -60,6 +60,12 @@ async function outcomeUnits(baselinePage, column) {
   })
 }
 
+/** The grid's Refs in a fixed order, to compare the rows a sort leaves. */
+async function sortedRefs(baselinePage) {
+  const refs = await baselinePage.columnValues('ref')
+  return refs.map((ref) => ref.trim()).sort()
+}
+
 /**
  * BMD-1206 AC5: clicking an outcome heading sorts the rows by its units,
  * ascending then descending, and the totals row stays at the foot. Each page
@@ -69,11 +75,16 @@ async function outcomeUnits(baselinePage, column) {
 async function expectSortsByUnits(baselinePage, column) {
   const header = baselinePage.columnHeader(column)
   const sortButton = baselinePage.sortButton(column)
+  // Every sort must re-order the same rows, not drop or repeat any: a sorted
+  // subset, or an empty body, would otherwise pass the order checks.
+  const refs = await sortedRefs(baselinePage)
+  expect(refs.length).toBeGreaterThan(1)
 
   await sortButton.click()
   await expect(header).toHaveAttribute('aria-sort', 'ascending')
   const ascending = await outcomeUnits(baselinePage, column)
   expect(ascending).toEqual([...ascending].sort((a, b) => a - b))
+  expect(await sortedRefs(baselinePage)).toEqual(refs)
   // Not vacuous: the column holds more than one value to order.
   expect(new Set(ascending).size).toBeGreaterThan(1)
   await expect(baselinePage.totalsCell('ref')).toHaveText('Total')
@@ -82,6 +93,7 @@ async function expectSortsByUnits(baselinePage, column) {
   await expect(header).toHaveAttribute('aria-sort', 'descending')
   const descending = await outcomeUnits(baselinePage, column)
   expect(descending).toEqual([...descending].sort((a, b) => b - a))
+  expect(await sortedRefs(baselinePage)).toEqual(refs)
   await expect(baselinePage.totalsCell('ref')).toHaveText('Total')
 }
 
