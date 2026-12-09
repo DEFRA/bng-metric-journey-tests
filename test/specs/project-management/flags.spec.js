@@ -446,22 +446,38 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       // Each stage links to its own details page (AC9): the two R003 rows are
       // different features with the same Ref. The baseline one is locked (the
       // project has post-intervention data) and still shows its saved flag in
-      // the details page's Flags panel (BMD-1114 AC1).
+      // the details page's Flags panel (BMD-1114 AC1). Since BMD-962 (frontend
+      // PR#601) the Baseline link carries this page as its returnUrl, so Back
+      // on baseline habitat details comes back here. The post-intervention
+      // details page takes only its own list as a return target, so the
+      // Created link carries none.
       test(
         "a row's Ref opens that habitat's details page for its stage",
         { tag: ['@regression', '@happy-path'] },
         async ({ flagsPage, baselineHabitatDetailsPage, page }) => {
+          const flagsPath = `/projects/${project.id}/flags`
           const opened = [
-            { stage: 'Baseline', path: '/baseline-habitat-details' },
-            { stage: 'Created', path: '/post-intervention-habitat-details' }
+            {
+              stage: 'Baseline',
+              path: '/baseline-habitat-details',
+              returnUrl: flagsPath
+            },
+            {
+              stage: 'Created',
+              path: '/post-intervention-habitat-details',
+              returnUrl: null
+            }
           ]
-          for (const { stage, path } of opened) {
+          for (const { stage, path, returnUrl } of opened) {
             await flagsPage.open(project.id)
             await flagsPage.refLink(stage, 'R003').click()
 
             await expect(page, stage).toHaveURL(
-              new RegExp(`${path}\\?featureId=[^&]+&projectId=${project.id}$`)
+              new RegExp(`${path}\\?featureId=[^&]+&projectId=${project.id}`)
             )
+            const { searchParams } = new URL(page.url())
+            expect(searchParams.get('projectId'), stage).toBe(project.id)
+            expect(searchParams.get('returnUrl'), stage).toBe(returnUrl)
             await expect(
               page.getByRole('heading', { level: 1, name: /R003/ }),
               stage
@@ -476,6 +492,11 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           await expect(baselineHabitatDetailsPage.flagsHeading).toBeVisible()
           await expect(baselineHabitatDetailsPage.saveButton).toHaveCount(0)
           await expect(baselineHabitatDetailsPage.flagItems).toHaveText([FLAG7])
+          // BMD-962 AC1: Back returns to the Flags page it was opened from.
+          await expect(baselineHabitatDetailsPage.backLink).toHaveAttribute(
+            'href',
+            flagsPath
+          )
         }
       )
     }
