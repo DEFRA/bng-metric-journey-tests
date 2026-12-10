@@ -6,7 +6,8 @@ import { STORAGE_STATE, baseUrl, skipInE2e } from '@utils/env.js'
 // saves the choice in the cookie_preferences cookie. The rendered markup, the
 // CSP and the consent passed to Google Tag Manager are unit-tested in the
 // frontend; these tests witness what only a browser shows: the cookies it
-// keeps and removes, focus, Hide, and the banner without JavaScript.
+// keeps and removes, focus, that a choice and Hide do not reload the page,
+// and the banner without JavaScript.
 
 const E2E_SKIP_REASON = 'Requires stub auth — not available in e2e mode'
 const PAGE = '/about'
@@ -62,12 +63,15 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
   test.describe('Cookie banner — accept analytics cookies', () => {
     test(
-      'AC4: Accept saves the choice and confirms it on the same page',
+      'AC4: Accept saves the choice and confirms it without leaving the page',
       { tag: ['@smoke', '@happy-path'] },
       async ({ cookieBannerPage, page }) => {
         await cookieBannerPage.open(PAGE)
+        await cookieBannerPage.markPage()
         await cookieBannerPage.accept()
 
+        // Not reloaded, so nothing typed into the page is lost.
+        expect(await cookieBannerPage.isSamePage()).toBe(true)
         expect(pathOf(page)).toBe(PAGE)
         await expect(cookieBannerPage.confirmation).toContainText(
           cookieBannerPage.confirmationText('accepted')
@@ -131,13 +135,15 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
   test.describe('Cookie banner — reject analytics cookies', () => {
     test(
-      'AC5: Reject saves the choice, confirms it and removes GA cookies',
+      'AC5: Reject saves the choice, confirms it and removes GA cookies, without leaving the page',
       { tag: '@regression' },
       async ({ cookieBannerPage, page }) => {
         await cookieBannerPage.open(PAGE)
         await cookieBannerPage.addAnalyticsCookies(baseUrl)
+        await cookieBannerPage.markPage()
         await cookieBannerPage.reject()
 
+        expect(await cookieBannerPage.isSamePage()).toBe(true)
         expect(pathOf(page)).toBe(PAGE)
         await expect(cookieBannerPage.confirmation).toContainText(
           cookieBannerPage.confirmationText('rejected')
@@ -175,15 +181,22 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         expect(await cookieBannerPage.preferenceCookie()).toBeUndefined()
       })
 
-      test('AC7: Hide removes the confirmation, stays on the page and keeps the choice', async ({
+      test('AC7: Hide removes the confirmation in place, without reloading, and keeps the choice', async ({
         cookieBannerPage,
         page
       }) => {
         await cookieBannerPage.open(PAGE)
         await cookieBannerPage.accept()
+        await cookieBannerPage.markPage()
         await cookieBannerPage.hide()
 
-        await expect(cookieBannerPage.banner).toBeHidden()
+        // Still this page, with the banner in it, hidden: not a reload, which
+        // would also leave no banner (AC11).
+        await expect(page.locator('.govuk-cookie-banner')).toHaveAttribute(
+          'hidden',
+          ''
+        )
+        expect(await cookieBannerPage.isSamePage()).toBe(true)
         expect(pathOf(page)).toBe(PAGE)
         expect((await cookieBannerPage.preferenceCookie())?.value).toBe(
           ACCEPTED_VALUE

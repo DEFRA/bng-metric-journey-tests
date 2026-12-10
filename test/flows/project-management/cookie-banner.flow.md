@@ -20,8 +20,9 @@ Added by **BMD-568** (frontend PR#611, 2026-12-10). The Cookies page itself, `/c
 
 - **Route:** `POST /cookies/banner` (`src/server/cookie-banner/`)
 - **Payload:** `analytics` = `yes` | `no`, `returnUrl`, `crumb`. Without the crumb it gets a 403. A `returnUrl` outside the service returns to `/`. Any other `analytics` value saves nothing and returns to the page.
-- **On success:** Saves `cookie_preferences=analytics=yes|no&version=1` and returns (302) to `returnUrl`. That page shows, once (a session flash), the confirmation "You’ve accepted analytics cookies. You can change your cookie settings at any time." (or "rejected"). "change your cookie settings" links to `/cookies`, and a **Hide cookie message** button follows. The confirmation is `role="alert"` with `tabindex="-1"`, and `cookie-banner.js` moves focus to it.
-- **The cookie:** HttpOnly; no Domain attribute, so host-only; `Path=/`; `SameSite=Lax`; `Max-Age` one year; Secure wherever the session cookie is (`SESSION_COOKIE_SECURE`; off in the compose stack, on in CDP).
+- **With JavaScript:** `cookie-banner.js` posts the choice with `fetch` and `Accept: application/json`, gets `200 {"saved":true,"analytics":"yes|no"}`, and stays on the page, so nothing typed into it is lost. It hides the question and shows the confirmation for the choice, which the page renders hidden alongside it, and moves focus to it. Accept sends GTM `consent update` with `analytics_storage: 'granted'`; Reject removes any GA cookies, on the host and each parent domain. If the save fails, the form posts as it would without JavaScript.
+- **Without JavaScript:** Saves `cookie_preferences=analytics=yes|no&version=1` and returns (302) to `returnUrl`. That page, an error page included, shows, once (a session flash), the confirmation "You’ve accepted analytics cookies. You can change your cookie settings at any time." (or "rejected"). "change your cookie settings" links to `/cookies`, and a **Hide cookie message** button follows. The confirmation is `role="alert"` with `tabindex="-1"`, and `cookie-banner.js` moves focus to it.
+- **The cookie (either way):** HttpOnly; no Domain attribute, so host-only; `Path=/`; `SameSite=Lax`; `Max-Age` one year; Secure wherever the session cookie is (`SESSION_COOKIE_SECURE`; off in the compose stack, on in CDP).
 
 ### Step 3 — Hide the confirmation `[IMPLEMENTED]`
 
@@ -45,10 +46,10 @@ Added by **BMD-568** (frontend PR#611, 2026-12-10). The Cookies page itself, `/c
 | AC1  | banner content, and the first Tab reaches Accept, before the skip link                               |
 | AC2  | with no choice, GA cookies set beforehand are removed                                                |
 | AC3  | once accepted, no banner on reload or another page, and GA cookies are kept                          |
-| AC4  | Accept: same page, confirmation focused, change-settings link, Hide, cookie value                    |
-| AC5  | Reject: confirmation focused, GA cookies removed, cookie value, no banner on the next page           |
+| AC4  | Accept: not reloaded, confirmation focused, change-settings link, Hide, cookie value                 |
+| AC5  | Reject: not reloaded, confirmation focused, GA cookies removed, cookie value, no banner next page    |
 | AC6  | View cookies goes to `/cookies`, no banner, no cookie (the page's content is BMD-1145's)             |
-| AC7  | Hide removes the banner in place and keeps the choice                                                |
+| AC7  | Hide sets `hidden` on the banner without reloading the page, and keeps the choice                    |
 | AC8  | covered with AC3                                                                                     |
 | AC9  | a `version=0` choice is cleared, GA cookies removed, banner shown; a new Accept saves `version=1`    |
 | AC10 | the cookie's domain (host-only), path, HttpOnly, SameSite, Secure (per protocol) and one-year expiry |

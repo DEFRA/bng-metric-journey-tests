@@ -43,19 +43,35 @@ export class CookieBannerPage extends BasePage {
     return `You’ve ${choice} analytics cookies. You can change your cookie settings at any time.`
   }
 
+  // With JavaScript the choice is saved without leaving the page; without
+  // it, the page reloads. Either way, the confirmation shows when it is saved.
   async accept() {
     await this.acceptButton.click()
-    await this.page.waitForLoadState('domcontentloaded')
+    await expect(this.confirmation).toBeVisible()
   }
 
   async reject() {
     await this.rejectButton.click()
-    await this.page.waitForLoadState('domcontentloaded')
+    await expect(this.confirmation).toBeVisible()
   }
 
   async hide() {
     await this.hideButton.click()
     await this.page.waitForLoadState('domcontentloaded')
+  }
+
+  /**
+   * Mark the page in the browser, so a test can tell later whether it was
+   * reloaded or left: a new page has no mark.
+   */
+  async markPage() {
+    await this.page.evaluate(() => {
+      window.__cookieBannerMark = true
+    })
+  }
+
+  async isSamePage() {
+    return this.page.evaluate(() => window.__cookieBannerMark === true)
   }
 
   /** The saved cookie choice, as the browser holds it, or undefined. */
