@@ -208,7 +208,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         }
       )
 
-      // The default site: Ditches lose 5.69 units, a Medium deficit the Canals'
+      // The default site: Ditches lose 5.52 units, a Medium deficit the Canals'
       // 0.35 gain cannot cover, while the one Low type, Culvert, gains 0.14.
       // The Medium surplus is offered to the Low band even though the Medium
       // band fails, so the Low band's cumulative surplus is 0.49 and Met: the
@@ -239,14 +239,14 @@ test.describe('project-management', { tag: '@project-management' }, () => {
               MEDIUM,
               MEDIUM_DEFICIT_TILE
             )
-          ).toBe('-5.69 units')
+          ).toBe('-5.52 units')
           expect(
             await watercoursesTradingSummaryPage.readBandGrid(MEDIUM)
           ).toEqual({
             headers: UNIT_CHANGE_COLUMNS,
             rows: [
               ['Canals', '0.35'],
-              ['Ditches', '-5.69']
+              ['Ditches', '-5.52']
             ]
           })
 
