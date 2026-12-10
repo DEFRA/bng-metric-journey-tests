@@ -2811,7 +2811,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
             type: '',
             significance: '',
             condition: '',
-            // Blank, and with no habitat type BMD-1207 keeps it null.
+            // No habitat type, so the import nulls its timing too.
             advance: '',
             delay: ''
           })
