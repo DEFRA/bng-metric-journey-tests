@@ -1,0 +1,107 @@
+import { expect } from '@playwright/test'
+import { BasePage } from './base.page.js'
+
+const BANNER_NAME = 'Cookies on Calculate biodiversity net gain'
+export const COOKIE_PREFERENCES = 'cookie_preferences'
+// Google Analytics cookies: any named or prefixed _ga or _gid (BMD-568).
+const ANALYTICS_COOKIE = /^(_ga|_gid)/
+
+/**
+ * The GOV.UK cookie banner every page but the Cookies page shows until the
+ * user makes a cookie choice (BMD-568), and the cookies it saves and removes.
+ */
+export class CookieBannerPage extends BasePage {
+  constructor(page) {
+    super(page)
+    this.banner = page.getByRole('region', { name: BANNER_NAME })
+    this.heading = this.banner.getByRole('heading', { name: BANNER_NAME })
+    this.essentialText = this.banner.getByText(
+      'We use some essential cookies to make this service work.'
+    )
+    this.analyticsText = this.banner.getByText(
+      'We’d also like to use analytics cookies so we can understand how you use the service and make improvements.'
+    )
+    this.acceptButton = this.banner.getByRole('button', {
+      name: 'Accept analytics cookies'
+    })
+    this.rejectButton = this.banner.getByRole('button', {
+      name: 'Reject analytics cookies'
+    })
+    this.viewCookiesLink = this.banner.getByRole('link', {
+      name: 'View cookies'
+    })
+    this.confirmation = this.banner.getByRole('alert')
+    this.changeSettingsLink = this.banner.getByRole('link', {
+      name: 'change your cookie settings'
+    })
+    this.hideButton = this.banner.getByRole('button', {
+      name: 'Hide cookie message'
+    })
+  }
+
+  confirmationText(choice) {
+    return `You’ve ${choice} analytics cookies. You can change your cookie settings at any time.`
+  }
+
+  async accept() {
+    await this.acceptButton.click()
+    await this.page.waitForLoadState('domcontentloaded')
+  }
+
+  async reject() {
+    await this.rejectButton.click()
+    await this.page.waitForLoadState('domcontentloaded')
+  }
+
+  async hide() {
+    await this.hideButton.click()
+    await this.page.waitForLoadState('domcontentloaded')
+  }
+
+  /** The saved cookie choice, as the browser holds it, or undefined. */
+  async preferenceCookie() {
+    const cookies = await this.page.context().cookies()
+    return cookies.find((cookie) => cookie.name === COOKIE_PREFERENCES)
+  }
+
+  /** Save a cookie choice in the browser directly, as a tester editing it. */
+  async setPreferenceCookie(baseUrl, value) {
+    const { hostname } = new URL(baseUrl)
+    await this.page
+      .context()
+      .addCookies([
+        { name: COOKIE_PREFERENCES, value, domain: hostname, path: '/' }
+      ])
+  }
+
+  /**
+   * Set Google Analytics cookies as GA would, on the service's host, so a
+   * test can see whether the service removes them.
+   */
+  async addAnalyticsCookies(baseUrl) {
+    const { hostname } = new URL(baseUrl)
+    await this.page.context().addCookies(
+      ['_ga', '_ga_TEST123', '_gid'].map((name) => ({
+        name,
+        value: 'GA1.1.123456789.1700000000',
+        domain: hostname,
+        path: '/'
+      }))
+    )
+  }
+
+  /** The names of the Google Analytics cookies the browser still holds. */
+  async analyticsCookieNames() {
+    const cookies = await this.page.context().cookies()
+    return cookies
+      .map((cookie) => cookie.name)
+      .filter((name) => ANALYTICS_COOKIE.test(name))
+      .sort()
+  }
+
+  async assertQuestionShown() {
+    await expect(this.heading).toBeVisible()
+    await expect(this.acceptButton).toBeVisible()
+    await expect(this.rejectButton).toBeVisible()
+  }
+}
