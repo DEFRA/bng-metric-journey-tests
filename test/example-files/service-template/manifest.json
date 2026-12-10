@@ -1,6 +1,6 @@
 {
   "description": "Each file here is a copy of a file in bng-metric-harness/example-files/service-template/ (source), built by the harness's corpus recipes or bng-library's generator; its README says how. Refresh them with npm run check:fixtures -- --sync, never by hand.",
-  "harnessCommit": "26c934fc02c1d90207c7f2fcac4908860a6e3387",
+  "harnessCommit": "6be4a4c671f31a9954cfc6232dbcda5089063d28",
   "files": [
     {
       "file": "small-site-baseline.gpkg",
@@ -523,6 +523,12 @@
       "source": "valid/watercourse-enhanced-encroachment-reduced.gpkg",
       "sha256": "2502476dd07e1d1a737fce92fb34848c40a48ed424941d19caf53cf81b735f8c",
       "for": "The default site with the Enhanced R006's encroachments reduced to Minor and No Encroachment/No Encroachment, against its baseline Major and Moderate/Minor: accepted"
+    },
+    {
+      "file": "watercourse-enhancement-unit-loss.gpkg",
+      "source": "valid/watercourse-enhancement-unit-loss.gpkg",
+      "sha256": "100e7972250d2d19667fa8279406213cae8d6d9b32979f53376396859ef32bfa",
+      "for": "The default site with the Enhanced R006's baseline given no encroachment, in both stages: re-meandered and in better condition, but keeping Major and Moderate/Minor encroachment, it delivers 0.69 units against 0.77 on its baseline, so it is saved Complete with a watercourse enhancement unit loss error (BMD-1073). The Enhanced R004 gains units (0.87 against 0.66) and has no error"
     },
     {
       "file": "watercourse-enhanced-culvert.gpkg",
