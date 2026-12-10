@@ -1458,8 +1458,8 @@ const piDetailsHeading = (page, ref) =>
 // again in a lower condition, so it names the transition from its parent but,
 // being Created, links to no baseline (BMD-1218). R004's encroachment alone
 // increases, with 10 years created in advance; R005's condition gets worse
-// with neither advance nor delay, which saves it Incomplete. R006 is Enhanced,
-// re-meandered onto a longer route.
+// with neither advance nor delay, which BMD-1207 saves as 0 years, so it is
+// priced and Complete. R006 is Enhanced, re-meandered onto a longer route.
 // Every value below is the backend's and the frontend's for the same feature,
 // read from their code.
 const ST_RETAINED_HEDGEROW_REF = 'HG010'
@@ -1500,7 +1500,8 @@ const ST_CREATED_WATERCOURSE_VALUES = {
 // 0.1300647 km x 4 x 1.5 x 1 x 1 x 1 x 0.8 x 0.84
 const ST_CREATED_WATERCOURSE_EXACT_UNITS = 0.5244
 const ST_NO_PARENT_WATERCOURSE_REF = 'R003'
-const ST_INCOMPLETE_WATERCOURSE_REF = 'R005'
+const ST_BLANK_TIMING_WATERCOURSE_REF = 'R005'
+const ST_BLANK_TIMING_WATERCOURSE_UNITS = '0.17'
 const ST_ENHANCED_WATERCOURSE_REF = 'R006'
 // Trading-all-met's HG002, a Native hedgerow enhanced from Poor to Good: a
 // complete Enhanced hedgerow whose baseline can become another type (the
@@ -2255,8 +2256,9 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
             // The file's legacy label, mapped to Low (frontend PR#448).
             significance: 'Low',
             condition: '',
-            advance: '',
-            delay: ''
+            // Blank in the file, saved as 0 (BMD-1207).
+            advance: '0',
+            delay: '0'
           })
           await expectCreatedAreaValues(details, {
             distinctiveness: 'Medium (4)',
@@ -2809,6 +2811,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
             type: '',
             significance: '',
             condition: '',
+            // No habitat type, so the import nulls its timing too.
             advance: '',
             delay: ''
           })
@@ -3746,8 +3749,9 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           type: CREATED_HEDGEROW_SELECTIONS.type,
           significance: '',
           condition: '',
-          advance: '',
-          delay: ''
+          // Blank in the file, saved as 0 (BMD-1207).
+          advance: '0',
+          delay: '0'
         })
         await expectCreatedAreaValues(details, {
           ...CREATED_HEDGEROW_VALUES,
@@ -4643,8 +4647,9 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           condition: '',
           watercourse: '',
           riparian: '',
-          advance: '',
-          delay: ''
+          // Blank in the file, saved as 0 (BMD-1207).
+          advance: '0',
+          delay: '0'
         })
         await expectCreatedAreaValues(details, {
           ...CREATED_WATERCOURSE_VALUES,
@@ -6021,13 +6026,15 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
       })
 
       const { ref, completedUnits } = SERVICE_TEMPLATE_INCOMPLETE_CREATED_AREA
+      // Incomplete for its missing condition. BMD-1207 saves its blank timing
+      // as 0, as it has a habitat type.
       const imported = {
         broad: 'Urban',
         type: 'Allotments',
         significance: 'High',
         condition: '',
-        advance: '',
-        delay: ''
+        advance: '0',
+        delay: '0'
       }
 
       test('an incomplete Created area habitat shows its saved values, default options and zero units', async ({
@@ -6820,7 +6827,8 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
       })
 
       // HG015 with no target condition, advance or delay: saved Incomplete,
-      // its type and significance kept.
+      // its type and significance kept, and its blank timing saved as 0
+      // (BMD-1207).
       test('an incomplete Created hedgerow shows its saved values, default options and zero units', async ({
         browser,
         page,
@@ -6848,8 +6856,8 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         await expectCreatedAreaSelections(details, {
           ...ST_CREATED_HEDGEROW_SELECTIONS,
           condition: '',
-          advance: '',
-          delay: ''
+          advance: '0',
+          delay: '0'
         })
         await expect(
           details.targetConditionSelect.getByRole('option')
@@ -7773,9 +7781,10 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         await expect(details.viewBaselineLink).toBeHidden()
       })
 
-      // Its condition gets worse with neither advance nor delay, so it is saved
-      // Incomplete, its values kept and its timing cleared.
-      test('an incomplete Created watercourse shows its saved values, default timing and zero units', async ({
+      // Its condition gets worse with neither advance nor delay. That left it
+      // Incomplete until BMD-1207, which saves blank timing as 0 years, so it is
+      // priced and Complete, its values kept.
+      test('a Created watercourse imported with no advance or delay is saved at 0 years, priced and Complete', async ({
         browser,
         page,
         postInterventionHabitatDetailsPage: details
@@ -7785,18 +7794,21 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           await watercourseRowByRef(
             page,
             shared.id,
-            ST_INCOMPLETE_WATERCOURSE_REF
+            ST_BLANK_TIMING_WATERCOURSE_REF
           )
-        ).toMatchObject({ Status: STATUS_INCOMPLETE, Units: '0.00' })
+        ).toMatchObject({
+          Status: STATUS_COMPLETE,
+          Units: ST_BLANK_TIMING_WATERCOURSE_UNITS
+        })
         await openPiFeatureDetails(
           page,
           shared.id,
           'watercourse',
-          ST_INCOMPLETE_WATERCOURSE_REF
+          ST_BLANK_TIMING_WATERCOURSE_REF
         )
 
         await expect(details.habitatReferenceInput).toHaveValue(
-          ST_INCOMPLETE_WATERCOURSE_REF
+          ST_BLANK_TIMING_WATERCOURSE_REF
         )
         await expectCreatedAreaSelections(details, {
           type: 'Ditches',
@@ -7804,19 +7816,21 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           condition: 'Poor',
           watercourse: 'Minor',
           riparian: 'Major/Major',
-          advance: '',
-          delay: ''
+          advance: '0',
+          delay: '0'
         })
         await expectCreatedAreaValues(details, {
           distinctiveness: 'Medium (4)',
           standardTime: 'Moderate to Poor - 1 years',
           difficulty: 'Medium',
-          finalTime: '',
+          finalTime: '1 years (0.965)',
           applied: '0.67'
         })
         await expect(details.standardTimeToTargetKey).toBeVisible()
         await expect(details.finalTimeToTargetMultiplierKey).toBeVisible()
-        await expect(details.habitatUnitsValue).toHaveText('0.00')
+        await expect(details.habitatUnitsValue).toHaveText(
+          ST_BLANK_TIMING_WATERCOURSE_UNITS
+        )
         await expect(details.saveButton).toBeVisible()
         await expect(details.uploadFileButton).toBeVisible()
       })
@@ -8474,7 +8488,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           page,
           projectId,
           'watercourse',
-          ST_INCOMPLETE_WATERCOURSE_REF
+          ST_BLANK_TIMING_WATERCOURSE_REF
         )
         await details.habitatReferenceInput.fill(duplicatedRef)
         await details.saveButton.click()
@@ -8484,7 +8498,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         await unitPage.tab(CREATED).click()
         await expect(unitPage.refLink(CREATED, duplicatedRef)).toHaveCount(1)
         await expect(
-          unitPage.refLink(CREATED, ST_INCOMPLETE_WATERCOURSE_REF)
+          unitPage.refLink(CREATED, ST_BLANK_TIMING_WATERCOURSE_REF)
         ).toHaveCount(0)
         await unitPage.tab(RETAINED).click()
         await expect(unitPage.refLink(RETAINED, duplicatedRef)).toHaveCount(1)
