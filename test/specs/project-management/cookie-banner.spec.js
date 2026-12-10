@@ -156,8 +156,16 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           REJECTED_VALUE
         )
 
+        // Removed on later pages too, not only when rejecting.
+        await cookieBannerPage.addAnalyticsCookies(baseUrl)
         await cookieBannerPage.open(SECOND_PAGE)
         await expect(cookieBannerPage.banner).toBeHidden()
+        await expect
+          .poll(() => cookieBannerPage.analyticsCookieNames())
+          .toEqual([])
+        expect((await cookieBannerPage.preferenceCookie())?.value).toBe(
+          REJECTED_VALUE
+        )
       }
     )
   })
@@ -176,7 +184,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         await cookieBannerPage.viewCookiesLink.click()
 
         // The Cookies page itself is BMD-1145; this checks only the banner.
-        expect(pathOf(page)).toBe('/cookies')
+        await expect(page).toHaveURL(/\/cookies$/)
         await expect(cookieBannerPage.banner).toBeHidden()
         expect(await cookieBannerPage.preferenceCookie()).toBeUndefined()
       })
@@ -272,7 +280,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
     test.use({ storageState: STORAGE_STATE })
     test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
 
-    test('asks on a signed-in page, and returns there with the confirmation', async ({
+    test('asks on a signed-in page, and stays there with the confirmation', async ({
       cookieBannerPage,
       projectDashboardPage,
       page
@@ -281,8 +289,10 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       const dashboard = pathOf(page)
       await cookieBannerPage.assertQuestionShown()
 
+      await cookieBannerPage.markPage()
       await cookieBannerPage.reject()
 
+      expect(await cookieBannerPage.isSamePage()).toBe(true)
       expect(pathOf(page)).toBe(dashboard)
       await expect(cookieBannerPage.confirmation).toContainText(
         cookieBannerPage.confirmationText('rejected')

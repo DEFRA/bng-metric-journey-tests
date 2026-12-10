@@ -47,13 +47,15 @@ Added by **BMD-568** (frontend PR#611, 2026-12-10). The Cookies page itself, `/c
 | AC2  | with no choice, GA cookies set beforehand are removed                                                |
 | AC3  | once accepted, no banner on reload or another page, and GA cookies are kept                          |
 | AC4  | Accept: not reloaded, confirmation focused, change-settings link, Hide, cookie value                 |
-| AC5  | Reject: not reloaded, confirmation focused, GA cookies removed, cookie value, no banner next page    |
+| AC5  | Reject: not reloaded, focused, GA cookies removed then and on the next page, cookie value kept       |
 | AC6  | View cookies goes to `/cookies`, no banner, no cookie (the page's content is BMD-1145's)             |
 | AC7  | Hide sets `hidden` on the banner without reloading the page, and keeps the choice                    |
 | AC8  | covered with AC3                                                                                     |
 | AC9  | a `version=0` choice is cleared, GA cookies removed, banner shown; a new Accept saves `version=1`    |
 | AC10 | the cookie's domain (host-only), path, HttpOnly, SameSite, Secure (per protocol) and one-year expiry |
 | AC11 | with JavaScript off, Accept and Hide work by reloading the page                                      |
-| —    | signed in (completer), the banner asks on the projects page and returns there with the confirmation  |
+| —    | signed in (completer), the banner asks on the projects page and stays there with the confirmation    |
+
+`addAnalyticsCookies` sets GA cookies on the host and on each of its parent domains, and checks the browser holds them, before a test checks they are removed. On `localhost` (locally and in CI) there is no parent domain, so only a deployed environment's run (`RUN_MODE=e2e`) checks parent-domain removal in a browser; the frontend's unit tests run the removal under a multi-level hostname.
 
 The consent passed to GTM and the CSP hashes are covered by the frontend's unit tests (`src/server/cookie-banner/cookie-banner.test.js`, `content-security-policy.test.js`), since GTM is off in the compose stack.

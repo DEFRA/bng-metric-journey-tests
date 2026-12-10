@@ -5,6 +5,29 @@ const BANNER_NAME = 'Cookies on Calculate biodiversity net gain'
 export const COOKIE_PREFERENCES = 'cookie_preferences'
 // Google Analytics cookies: any named or prefixed _ga or _gid (BMD-568).
 const ANALYTICS_COOKIE = /^(_ga|_gid)/
+const ANALYTICS_COOKIE_NAMES = ['_ga', '_ga_TEST123', '_gid']
+const IP_ADDRESS = /^[\d.]+$/
+
+/**
+ * Where GA may set its cookies for the host: on the host itself, and on each
+ * parent domain short of the top-level one, as GA's automatic cookie domain
+ * does. The service removes them from all of these. localhost, as locally
+ * and in CI, has no parent domain; a deployed environment's host has several.
+ *
+ * @param {string} hostname
+ * @returns {Array<{ domain: string }>}
+ */
+function analyticsCookieDomains(hostname) {
+  const hostOnly = { domain: hostname }
+  if (!hostname.includes('.') || IP_ADDRESS.test(hostname)) {
+    return [hostOnly]
+  }
+  const labels = hostname.split('.')
+  const parents = labels
+    .slice(1, -1)
+    .map((_, i) => ({ domain: `.${labels.slice(i + 1).join('.')}` }))
+  return [hostOnly, ...parents]
+}
 
 /**
  * The GOV.UK cookie banner every page but the Cookies page shows until the
@@ -91,19 +114,26 @@ export class CookieBannerPage extends BasePage {
   }
 
   /**
-   * Set Google Analytics cookies as GA would, on the service's host, so a
-   * test can see whether the service removes them.
+   * Set Google Analytics cookies as GA would, on the service's host and each
+   * of its parent domains, so a test can see whether the service removes
+   * them. Checks the browser holds them all, and returns how many it set.
    */
   async addAnalyticsCookies(baseUrl) {
     const { hostname } = new URL(baseUrl)
-    await this.page.context().addCookies(
-      ['_ga', '_ga_TEST123', '_gid'].map((name) => ({
+    const cookies = analyticsCookieDomains(hostname).flatMap(({ domain }) =>
+      ANALYTICS_COOKIE_NAMES.map((name) => ({
         name,
         value: 'GA1.1.123456789.1700000000',
-        domain: hostname,
+        domain,
         path: '/'
       }))
     )
+    const before = (await this.analyticsCookieNames()).length
+    await this.page.context().addCookies(cookies)
+    expect(await this.analyticsCookieNames()).toHaveLength(
+      before + cookies.length
+    )
+    return cookies.length
   }
 
   /** The names of the Google Analytics cookies the browser still holds. */
