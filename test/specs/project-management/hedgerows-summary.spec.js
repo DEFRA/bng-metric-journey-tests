@@ -71,7 +71,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     test(
       'renders hedgerow figures and targets from real backend data',
-      { tag: ['@smoke', '@happy-path'] },
+      { tag: ['@smoke', '@happy-path', '@cross-browser'] },
       async ({ hedgerowsSummaryPage }) => {
         await hedgerowsSummaryPage.open(project.id)
 

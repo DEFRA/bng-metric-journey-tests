@@ -39,7 +39,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     test(
       'clicking "Projects" link loads the project management area',
-      { tag: ['@smoke', '@happy-path'] },
+      { tag: ['@smoke', '@happy-path', '@cross-browser'] },
       async ({ layoutPage, page }) => {
         await page.goto('/')
         await layoutPage.projectsNavLink.click()

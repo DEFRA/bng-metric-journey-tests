@@ -275,7 +275,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     test(
       'form pre-fills every saved value trimmed, and resubmitting updates them (not create-only)',
-      { tag: ['@smoke', '@happy-path'] },
+      { tag: ['@smoke', '@happy-path', '@cross-browser'] },
       async ({
         createProjectFlow,
         projectDashboardPage,

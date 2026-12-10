@@ -75,7 +75,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
     // point (BMD-1025) is exercised on the way in.
     test(
       'opens from "View area trading rules" with the caption, heading and upload button',
-      { tag: '@smoke' },
+      { tag: ['@smoke', '@cross-browser'] },
       async ({ page, areaSummaryPage, areaTradingSummaryPage }) => {
         await areaSummaryPage.open(project.id)
         await areaSummaryPage.areaTradingRulesLink().click()

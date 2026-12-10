@@ -275,7 +275,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       // section child from its own summary page.
       test(
         'each left-navigation link opens its target page',
-        { tag: '@happy-path' },
+        { tag: ['@happy-path', '@cross-browser'] },
         async ({
           page,
           areaSummaryPage,

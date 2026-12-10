@@ -179,7 +179,7 @@ The workflow has a job for each template run it is asked for: **Run Journey Test
 
 ## GitHub workflow — cross-browser regression
 
-`cross-browser-tests.yml` (**Run Cross-Browser Regression Tests on GitHub**) runs about ten tests tagged `@cross-browser`, one journey through each essential page, in Chromium, Firefox, WebKit and Microsoft Edge. It runs nightly at 03:00 UTC against frontend and backend `main`, and can be dispatched with branch inputs:
+`cross-browser-tests.yml` (**Run Cross-Browser Regression Tests on GitHub**) runs between 20 and 25 tests tagged `@cross-browser`, one journey through each essential page, in Chromium, WebKit and Microsoft Edge. It runs nightly at 03:00 UTC against frontend and backend `main`, and can be dispatched with branch inputs:
 
 ```
 GitHub → Actions → Run Cross-Browser Regression Tests on GitHub → Run workflow

@@ -883,7 +883,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
     // calculation, and its Status cell showing Complete (BMD-1101).
     test(
       'AC6 Scenario A — saving with all options selected recalculates units',
-      { tag: '@smoke' },
+      { tag: ['@smoke', '@cross-browser'] },
       async ({
         createProjectFlow,
         projectDashboardPage,
