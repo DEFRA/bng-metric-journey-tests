@@ -33,6 +33,7 @@ import {
   ADVANCE_AND_DELAY_EVERY_LAYER,
   BASELINE_AREA_INCOMPLETE,
   BASELINE_INCOMPLETE_EVERY_LAYER,
+  CANAL_OUTSIDE_OVER_LIMIT,
   COMMENT_INVALID_CHARACTERS,
   COMMENT_TOO_LONG,
   DEFAULT_SITE,
@@ -1522,6 +1523,43 @@ function describeServiceTemplateChecks() {
           intro: 'one',
           problems: [
             problem('WATERCOURSES_OUTSIDE_REDLINE', { ref: 'R006', items: [] })
+          ]
+        })
+      })
+
+      // Sole journey witness for the WATERCOURSES_OUTSIDE_REDLINE wording for
+      // several watercourses (BMD-1109). Canal R006 ends 10.1 m outside the red
+      // line boundary at both stages, so the upload's baseline and
+      // post-intervention checks each refuse it, and the page lists it once
+      // per stage. The frontend's error-file/controller.test.js words this
+      // from a made-up error, and the harness holds no file with two different
+      // watercourses over their limit. Deleting this leaves nothing that shows
+      // these words from a real file's refusal.
+      test('a canal too far outside the redline boundary at both stages is refused, listed once for each', async ({
+        createProjectFlow,
+        projectDashboardPage,
+        uploadPostInterventionFileFlow,
+        errorFilePage,
+        page
+      }) => {
+        const id = await uploadToErrorFile(
+          {
+            createProjectFlow,
+            projectDashboardPage,
+            uploadPostInterventionFileFlow,
+            page
+          },
+          CANAL_OUTSIDE_OVER_LIMIT
+        )
+
+        await errorFilePage.expectDropout({
+          backHref: uploadHref(id),
+          intro: 'one',
+          problems: [
+            problem('WATERCOURSES_OUTSIDE_REDLINE', {
+              several: true,
+              items: ['R006 (baseline)', 'R006 (post-intervention)']
+            })
           ]
         })
       })
