@@ -10,8 +10,10 @@ post-intervention retention rules:
   - Hedgerow/watercourse/tree Lost -> backend excludes at import (never shown)
   - Missing / unrecognised value   -> upload rejected (/error-file)
 
-Legacy fixtures only. The BNG Service template fixtures in service-template/
-are copies of the harness's corpus, never edited here: see
+Legacy fixtures, plus the BMD-1109 watercourse tolerance cuts (see
+build_bmd1109_watercourse_tolerance_fixtures), which are BNG Service template
+files kept beside their harness sources in this folder. The fixtures in
+service-template/ are copies of the harness's corpus, never edited here: see
 service-template/README.md.
 
 GOTCHA — RTree spatial-index triggers:
@@ -898,6 +900,189 @@ def recut_culvert_baseline_conditions():
             con.close()
 
 
+# BMD-1109: a watercourse may lie outside the red line by a distance set by its
+# type (canal 10 m, ditch 5 m, culvert 0 m, no type 10 m). The harness corpus
+# has no file for the sub-cases below, so they are cut from its seed-1 files,
+# copied here unchanged. These are BNG Service template files: they have no
+# RTree triggers, so a geometry can be rewritten in place.
+_GP_ENVELOPE_BYTES = (0, 32, 48, 48, 64)
+_WATERCOURSES_BASELINE = "Watercourses Baseline"
+_WATERCOURSES_PI = "Watercourses Post-Intervention"
+
+
+def _gp_lines(blob):
+    """The rings or lines of a GeoPackage geometry blob, as (x, y) lists."""
+    import struct
+
+    def read(offset):
+        order = "<" if blob[offset] == 1 else ">"
+        kind = struct.unpack(order + "I", blob[offset + 1:offset + 5])[0] % 1000
+        offset += 5
+        (count,) = struct.unpack(order + "I", blob[offset:offset + 4])
+        offset += 4
+        if kind == 2:  # LineString
+            points = [struct.unpack(order + "dd", blob[offset + 16 * i:offset + 16 * i + 16]) for i in range(count)]
+            return [points], offset + 16 * count
+        parts = []
+        for _ in range(count):  # Polygon rings, or Multi* members
+            if kind == 3:
+                (n,) = struct.unpack(order + "I", blob[offset:offset + 4])
+                offset += 4
+                parts.append([struct.unpack(order + "dd", blob[offset + 16 * i:offset + 16 * i + 16]) for i in range(n)])
+                offset += 16 * n
+            else:
+                member, offset = read(offset)
+                parts += member
+        return parts, offset
+
+    return read(8 + _GP_ENVELOPE_BYTES[(blob[3] >> 1) & 7])[0]
+
+
+def _gp_map_points(blob, move):
+    """A copy of a LineString/MultiLineString blob with each point moved, envelope refreshed."""
+    import struct
+
+    out = bytearray(blob)
+    xs, ys = [], []
+
+    def walk(offset):
+        order = "<" if out[offset] == 1 else ">"
+        kind = struct.unpack(order + "I", out[offset + 1:offset + 5])[0] % 1000
+        offset += 5
+        (count,) = struct.unpack(order + "I", out[offset:offset + 4])
+        offset += 4
+        if kind != 2:
+            for _ in range(count):
+                offset = walk(offset)
+            return offset
+        for _ in range(count):
+            x, y = move(*struct.unpack(order + "dd", out[offset:offset + 16]))
+            out[offset:offset + 16] = struct.pack(order + "dd", x, y)
+            xs.append(x)
+            ys.append(y)
+            offset += 16
+        return offset
+
+    envelope = (out[3] >> 1) & 7
+    walk(8 + _GP_ENVELOPE_BYTES[envelope])
+    if envelope:
+        order = "<" if out[3] & 1 else ">"
+        out[8:40] = struct.pack(order + "dddd", min(xs), max(xs), min(ys), max(ys))
+    return bytes(out)
+
+
+def _nearest_on_redline(con, point):
+    """(distance, nearest point) from `point` to the red line boundary's edge."""
+    best = None
+    for (blob,) in con.execute('SELECT geom FROM "Red Line Boundary"'):
+        for ring in _gp_lines(blob):
+            for (ax, ay), (bx, by) in zip(ring, ring[1:]):
+                dx, dy = bx - ax, by - ay
+                t = max(0, min(1, ((point[0] - ax) * dx + (point[1] - ay) * dy) / (dx * dx + dy * dy)))
+                near = (ax + t * dx, ay + t * dy)
+                d = ((point[0] - near[0]) ** 2 + (point[1] - near[1]) ** 2) ** 0.5
+                if best is None or d < best[0]:
+                    best = (d, near)
+    return best
+
+
+def _watercourse_geom(con, table, ref):
+    return con.execute(f'SELECT geom FROM "{table}" WHERE "Habitat Ref"=?', (ref,)).fetchone()[0]
+
+
+def _move_watercourse_out(con, ref, metres):
+    """Move a baseline watercourse lying along the red line `metres` further out."""
+    blob = _watercourse_geom(con, _WATERCOURSES_BASELINE, ref)
+    line = _gp_lines(blob)[0]
+    mid = line[len(line) // 2]
+    distance, near = _nearest_on_redline(con, mid)
+    ux, uy = (mid[0] - near[0]) / distance, (mid[1] - near[1]) / distance
+    con.execute(
+        f'UPDATE "{_WATERCOURSES_BASELINE}" SET geom=? WHERE "Habitat Ref"=?',
+        (_gp_map_points(blob, lambda x, y: (x + ux * metres, y + uy * metres)), ref),
+    )
+
+
+def _inside_redline(con, point):
+    """Whether `point` lies inside the red line boundary (even-odd ray cast)."""
+    inside = False
+    for (blob,) in con.execute('SELECT geom FROM "Red Line Boundary"'):
+        for ring in _gp_lines(blob):
+            for (x1, y1), (x2, y2) in zip(ring, ring[1:]):
+                if (y1 > point[1]) != (y2 > point[1]) and point[0] < (x2 - x1) * (point[1] - y1) / (y2 - y1) + x1:
+                    inside = not inside
+    return inside
+
+
+def _end_culvert_on_redline(con, ref):
+    """Pull each vertex of a culvert that lies outside onto the red line, at both stages."""
+    for table in (_WATERCOURSES_BASELINE, _WATERCOURSES_PI):
+        blob = _watercourse_geom(con, table, ref)
+        moved = _gp_map_points(
+            blob,
+            lambda x, y: (x, y) if _inside_redline(con, (x, y)) else _nearest_on_redline(con, (x, y))[1],
+        )
+        new_line = _gp_lines(moved)[0]
+        length = sum(((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** 0.5 for a, b in zip(new_line, new_line[1:]))
+        con.execute(
+            f'UPDATE "{table}" SET geom=?, "Length"=? WHERE "Habitat Ref"=?',
+            (moved, length, ref),
+        )
+
+
+def build_bmd1109_watercourse_tolerance_fixtures():
+    """BMD-1109 sub-cases the harness corpus lacks, each cut from a seed-1 file.
+
+      - canal-wholly-outside-within-limit: the 2.5 m-out ditch R002 retyped Canals (AC2)
+      - canal-wholly-outside-at-limit: that canal moved 7.5 m further, to exactly 10 m (AC2)
+      - ditch-wholly-outside-at-limit: the 2.5 m-out ditch R002 moved to exactly 5 m (AC5)
+      - culvert-on-boundary: culvert R001's outside end pulled onto the red line (AC8)
+      - untyped-watercourse-wholly-outside-within-limit-baseline: the untyped R002
+        given the 2.5 m-out ditch's line (AC10)
+    """
+    print("\nBMD-1109 watercourse tolerance fixtures:")
+    ditch_outside = "ditch-wholly-outside-within-limit.gpkg"
+
+    def cut(src_name, dst_name, change):
+        shutil.copyfile(EX / src_name, EX / dst_name)
+        con = sqlite3.connect(EX / dst_name)
+        try:
+            change(con)
+            con.commit()
+            print(f"  {dst_name}")
+        finally:
+            con.close()
+
+    def retype_canal(con):
+        con.execute(
+            f'UPDATE "{_WATERCOURSES_BASELINE}" SET "Baseline River Type"=\'Canals\' '
+            "WHERE \"Habitat Ref\"='R002'"
+        )
+
+    def untyped_alongside(con):
+        source = sqlite3.connect(EX / ditch_outside)
+        try:
+            blob, length = source.execute(
+                f'SELECT geom, "Length" FROM "{_WATERCOURSES_BASELINE}" WHERE "Habitat Ref"=\'R002\''
+            ).fetchone()
+        finally:
+            source.close()
+        con.execute(
+            f'UPDATE "{_WATERCOURSES_BASELINE}" SET geom=?, "Length"=? WHERE "Habitat Ref"=\'R002\'',
+            (blob, length),
+        )
+
+    cut(ditch_outside, "canal-wholly-outside-within-limit.gpkg", retype_canal)
+    cut("canal-wholly-outside-within-limit.gpkg", "canal-wholly-outside-at-limit.gpkg",
+        lambda con: _move_watercourse_out(con, "R002", 7.5))
+    cut(ditch_outside, "ditch-wholly-outside-at-limit.gpkg",
+        lambda con: _move_watercourse_out(con, "R002", 2.5))
+    cut("culvert-outside.gpkg", "culvert-on-boundary.gpkg",
+        lambda con: _end_culvert_on_redline(con, "R001"))
+    cut("untyped-watercourse-outside-at-limit-baseline.gpkg",
+        "untyped-watercourse-wholly-outside-within-limit-baseline.gpkg", untyped_alongside)
+
+
 if __name__ == "__main__":
     recut_mixed_fixture()
     build_lost_tree_fixture()
@@ -920,5 +1105,6 @@ if __name__ == "__main__":
     recut_culvert_baseline_conditions()
     build_bmd1195_incomplete_baseline_fixtures()
     build_bmd1050_created_watercourse_fixtures()
+    build_bmd1109_watercourse_tolerance_fixtures()
     rewrite_template_tree_words()
     print("\nDone.")
