@@ -6315,7 +6315,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
       // alone: its parent keeps its reference, and the link still finds it.
       test(
         'saving a new reference on a Retained area habitat trims it, returns to the area page and leaves the units and its parent alone',
-        { tag: ['@smoke', '@happy-path'] },
+        { tag: ['@smoke', '@happy-path', '@cross-browser'] },
         async ({ page, postInterventionHabitatDetailsPage: details }) => {
           const ref = SERVICE_TEMPLATE_RENAMED_RETAINED_AREA
           const newRef = `${ref}-NEW`

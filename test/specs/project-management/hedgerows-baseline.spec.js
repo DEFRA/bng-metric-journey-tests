@@ -107,7 +107,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
     // without adding per-feature assertions to the backend's real-upload test.
     test(
       'lists every baseline hedgerow, sorted by ref, with formatted values',
-      { tag: ['@smoke', '@happy-path'] },
+      { tag: ['@smoke', '@happy-path', '@cross-browser'] },
       async ({ hedgerowsBaselinePage }) => {
         await hedgerowsBaselinePage.open(project.id)
 

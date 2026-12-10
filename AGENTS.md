@@ -403,11 +403,11 @@ The rest are caught differently:
 
 ### @cross-browser — what to tag
 
-`@cross-browser` selects the small set the nightly cross-browser workflow runs in Chromium, Firefox, WebKit and Microsoft Edge (see **Cross-browser regression**). It is an **additional** tag, like `@happy-path`. Keep the set at about ten tests:
+`@cross-browser` selects the set the nightly cross-browser workflow runs in Chromium, WebKit and Microsoft Edge (see **Cross-browser regression**). It is an **additional** tag, like `@happy-path`. Keep the set between 20 and 25 tests:
 
 - **One representative journey per essential page or behaviour.** Prefer tests that exercise what differs between browsers: form submits, file inputs and uploads, downloads, client-side JavaScript (sortable grids, tabs, focus), and navigation between pages. Do not tag a passive render that another tagged test already passes through.
 - **Independently runnable.** It must pass when selected alone, in any order (`PROFILE=@cross-browser`).
-- **Runs in the service-template run**, which the workflow uses. Never tag a `@legacy-only` test.
+- **Runs in the service-template run**, which the workflow uses. Never tag a `@legacy-only` test, nor one inside a describe tagged `@legacy-only`: it drops out of the run silently. After tagging, check the count with `SERVICE_TEMPLATE_ENABLED=true PROFILE=@cross-browser RUN_MODE=github npx playwright test --list`.
 - **Put it on the test**, not on a describe, so adding one never pulls in its siblings.
 
 If a test cannot run in one browser, skip it there with `test.skip(process.env.BROWSER === '…', '<reason>')`, as `define-project-name.spec.js` does for Firefox. Do not remove the tag.
@@ -490,12 +490,12 @@ The override recreates the backend and the frontend with their Postgres, S3, CDP
 
 ### Cross-browser regression
 
-`.github/workflows/cross-browser-tests.yml` runs the tests tagged `@cross-browser` (see **@cross-browser — what to tag**) in all four browsers: Chromium, Firefox, WebKit and Microsoft Edge. It runs only nightly against frontend and backend `main`, and on manual dispatch with branch inputs. It never runs on a PR, so it is never a PR check; a change to a tagged test or to `test/utils/browser.js` is caught by the next nightly run, or by dispatching the workflow from the branch. It is independent of `journey-tests.yml`: each browser is its own job that builds its own stack in the service-template run and uploads its own report and logs (`playwright-report-<browser>`), and one browser failing never cancels the others.
+`.github/workflows/cross-browser-tests.yml` runs the tests tagged `@cross-browser` (see **@cross-browser — what to tag**) in three browsers: Chromium, WebKit and Microsoft Edge. Firefox is left out of it; `BROWSER=firefox` still works locally and in a dispatched journey-tests run. It runs only nightly against frontend and backend `main`, and on manual dispatch with branch inputs. It never runs on a PR, so it is never a PR check; a change to a tagged test or to `test/utils/browser.js` is caught by the next nightly run, or by dispatching the workflow from the branch. It is independent of `journey-tests.yml`: each browser is its own job that builds its own stack in the service-template run and uploads its own report and logs (`playwright-report-<browser>`), and one browser failing never cancels the others.
 
 `BROWSER` is read in `test/utils/browser.js`, which `playwright.config.js` and `auth.setup.js` both use. `msedge` is Microsoft Edge, run as Chromium on the `msedge` channel. It is the installed browser, not a Playwright build, so install it with `npx playwright install msedge` (add `--force` if Edge is already installed, as it is on GitHub runners). Any other value stops the run.
 
 ```sh
-for b in chromium firefox webkit msedge; do
+for b in chromium webkit msedge; do
   BROWSER=$b SERVICE_TEMPLATE_ENABLED=true PROFILE=@cross-browser npm run test:github
 done
 ```

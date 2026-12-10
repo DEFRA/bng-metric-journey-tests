@@ -236,7 +236,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     test(
       'lists each flagged habitat with its stage, type, worded flags in code order and supporting information',
-      { tag: '@smoke' },
+      { tag: ['@smoke', '@cross-browser'] },
       async ({ flagsPage }) => {
         await flagsPage.open(project.id)
 
