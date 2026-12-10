@@ -10,6 +10,7 @@ import {
   AREA_CREATED_INCOMPLETE,
   AREA_ENHANCED_INCOMPLETE,
   AREA_ENHANCED_SIGNIFICANCE_BLANK,
+  AREA_SPLIT_ENHANCED_INCOMPLETE,
   AREA_TRADING_DEFICIT,
   AREA_TRADING_DEFICIT_BASELINE,
   BASELINE_STAGE_INCOMPLETE,
@@ -449,6 +450,20 @@ export function getServiceTemplateIncompleteEnhancementsProject(browser) {
   return getServiceTemplatePostInterventionProject(
     browser,
     AREA_ENHANCED_INCOMPLETE
+  )
+}
+
+/**
+ * The split-parcel site with H008's Enhanced part H008b saved Incomplete,
+ * beside its Retained part H008a and its part H008c lost to development:
+ * split-parcel-enhanced-significance-blank.gpkg.
+ */
+export function getServiceTemplatePartlyLostIncompleteEnhancementProject(
+  browser
+) {
+  return getServiceTemplatePostInterventionProject(
+    browser,
+    AREA_SPLIT_ENHANCED_INCOMPLETE
   )
 }
 

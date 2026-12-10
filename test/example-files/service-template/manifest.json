@@ -1,6 +1,6 @@
 {
   "description": "Each file here is a copy of a file in bng-metric-harness/example-files/service-template/ (source), built by the harness's corpus recipes or bng-library's generator; its README says how. Refresh them with npm run check:fixtures -- --sync, never by hand.",
-  "harnessCommit": "26c934fc02c1d90207c7f2fcac4908860a6e3387",
+  "harnessCommit": "7fac33bcfeb5474e0bf6557e802559d411b43f90",
   "files": [
     {
       "file": "small-site-baseline.gpkg",
@@ -439,6 +439,12 @@
       "source": "permutations/data-completeness/invalid-data-incomplete.gpkg",
       "sha256": "10912578eb69cfa32160c6fba1d65fa46dafd6ec56ac6cbaf588050b282d38ec",
       "for": "H004 to H006, Enhanced Other neutral grassland with no target condition or strategic significance: accepted, each saved Incomplete with zero units"
+    },
+    {
+      "file": "split-parcel-enhanced-significance-blank.gpkg",
+      "source": "incomplete/split-parcel-enhanced-significance-blank.gpkg",
+      "sha256": "e3fb42c660ae474a1883a95785b49d1b3ec7fc5f0f081e27f2f7f72e40092f3e",
+      "for": "H008 split into H008a Retained, H008b Enhanced with no proposed strategic significance (saved Incomplete) and H008c lost to development: H008's Enhanced and Lost units cannot be shown, with a Lost size above zero"
     },
     {
       "file": "long-and-padded-refs.gpkg",

@@ -3,7 +3,8 @@ import { STORAGE_STATE, skipInE2e } from '@utils/env.js'
 import {
   getRunAllUnitTypesPostInterventionProject,
   getRunAllUnitTypesProject,
-  getServiceTemplateIncompleteEnhancementsProject
+  getServiceTemplateIncompleteEnhancementsProject,
+  getServiceTemplatePartlyLostIncompleteEnhancementProject
 } from '@utils/run-projects.js'
 import { SERVICE_TEMPLATE_ONLY } from '@utils/template-run.js'
 
@@ -23,6 +24,15 @@ const OUTCOME_FIGURE = /^\d+\.\d{2} \(([^)]+)\)$/u
 // strategic significance, so they are saved Incomplete: only their parents'
 // enhanced and lost units cannot be worked out.
 const INCOMPLETE_ENHANCEMENT_PARENTS = new Set(['H004', 'H005', 'H006'])
+// split-parcel-enhanced-significance-blank.gpkg's split habitat: H008a
+// Retained, H008b Enhanced and saved Incomplete, H008c lost to development.
+const SPLIT_PARCEL = 'H008'
+
+/** The size in a grid's "{units} ({size})" cell, failing on any other text. */
+function sizeOf(cell, label) {
+  expect(cell, label).toMatch(OUTCOME_FIGURE)
+  return OUTCOME_FIGURE.exec(cell)[1]
+}
 
 /**
  * The habitat's retained, enhanced and lost cells on its baseline grid, by
@@ -97,9 +107,9 @@ test.describe(
     }
 
     // Each parent of an Incomplete enhancement shows "No data" before the
-    // size the grid shows for its enhanced and lost units, unless that size
-    // is zero; every other habitat on the grid, trees included, shows exactly
-    // its grid row.
+    // size the grid shows for its enhanced units, and, as it is enhanced
+    // whole, the grid's zero for its lost units; every other habitat on the
+    // grid, trees included, shows exactly its grid row.
     test('AC5: enhanced and lost units show "No data", with their size, where an enhanced habitat is incomplete', async ({
       browser,
       areaBaselinePage,
@@ -132,22 +142,46 @@ test.describe(
           continue
         }
         expect(values.Retained, `${ref} Retained`).toBe(outcomes.Retained)
-        for (const label of ['Enhanced', 'Lost']) {
-          expect(outcomes[label], `${ref} ${label} on the grid`).toMatch(
-            OUTCOME_FIGURE
-          )
-          const [, size] = OUTCOME_FIGURE.exec(outcomes[label])
-          // A share of no size has no units to hide, so its zero is shown: a
-          // habitat enhanced whole loses nothing.
-          const expected =
-            Number.parseFloat(size) === 0
-              ? outcomes[label]
-              : `${NO_DATA} (${size})`
-          expect(values[label], `${ref} ${label}`).toBe(expected)
-        }
-        // Each is enhanced whole, so its Enhanced units are always hidden.
-        expect(values.Enhanced, `${ref} Enhanced`).toMatch(/^No data \(/u)
+        expect(values.Enhanced, `${ref} Enhanced`).toBe(
+          `${NO_DATA} (${sizeOf(outcomes.Enhanced, `${ref} Enhanced on the grid`)})`
+        )
+        // Enhanced whole, so it loses nothing: a share of no size has no
+        // units to hide, and its zero is shown as the grid shows it.
+        expect(
+          Number.parseFloat(sizeOf(outcomes.Lost, `${ref} Lost on the grid`)),
+          `${ref} Lost size`
+        ).toBe(0)
+        expect(values.Lost, `${ref} Lost`).toBe(outcomes.Lost)
       }
+    })
+
+    // H008 is split into a Retained part, a part Enhanced with no proposed
+    // strategic significance, and a part lost to development, so its Lost
+    // share has a size: its units, as the enhanced units, cannot be shown.
+    test('AC5: lost units show "No data", with their size, where a partly lost habitat has an incomplete enhancement', async ({
+      browser,
+      areaBaselinePage,
+      baselineHabitatDetailsPage,
+      page
+    }) => {
+      const project =
+        await getServiceTemplatePartlyLostIncompleteEnhancementProject(browser)
+      await areaBaselinePage.open(project.id)
+      const outcomes = await gridOutcomes(areaBaselinePage, SPLIT_PARCEL)
+      const href = await areaBaselinePage
+        .refLink(SPLIT_PARCEL)
+        .getAttribute('href')
+
+      await page.goto(href)
+      const { values } = await baselineHabitatDetailsPage.outcomeRows()
+
+      expect(values.Retained).toBe(outcomes.Retained)
+      const lostSize = sizeOf(outcomes.Lost, 'Lost on the grid')
+      expect(Number.parseFloat(lostSize), 'Lost size').toBeGreaterThan(0)
+      expect(values.Lost).toBe(`${NO_DATA} (${lostSize})`)
+      expect(values.Enhanced).toBe(
+        `${NO_DATA} (${sizeOf(outcomes.Enhanced, 'Enhanced on the grid')})`
+      )
     })
   }
 )
