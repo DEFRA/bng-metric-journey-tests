@@ -183,6 +183,11 @@ export const TREE_CREATED_NO_HABITAT_TYPE = `${DIR}/tree-created-no-habitat-type
 // strategic significance: each saved Incomplete, with no units.
 export const AREA_ENHANCED_INCOMPLETE = `${DIR}/invalid-data-incomplete.gpkg`
 
+// H008 split into H008a Retained, H008b Enhanced with no proposed strategic
+// significance (saved Incomplete) and H008c lost to development: an
+// incomplete enhancement beside a loss, where the file above enhances whole.
+export const AREA_SPLIT_ENHANCED_INCOMPLETE = `${DIR}/split-parcel-enhanced-significance-blank.gpkg`
+
 // HG001 Enhanced into a hedgerow type the metric does not allow, so its
 // proposed values are nulled and it is saved Incomplete; HG002 and HG003 are
 // Enhanced and Complete.
