@@ -42,8 +42,8 @@ import {
 import { openPiTabFor } from '@utils/post-intervention-grid.js'
 import {
   WATERCOURSE_UNIT_LOSS_ACTION,
-  WATERCOURSE_UNIT_LOSS_ACTION_LINK,
-  WATERCOURSE_UNIT_LOSS_ERROR
+  WATERCOURSE_UNIT_LOSS_ERROR,
+  watercourseUnitLossActionLink
 } from '@utils/habitat-error-texts.js'
 import { SMALL_SITE_BASELINE } from '@utils/service-template-files.js'
 import {
@@ -2053,7 +2053,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         // BMD-1073 AC1, BMD-1228: the link opens R006's details page, which
         // shows the error, and the units it still delivers (not zero).
         await projectSummaryPage
-          .actionLink(WATERCOURSE_UNIT_LOSS_ACTION_LINK)
+          .actionLink(watercourseUnitLossActionLink('R006'))
           .click()
         await expect(page).toHaveURL(/\/post-intervention-habitat-details\?/)
         await expect(

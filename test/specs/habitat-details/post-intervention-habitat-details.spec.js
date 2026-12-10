@@ -41,7 +41,8 @@ import {
 import { gridRefName } from '@utils/habitat-ref-display.js'
 import {
   WATERCOURSE_UNIT_LOSS_ACTION,
-  WATERCOURSE_UNIT_LOSS_ERROR
+  WATERCOURSE_UNIT_LOSS_ERROR,
+  watercourseUnitLossActionLink
 } from '@utils/habitat-error-texts.js'
 import {
   FLAG1_TEXT,
@@ -8662,9 +8663,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
   // The unit loss check is run again for the one watercourse each time it is
   // saved (BMD-1073 AC1, BMD-1228 AC3). watercourse-enhancement-unit-loss.gpkg:
   // the Enhanced R006 is uploaded with 0.69 units against 0.77 on its baseline,
-  // held down by the Major and Moderate/Minor encroachment it keeps. It is the
-  // file's only watercourse that loses units, and its Actions row does not name
-  // it, so a summary with no unit loss row is one with none for R006.
+  // held down by the Major and Moderate/Minor encroachment it keeps.
   //
   // Sole journey witness that a save re-runs the check and the pages show its
   // result. The backend's enhanced-watercourse-edit.test.js covers the rule on
@@ -8724,6 +8723,9 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         expect(await projectSummaryPage.actionDescriptions()).not.toContain(
           WATERCOURSE_UNIT_LOSS_ACTION
         )
+        await expect(
+          projectSummaryPage.actionLink(watercourseUnitLossActionLink(ref))
+        ).toHaveCount(0)
 
         // Its uploaded encroachments back: 0.69 units, and the error again.
         await saveEncroachments('Major', 'Moderate/Minor')
@@ -8735,6 +8737,9 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         expect(await projectSummaryPage.actionDescriptions()).toContain(
           WATERCOURSE_UNIT_LOSS_ACTION
         )
+        await expect(
+          projectSummaryPage.actionLink(watercourseUnitLossActionLink(ref))
+        ).toBeVisible()
       })
     }
   )
