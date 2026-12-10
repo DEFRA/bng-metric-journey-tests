@@ -2256,8 +2256,9 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
             // The file's legacy label, mapped to Low (frontend PR#448).
             significance: 'Low',
             condition: '',
-            advance: '',
-            delay: ''
+            // Blank in the file, saved as 0 (BMD-1207).
+            advance: '0',
+            delay: '0'
           })
           await expectCreatedAreaValues(details, {
             distinctiveness: 'Medium (4)',
@@ -2810,6 +2811,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
             type: '',
             significance: '',
             condition: '',
+            // Blank, and with no habitat type BMD-1207 keeps it null.
             advance: '',
             delay: ''
           })
@@ -3747,8 +3749,9 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           type: CREATED_HEDGEROW_SELECTIONS.type,
           significance: '',
           condition: '',
-          advance: '',
-          delay: ''
+          // Blank in the file, saved as 0 (BMD-1207).
+          advance: '0',
+          delay: '0'
         })
         await expectCreatedAreaValues(details, {
           ...CREATED_HEDGEROW_VALUES,
@@ -4644,8 +4647,9 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           condition: '',
           watercourse: '',
           riparian: '',
-          advance: '',
-          delay: ''
+          // Blank in the file, saved as 0 (BMD-1207).
+          advance: '0',
+          delay: '0'
         })
         await expectCreatedAreaValues(details, {
           ...CREATED_WATERCOURSE_VALUES,
