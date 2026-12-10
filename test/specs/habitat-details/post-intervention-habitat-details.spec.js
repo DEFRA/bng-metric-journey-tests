@@ -35,9 +35,14 @@ import {
   TRADING_ALL_MET,
   TREE_CREATED_NO_HABITAT_TYPE,
   WATERCOURSE_ENCROACHMENT_REDUCED,
-  WATERCOURSE_ENHANCED_CULVERT
+  WATERCOURSE_ENHANCED_CULVERT,
+  WATERCOURSE_ENHANCEMENT_UNIT_LOSS
 } from '@utils/service-template-files.js'
 import { gridRefName } from '@utils/habitat-ref-display.js'
+import {
+  WATERCOURSE_UNIT_LOSS_ERROR,
+  watercourseUnitLossAction
+} from '@utils/habitat-error-texts.js'
 import {
   FLAG1_TEXT,
   FLAG2_TEXT,
@@ -8648,6 +8653,86 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           Delay: '2 years',
           'Final time to target': '12 years (0.6521203607)'
         })
+      })
+    }
+  )
+
+  // ─── Watercourse enhancement unit loss (BMD-1073) ─────────────────────────
+
+  // The unit loss check is run again for the one watercourse each time it is
+  // saved (BMD-1073 AC1, BMD-1228 AC3). watercourse-enhancement-unit-loss.gpkg:
+  // the Enhanced R006 is uploaded with 0.69 units against 0.77 on its baseline,
+  // held down by the Major and Moderate/Minor encroachment it keeps.
+  //
+  // Sole journey witness that a save re-runs the check and the pages show its
+  // result. The backend's enhanced-watercourse-edit.test.js covers the rule on
+  // the edit path with its persistence mocked (setProjectFeature), and the
+  // frontend renders the error from fabricated features, so nothing else shows
+  // a saved edit clearing or raising it. Do not delete without a backend
+  // integration test that saves an Enhanced watercourse edit and reads
+  // enhancementUnitLoss back from Postgres.
+  test.describe(
+    'Post-intervention habitat details — BNG Service template watercourse enhancement unit loss',
+    { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
+    () => {
+      test.use({ storageState: STORAGE_STATE })
+      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+      test.describe.configure({ timeout: SHARED_BUILD_TEST_TIMEOUT })
+
+      // Its own copy of the file, as the test saves R006. A retry restarts
+      // the worker, so it builds a fresh copy too.
+      let projectId
+      test.beforeAll(async ({ browser }) => {
+        ;({ id: projectId } = await buildPostInterventionOnlyProject(
+          browser,
+          WATERCOURSE_ENHANCEMENT_UNIT_LOSS
+        ))
+      })
+
+      test('saving an Enhanced watercourse clears its unit loss error once it gains units, and raises it again once it loses them', async ({
+        page,
+        postInterventionHabitatDetailsPage: details,
+        projectSummaryPage
+      }) => {
+        const ref = ST_ENHANCED_WATERCOURSE_REF
+        const saveEncroachments = async (watercourse, riparian) => {
+          await openPiFeatureDetails(page, projectId, 'watercourse', ref)
+          await details.watercourseEncroachmentSelect.selectOption(watercourse)
+          await details.riparianEncroachmentSelect.selectOption(riparian)
+          await details.saveButton.click()
+          await expectOnPiPage(page, projectId, 'watercourse')
+          await openPiFeatureDetails(page, projectId, 'watercourse', ref)
+        }
+
+        await openPiFeatureDetails(page, projectId, 'watercourse', ref)
+        await expect(details.errorItems).toHaveText([
+          WATERCOURSE_UNIT_LOSS_ERROR
+        ])
+
+        // With no encroachment it delivers 1.54 units, more than its
+        // baseline's 0.77: the error goes from its page and the summary.
+        await saveEncroachments(
+          'No Encroachment',
+          'No Encroachment/No Encroachment'
+        )
+        await expect(details.habitatUnitsValue).toHaveText('1.54')
+        await expect(details.errorsPanel).toBeHidden()
+        await projectSummaryPage.open(projectId)
+        await expect(projectSummaryPage.actionsTable).toBeVisible()
+        expect(await projectSummaryPage.actionDescriptions()).not.toContain(
+          watercourseUnitLossAction(ref)
+        )
+
+        // Its uploaded encroachments back: 0.69 units, and the error again.
+        await saveEncroachments('Major', 'Moderate/Minor')
+        await expect(details.habitatUnitsValue).toHaveText('0.69')
+        await expect(details.errorItems).toHaveText([
+          WATERCOURSE_UNIT_LOSS_ERROR
+        ])
+        await projectSummaryPage.open(projectId)
+        expect(await projectSummaryPage.actionDescriptions()).toContain(
+          watercourseUnitLossAction(ref)
+        )
       })
     }
   )

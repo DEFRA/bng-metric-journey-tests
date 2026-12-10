@@ -34,6 +34,7 @@ import {
   WATERCOURSE_DEGRADED,
   WATERCOURSE_DEGRADED_BASELINE,
   WATERCOURSE_ENHANCED_SHORTER,
+  WATERCOURSE_ENHANCEMENT_UNIT_LOSS,
   WATERCOURSE_LOW_DEFICIT,
   WATERCOURSE_PROPOSED_ENCROACHMENT_BLANK,
   WATERCOURSE_REMEANDERED,
@@ -557,6 +558,18 @@ export function getServiceTemplateAdvanceAndDelayEveryLayerProject(browser) {
   return getServiceTemplatePostInterventionProject(
     browser,
     ADVANCE_AND_DELAY_EVERY_LAYER
+  )
+}
+
+/**
+ * The default site with the Enhanced R006 saved Complete with a watercourse
+ * enhancement unit loss error (BMD-1073), beside the Enhanced R004, which
+ * gains units and has none: watercourse-enhancement-unit-loss.gpkg.
+ */
+export function getServiceTemplateWatercourseUnitLossProject(browser) {
+  return getServiceTemplatePostInterventionProject(
+    browser,
+    WATERCOURSE_ENHANCEMENT_UNIT_LOSS
   )
 }
 

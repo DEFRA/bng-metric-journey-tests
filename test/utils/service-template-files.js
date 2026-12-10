@@ -165,6 +165,11 @@ export const DATA_COMPLETE = `${DIR}/data-complete.gpkg`
 // and the hedgerow and watercourse ones Met.
 export const NET_GAIN_MET = `${DIR}/net-gain-met.gpkg`
 
+// The default site with the Enhanced R006 saved Complete with a watercourse
+// enhancement unit loss error (BMD-1073): 0.69 units against 0.77 on its
+// baseline. The Enhanced R004 gains units (0.87 against 0.66), with no error.
+export const WATERCOURSE_ENHANCEMENT_UNIT_LOSS = `${DIR}/watercourse-enhancement-unit-loss.gpkg`
+
 // Watercourses gaining 2.7%: above zero and below the 10% target.
 export const WATERCOURSE_ENHANCED_SHORTER = `${DIR}/watercourse-enhanced-shorter.gpkg`
 

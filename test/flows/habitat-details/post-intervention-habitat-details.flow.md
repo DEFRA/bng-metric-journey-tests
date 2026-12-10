@@ -214,6 +214,41 @@ post-intervention habitat, not the baseline (e.g. area H3 in
   _supporting information on a tree_ (Enhanced tree T005 save). Refusals and the 999 boundary
   share the Created form and its rule, and are left to the Created and baseline tests.
 
+### Errors panel — watercourse enhancement unit loss (BMD-1073 / BMD-1228) `[IMPLEMENTED]`
+
+Backend PR#777 (BMD-1073, 2026-12-09) saves `enhancementUnitLoss` on every post-intervention
+watercourse: `true` on an Enhanced one whose post-intervention units are less than the
+baseline units for the length it enhances, `false` otherwise. It is an error, not an orange
+flag or an incomplete status: the watercourse stays Complete and its units still count.
+Frontend PR#605 (BMD-1228, 2026-12-10) shows it in an Errors panel (`errors-card`,
+`data-testid="habitat-errors"`, an `<h2>` "Errors" over a bulleted list) above the Flags panel,
+drawn as the Flags panel is with a red bar. Its one item reads `Post-intervention units for
+this enhanced watercourse must be higher than its baseline units.` No error, no panel.
+
+- **Which habitats show it:** an Enhanced watercourse only (`HABITAT_ERRORS`,
+  `src/server/common/helpers/habitat-errors.js`), whatever any other feature's field says.
+- **Saved, not typed:** the panel reads the stored feature. A successful save of the Enhanced
+  watercourse form (Step 9, Step 11) re-runs the check for that one watercourse in the backend
+  (`recomputeEnhancedWatercourseEdit`, and the whole document is re-derived for a BNG Service
+  template upload), and the reopened page shows the result.
+- **The comparison (backend only):** the baseline units are the baseline watercourse's units ×
+  (the shorter of the length being enhanced and the drawn length ÷ baseline length). The
+  length being enhanced is the baseline length less any Retained parts, shared between
+  several Enhanced parts by drawn length. Equal units raise no error. It is not checked on an
+  enhancement that broke a BMD-820 rule, or whose units cannot be calculated. These rules are
+  covered by the backend's `watercourse-enhancement-unit-loss.test.js`. No journey test reaches
+  them, as no fixture splits, shortens or pairs a Retained part with an Enhanced watercourse.
+- **Journey checks:** on harness `watercourse-enhancement-unit-loss.gpkg` (R006 0.69 units
+  against 0.77 on its baseline; R004 gains, 0.87 against 0.66).
+  `project-summary.spec.js` › _actions still to do_ follows R006's Actions row to the panel,
+  with 0.69 units delivered, and finds no panel on R004.
+  `post-intervention-habitat-details.spec.js` › _BNG Service template watercourse enhancement
+  unit loss_ saves R006 with no encroachment (1.54 units: panel and Actions row gone), then
+  with its uploaded encroachment (0.69: both back). Each is the only witness for its path:
+  the upload and the save. The backend tests the save's rule with persistence mocked
+  (`enhanced-watercourse-edit.test.js`), and no integration test reads `enhancementUnitLoss`
+  back from Postgres.
+
 ### Flags panel — the habitat's saved orange flags (BMD-1133) `[IMPLEMENTED]`
 
 Frontend PR#595 (2026-12-07), restyled by PR#596 and PR#598 (BMD-1224): a grey panel with an
