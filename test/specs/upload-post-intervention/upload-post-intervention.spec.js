@@ -1498,9 +1498,10 @@ function describeServiceTemplateChecks() {
       // WATERCOURSES_OUTSIDE_REDLINE at the post-intervention upload
       // (BMD-1109): R006's new route goes 15 m outside the red line boundary,
       // further than any watercourse type may lie, while its baseline line is
-      // inside. A post-intervention watercourse is held to the distance its
-      // proposed type allows, a path the baseline upload's test of this code
-      // does not take; this is the only journey test that does.
+      // inside. It is the only journey test where the post-intervention check
+      // alone refuses a watercourse, held to the distance its proposed type
+      // allows, so the page names R006 once. The canal test below is refused at
+      // both stages instead, and so does not stand in for this one.
       test('a re-meandered watercourse whose new route goes too far outside the redline boundary is refused, naming it', async ({
         createProjectFlow,
         projectDashboardPage,
