@@ -110,6 +110,17 @@ export class PostInterventionHabitatDetailsPage extends BaselineHabitatDetailsPa
       name: 'View baseline details'
     })
 
+    // The errors saved against the habitat (BMD-1228, frontend PR#605): a
+    // card above the Flags panel, absent with none. Today its only error is
+    // an Enhanced watercourse's enhancement unit loss (BMD-1073).
+    this.errorsPanel = page.getByTestId('habitat-errors')
+    this.errorsHeading = this.errorsPanel.getByRole('heading', {
+      level: 2,
+      name: 'Errors',
+      exact: true
+    })
+    this.errorItems = this.errorsPanel.getByRole('listitem')
+
     // Placeholder page for a feature type with no details page (trees had it
     // until BMD-1172, frontend PR#475).
     this.unsupportedFeatureMessage = page.getByText(

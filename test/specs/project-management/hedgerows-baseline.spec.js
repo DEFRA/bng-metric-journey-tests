@@ -69,6 +69,11 @@ const COLUMN_HEADINGS = [
   'Lost'
 ]
 
+// BMD-1206 AC4: the three columns read "No data" on a project with no
+// post-intervention habitats, and stay blank in the totals row.
+const OUTCOME_COLUMNS = ['retained', 'enhanced', 'lost']
+const NO_OUTCOME_DATA = 'No data'
+
 // "{label} ({multiplier})". The score is REQUIRED, not optional: the controller
 // drops it only for a non-finite multiplier, which no row of a valid baseline
 // carries, and an optional group would let a regression that dropped every
@@ -102,7 +107,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
     // without adding per-feature assertions to the backend's real-upload test.
     test(
       'lists every baseline hedgerow, sorted by ref, with formatted values',
-      { tag: ['@smoke', '@happy-path'] },
+      { tag: ['@smoke', '@happy-path', '@cross-browser'] },
       async ({ hedgerowsBaselinePage }) => {
         await hedgerowsBaselinePage.open(project.id)
 
@@ -111,6 +116,15 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         await expect(hedgerowsBaselinePage.columnHeaders()).toHaveText(
           COLUMN_HEADINGS
         )
+        // BMD-1206 AC4: a baseline-only project has no figures to show, as
+        // the real backend sends no baselineOutcomes. The frontend's
+        // "No data" tests feed it a mocked payload.
+        for (const column of OUTCOME_COLUMNS) {
+          expect(await hedgerowsBaselinePage.columnValues(column)).toEqual(
+            Array(EXPECTED_HEDGEROWS).fill(NO_OUTCOME_DATA)
+          )
+          await expect(hedgerowsBaselinePage.totalsCell(column)).toHaveText('')
+        }
         await expect(hedgerowsBaselinePage.featureRows()).toHaveCount(
           EXPECTED_HEDGEROWS
         )

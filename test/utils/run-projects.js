@@ -35,6 +35,7 @@ import {
   WATERCOURSE_DEGRADED,
   WATERCOURSE_DEGRADED_BASELINE,
   WATERCOURSE_ENHANCED_SHORTER,
+  WATERCOURSE_ENHANCEMENT_UNIT_LOSS,
   WATERCOURSE_LOW_DEFICIT,
   WATERCOURSE_PROPOSED_ENCROACHMENT_BLANK,
   WATERCOURSE_REMEANDERED,
@@ -336,8 +337,9 @@ export function getServiceTemplateVeryLowDeficitProject(browser) {
 /**
  * Watercourses post-intervention stand-ins:
  *
- * - watercourses on all three tabs: the default site, whose Created R005 is
- *   left unpriced (Incomplete), and whose baseline R002 is removed;
+ * - watercourses on all three tabs: the default site, whose Created R005 has
+ *   blank timing, saved as 0 and priced (BMD-1207), and whose baseline R002
+ *   is removed;
  * - a watercourse re-meandered to a longer course than its parent:
  *   watercourse-remeandered.gpkg, which only the BNG Service template run
  *   uses.
@@ -564,13 +566,25 @@ export function getServiceTemplateBlankProposedEncroachmentProject(browser) {
 /**
  * The default site with advance and delay both set on a Created and an
  * Enhanced habitat of every unit type, so one of each is saved Incomplete:
- * advance-delay-both-set-every-layer.gpkg. The default site's own Incomplete
- * Created watercourse makes two of those.
+ * advance-delay-both-set-every-layer.gpkg. Its Created R005, with no advance
+ * or delay, is saved 0/0 and Complete (BMD-1207).
  */
 export function getServiceTemplateAdvanceAndDelayEveryLayerProject(browser) {
   return getServiceTemplatePostInterventionProject(
     browser,
     ADVANCE_AND_DELAY_EVERY_LAYER
+  )
+}
+
+/**
+ * The default site with the Enhanced R006 saved Complete with a watercourse
+ * enhancement unit loss error (BMD-1073), beside the Enhanced R004, which
+ * gains units and has none: watercourse-enhancement-unit-loss.gpkg.
+ */
+export function getServiceTemplateWatercourseUnitLossProject(browser) {
+  return getServiceTemplatePostInterventionProject(
+    browser,
+    WATERCOURSE_ENHANCEMENT_UNIT_LOSS
   )
 }
 

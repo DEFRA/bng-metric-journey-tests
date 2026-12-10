@@ -293,7 +293,7 @@ test.describe('upload-file', { tag: '@upload-file' }, () => {
 
     test(
       'submitting without choosing a file type shows the required-selection error',
-      { tag: '@smoke' },
+      { tag: ['@smoke', '@cross-browser'] },
       async ({
         createProjectFlow,
         projectDashboardPage,

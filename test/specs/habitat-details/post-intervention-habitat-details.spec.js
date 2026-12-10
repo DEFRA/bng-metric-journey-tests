@@ -29,14 +29,31 @@ import {
   AREA_ENHANCED_INCOMPLETE,
   CREATED_HEDGEROW_INCOMPLETE,
   DEFAULT_SITE,
+  EVERY_ORANGE_FLAG,
   HEDGEROW_ENHANCEMENT_NOT_POSSIBLE,
   LONG_AND_PADDED_REFS,
   TRADING_ALL_MET,
   TREE_CREATED_NO_HABITAT_TYPE,
   WATERCOURSE_ENCROACHMENT_REDUCED,
-  WATERCOURSE_ENHANCED_CULVERT
+  WATERCOURSE_ENHANCED_CULVERT,
+  WATERCOURSE_ENHANCEMENT_UNIT_LOSS
 } from '@utils/service-template-files.js'
 import { gridRefName } from '@utils/habitat-ref-display.js'
+import {
+  WATERCOURSE_UNIT_LOSS_ERROR,
+  watercourseUnitLossAction
+} from '@utils/habitat-error-texts.js'
+import {
+  FLAG1_TEXT,
+  FLAG2_TEXT,
+  FLAG3_TEXT,
+  FLAG5_TEXT,
+  FLAG6_TEXT,
+  FLAG7_TEXT,
+  FLAG8_TEXT,
+  FLAG9_TEXT,
+  FLAG10_TEXT
+} from '@utils/orange-flag-texts.js'
 import { readTileUnits } from '@utils/tile-value.js'
 import { STATUS_COMPLETE, STATUS_INCOMPLETE } from '@utils/unit-type-labels.js'
 import {
@@ -483,31 +500,40 @@ function detailsUrl({ projectId, featureId } = {}) {
   return `/post-intervention-habitat-details?${params.toString()}`
 }
 
-// The BMD-878 Back link and the BMD-935 Cancel link build their query as
-// featureId then projectId — the opposite order to detailsUrl() above.
+// A URL's path and query parameters, in name order: two links to one page
+// can list the same parameters in a different order.
+function pageAndParams(url) {
+  const { pathname, searchParams } = new URL(url, baseUrl)
+  return {
+    pathname,
+    params: [...searchParams.entries()].sort(([a], [b]) => a.localeCompare(b))
+  }
+}
+
+// "View baseline details" names the post-intervention page it is on in the
+// baseline page's returnUrl, and the baseline page's Back and Cancel go there
+// (BMD-962). That page's own query is kept whole, so a page opened from a grid
+// keeps the returnUrl that its own Back uses: `piUrl`, the page the link was
+// followed from, is compared whole, its own returnUrl included.
 //
-// Both links are the *same* computed value (`piBackHref` in the frontend's
-// common/helpers/habitat-details-controller.js), rendered twice on one page. So
-// asserting the href string alone proves nothing about which link carries it:
-// revert either assignment and a check for that string still passes off the
-// surviving link. Each link is therefore clicked here in turn.
-//
-// That is not hypothetical, and it makes this the sole witness for the Cancel
-// half (BMD-935 AC1). The frontend's own test —
-// baseline-habitat-details/controller.test.js, "Renders Cancel link to the
-// referring post-intervention habitat details page" — asserts
-// `result.toContain(<the shared href>)`, which the Back link already satisfies;
-// it cannot fail if `cancelHref` regresses to the baseline-list fallback. Do
-// not drop the Cancel assertions here until that test targets the
-// `<a ...>Cancel</a>` markup specifically.
+// Back and Cancel are the same computed value, rendered twice on one page, so
+// asserting the href string alone proves nothing about which link carries it.
+// Each link is therefore clicked here in turn. The frontend's
+// baseline-habitat-details/controller-return.test.js reads the two links
+// separately too.
 async function expectReturnLinksToPiDetails(
   page,
   baselineHabitatDetailsPage,
   postInterventionHabitatDetailsPage,
-  { projectId, featureId, heading }
+  { projectId, featureId, heading, piUrl }
 ) {
-  const expectedHref = `/post-intervention-habitat-details?featureId=${featureId}&projectId=${projectId}`
-  const expectedUrl = new URL(expectedHref, baseUrl).toString()
+  const expectedHref = new URL(page.url()).searchParams.get('returnUrl')
+  const named = new URL(expectedHref, baseUrl)
+  expect(named.pathname).toBe('/post-intervention-habitat-details')
+  expect(named.searchParams.get('featureId')).toBe(featureId)
+  expect(named.searchParams.get('projectId')).toBe(projectId)
+  expect(pageAndParams(named)).toEqual(pageAndParams(piUrl))
+  const expectedUrl = named.toString()
   const piHeading = page.getByRole('heading', { name: heading, exact: true })
 
   await expect(baselineHabitatDetailsPage.backLink).toHaveAttribute(
@@ -519,18 +545,16 @@ async function expectReturnLinksToPiDetails(
     expectedHref
   )
 
-  // BMD-935 AC1 — Cancel.
+  // Cancel.
   await baselineHabitatDetailsPage.cancelLink.click()
   await expect(page).toHaveURL(expectedUrl)
   await expect(piHeading).toBeVisible()
 
-  // Re-enter by clicking "View baseline details" again rather than navigating:
-  // the second visit needs its own Referer for the Back link to resolve the
-  // same way.
+  // Re-enter by clicking "View baseline details" again, as the user does.
   await postInterventionHabitatDetailsPage.viewBaselineLink.click()
   await expect(page).toHaveURL(BASELINE_DETAILS_URL_PATTERN)
 
-  // BMD-878 AC1 — Back.
+  // Back.
   await baselineHabitatDetailsPage.backLink.click()
   await expect(page).toHaveURL(expectedUrl)
   await expect(piHeading).toBeVisible()
@@ -1439,8 +1463,8 @@ const piDetailsHeading = (page, ref) =>
 // again in a lower condition, so it names the transition from its parent but,
 // being Created, links to no baseline (BMD-1218). R004's encroachment alone
 // increases, with 10 years created in advance; R005's condition gets worse
-// with neither advance nor delay, which saves it Incomplete. R006 is Enhanced,
-// re-meandered onto a longer route.
+// with neither advance nor delay, which BMD-1207 saves as 0 years, so it is
+// priced and Complete. R006 is Enhanced, re-meandered onto a longer route.
 // Every value below is the backend's and the frontend's for the same feature,
 // read from their code.
 const ST_RETAINED_HEDGEROW_REF = 'HG010'
@@ -1481,7 +1505,8 @@ const ST_CREATED_WATERCOURSE_VALUES = {
 // 0.1300647 km x 4 x 1.5 x 1 x 1 x 1 x 0.8 x 0.84
 const ST_CREATED_WATERCOURSE_EXACT_UNITS = 0.5244
 const ST_NO_PARENT_WATERCOURSE_REF = 'R003'
-const ST_INCOMPLETE_WATERCOURSE_REF = 'R005'
+const ST_BLANK_TIMING_WATERCOURSE_REF = 'R005'
+const ST_BLANK_TIMING_WATERCOURSE_UNITS = '0.17'
 const ST_ENHANCED_WATERCOURSE_REF = 'R006'
 // Trading-all-met's HG002, a Native hedgerow enhanced from Poor to Good: a
 // complete Enhanced hedgerow whose baseline can become another type (the
@@ -1861,11 +1886,12 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         '"View baseline details" links to the ref-matched baseline feature, whose Back and Cancel links return here',
         // @happy-path: a CDP-runnable functional journey (click through to the
         // baseline page, click Back or Cancel, land where you started). Covers
-        // the Enhanced area page too (BMD-878/BMD-935 admit either): Retained,
-        // Enhanced and Created area pages all extend
-        // layouts/pi-view-only-sections-page.njk, `viewBaselineHref` comes from
-        // the shared buildSharedPiViewOnlyFields, and the controller resolves
-        // the baseline feature by ref whatever the retention category.
+        // the Retained page only: an Enhanced habitat opens the edit form,
+        // which adds its own returnUrl to "View baseline details" (BMD-962,
+        // frontend PR#601), so its Back and Cancel are checked by the BNG
+        // Service template's "an Enhanced area habitat opens the area edit
+        // form" test. The controller resolves the baseline feature by ref
+        // whatever the retention category.
         { tag: ['@regression', '@happy-path'] },
         async ({
           browser,
@@ -1892,6 +1918,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           await expect(
             postInterventionHabitatDetailsPage.viewBaselineLink
           ).toBeVisible()
+          const piUrl = page.url()
           await postInterventionHabitatDetailsPage.viewBaselineLink.click()
           await expect(page).toHaveURL(BASELINE_DETAILS_URL_PATTERN)
 
@@ -1906,9 +1933,9 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
             'Habitat H1'
           )
 
-          // BMD-878 AC1 and BMD-935 AC1 (Retained). Reaching the baseline page
-          // by *clicking* sends a Referer, which is the only thing either
-          // link's target is derived from — a page.goto() here would silently
+          // Back and Cancel return to the post-intervention page (Retained).
+          // The baseline page is reached by clicking "View baseline details",
+          // which names that page in returnUrl; a page.goto() here would
           // exercise the baseline-list fallback instead and prove nothing.
           await expectReturnLinksToPiDetails(
             page,
@@ -1917,7 +1944,8 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
             {
               projectId: shared.id,
               featureId: shared.retainedWithBaseline,
-              heading: 'Habitat H1'
+              heading: 'Habitat H1',
+              piUrl
             }
           )
         }
@@ -2233,8 +2261,9 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
             // The file's legacy label, mapped to Low (frontend PR#448).
             significance: 'Low',
             condition: '',
-            advance: '',
-            delay: ''
+            // Blank in the file, saved as 0 (BMD-1207).
+            advance: '0',
+            delay: '0'
           })
           await expectCreatedAreaValues(details, {
             distinctiveness: 'Medium (4)',
@@ -2787,6 +2816,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
             type: '',
             significance: '',
             condition: '',
+            // No habitat type, so the import nulls its timing too.
             advance: '',
             delay: ''
           })
@@ -3724,8 +3754,9 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           type: CREATED_HEDGEROW_SELECTIONS.type,
           significance: '',
           condition: '',
-          advance: '',
-          delay: ''
+          // Blank in the file, saved as 0 (BMD-1207).
+          advance: '0',
+          delay: '0'
         })
         await expectCreatedAreaValues(details, {
           ...CREATED_HEDGEROW_VALUES,
@@ -4621,8 +4652,9 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           condition: '',
           watercourse: '',
           riparian: '',
-          advance: '',
-          delay: ''
+          // Blank in the file, saved as 0 (BMD-1207).
+          advance: '0',
+          delay: '0'
         })
         await expectCreatedAreaValues(details, {
           ...CREATED_WATERCOURSE_VALUES,
@@ -5416,6 +5448,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           )
           await details.open(project.id, featureId)
 
+          const piUrl = page.url()
           await details.viewBaselineLink.click()
           await expect(page).toHaveURL(BASELINE_DETAILS_URL_PATTERN)
           expect(new URL(page.url()).searchParams.get('featureId')).not.toBe(
@@ -5429,7 +5462,12 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
             page,
             baselineHabitatDetailsPage,
             details,
-            { projectId: project.id, featureId, heading: retainedHeading }
+            {
+              projectId: project.id,
+              featureId,
+              heading: retainedHeading,
+              piUrl
+            }
           )
         }
       )
@@ -5820,10 +5858,27 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           )
           await expect(details.habitatUnitsValue).toHaveText(units)
 
+          const piUrl = page.url()
+          const featureId = new URL(piUrl).searchParams.get('featureId')
           await details.viewBaselineLink.click()
           await expect(page).toHaveURL(BASELINE_DETAILS_URL_PATTERN)
           await expect(baselineHabitatDetailsPage.headingTitle).toHaveText(
             `Habitat ${ref}`
+          )
+
+          // BMD-962: Back and Cancel return to this edit form. Sole journey
+          // witness that the Enhanced/Created edit form's "View baseline
+          // details" names its page in returnUrl: it is built apart from the
+          // Retained page (withBaselineReturn is called on each render path in
+          // the frontend's post-intervention-habitat-details/controller.js), so
+          // the Retained tests do not cover it. Only
+          // controller-enhanced-area.test.js checks it, against mocked data.
+          await expectReturnLinksToPiDetails(
+            page,
+            baselineHabitatDetailsPage,
+            details,
+            // The edit form is headed by the bare ref (assertCreatedEditForm).
+            { projectId: project.id, featureId, heading: ref, piUrl }
           )
 
           // Each baseline is offered its own enhancements: a Low one, those
@@ -5976,13 +6031,15 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
       })
 
       const { ref, completedUnits } = SERVICE_TEMPLATE_INCOMPLETE_CREATED_AREA
+      // Incomplete for its missing condition. BMD-1207 saves its blank timing
+      // as 0, as it has a habitat type.
       const imported = {
         broad: 'Urban',
         type: 'Allotments',
         significance: 'High',
         condition: '',
-        advance: '',
-        delay: ''
+        advance: '0',
+        delay: '0'
       }
 
       test('an incomplete Created area habitat shows its saved values, default options and zero units', async ({
@@ -6263,7 +6320,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
       // alone: its parent keeps its reference, and the link still finds it.
       test(
         'saving a new reference on a Retained area habitat trims it, returns to the area page and leaves the units and its parent alone',
-        { tag: ['@smoke', '@happy-path'] },
+        { tag: ['@smoke', '@happy-path', '@cross-browser'] },
         async ({ page, postInterventionHabitatDetailsPage: details }) => {
           const ref = SERVICE_TEMPLATE_RENAMED_RETAINED_AREA
           const newRef = `${ref}-NEW`
@@ -6775,7 +6832,8 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
       })
 
       // HG015 with no target condition, advance or delay: saved Incomplete,
-      // its type and significance kept.
+      // its type and significance kept, and its blank timing saved as 0
+      // (BMD-1207).
       test('an incomplete Created hedgerow shows its saved values, default options and zero units', async ({
         browser,
         page,
@@ -6803,8 +6861,8 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         await expectCreatedAreaSelections(details, {
           ...ST_CREATED_HEDGEROW_SELECTIONS,
           condition: '',
-          advance: '',
-          delay: ''
+          advance: '0',
+          delay: '0'
         })
         await expect(
           details.targetConditionSelect.getByRole('option')
@@ -7728,9 +7786,10 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         await expect(details.viewBaselineLink).toBeHidden()
       })
 
-      // Its condition gets worse with neither advance nor delay, so it is saved
-      // Incomplete, its values kept and its timing cleared.
-      test('an incomplete Created watercourse shows its saved values, default timing and zero units', async ({
+      // Its condition gets worse with neither advance nor delay. That left it
+      // Incomplete until BMD-1207, which saves blank timing as 0 years, so it is
+      // priced and Complete, its values kept.
+      test('a Created watercourse imported with no advance or delay is saved at 0 years, priced and Complete', async ({
         browser,
         page,
         postInterventionHabitatDetailsPage: details
@@ -7740,18 +7799,21 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           await watercourseRowByRef(
             page,
             shared.id,
-            ST_INCOMPLETE_WATERCOURSE_REF
+            ST_BLANK_TIMING_WATERCOURSE_REF
           )
-        ).toMatchObject({ Status: STATUS_INCOMPLETE, Units: '0.00' })
+        ).toMatchObject({
+          Status: STATUS_COMPLETE,
+          Units: ST_BLANK_TIMING_WATERCOURSE_UNITS
+        })
         await openPiFeatureDetails(
           page,
           shared.id,
           'watercourse',
-          ST_INCOMPLETE_WATERCOURSE_REF
+          ST_BLANK_TIMING_WATERCOURSE_REF
         )
 
         await expect(details.habitatReferenceInput).toHaveValue(
-          ST_INCOMPLETE_WATERCOURSE_REF
+          ST_BLANK_TIMING_WATERCOURSE_REF
         )
         await expectCreatedAreaSelections(details, {
           type: 'Ditches',
@@ -7759,19 +7821,21 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           condition: 'Poor',
           watercourse: 'Minor',
           riparian: 'Major/Major',
-          advance: '',
-          delay: ''
+          advance: '0',
+          delay: '0'
         })
         await expectCreatedAreaValues(details, {
           distinctiveness: 'Medium (4)',
           standardTime: 'Moderate to Poor - 1 years',
           difficulty: 'Medium',
-          finalTime: '',
+          finalTime: '1 years (0.965)',
           applied: '0.67'
         })
         await expect(details.standardTimeToTargetKey).toBeVisible()
         await expect(details.finalTimeToTargetMultiplierKey).toBeVisible()
-        await expect(details.habitatUnitsValue).toHaveText('0.00')
+        await expect(details.habitatUnitsValue).toHaveText(
+          ST_BLANK_TIMING_WATERCOURSE_UNITS
+        )
         await expect(details.saveButton).toBeVisible()
         await expect(details.uploadFileButton).toBeVisible()
       })
@@ -8429,7 +8493,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           page,
           projectId,
           'watercourse',
-          ST_INCOMPLETE_WATERCOURSE_REF
+          ST_BLANK_TIMING_WATERCOURSE_REF
         )
         await details.habitatReferenceInput.fill(duplicatedRef)
         await details.saveButton.click()
@@ -8439,7 +8503,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         await unitPage.tab(CREATED).click()
         await expect(unitPage.refLink(CREATED, duplicatedRef)).toHaveCount(1)
         await expect(
-          unitPage.refLink(CREATED, ST_INCOMPLETE_WATERCOURSE_REF)
+          unitPage.refLink(CREATED, ST_BLANK_TIMING_WATERCOURSE_REF)
         ).toHaveCount(0)
         await unitPage.tab(RETAINED).click()
         await expect(unitPage.refLink(RETAINED, duplicatedRef)).toHaveCount(1)
@@ -8590,6 +8654,291 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           'Final time to target': '12 years (0.6521203607)'
         })
       })
+    }
+  )
+
+  // ─── Watercourse enhancement unit loss (BMD-1073) ─────────────────────────
+
+  // The unit loss check is run again for the one watercourse each time it is
+  // saved (BMD-1073 AC1, BMD-1228 AC3). watercourse-enhancement-unit-loss.gpkg:
+  // the Enhanced R006 is uploaded with 0.69 units against 0.77 on its baseline,
+  // held down by the Major and Moderate/Minor encroachment it keeps.
+  //
+  // Sole journey witness that a save re-runs the check and the pages show its
+  // result. The backend's enhanced-watercourse-edit.test.js covers the rule on
+  // the edit path with its persistence mocked (setProjectFeature), and the
+  // frontend renders the error from fabricated features, so nothing else shows
+  // a saved edit clearing or raising it. Do not delete without a backend
+  // integration test that saves an Enhanced watercourse edit and reads
+  // enhancementUnitLoss back from Postgres.
+  test.describe(
+    'Post-intervention habitat details — BNG Service template watercourse enhancement unit loss',
+    { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
+    () => {
+      test.use({ storageState: STORAGE_STATE })
+      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+      test.describe.configure({ timeout: SHARED_BUILD_TEST_TIMEOUT })
+
+      // Its own copy of the file, as the test saves R006. A retry restarts
+      // the worker, so it builds a fresh copy too.
+      let projectId
+      test.beforeAll(async ({ browser }) => {
+        ;({ id: projectId } = await buildPostInterventionOnlyProject(
+          browser,
+          WATERCOURSE_ENHANCEMENT_UNIT_LOSS
+        ))
+      })
+
+      test('saving an Enhanced watercourse clears its unit loss error once it gains units, and raises it again once it loses them', async ({
+        page,
+        postInterventionHabitatDetailsPage: details,
+        projectSummaryPage
+      }) => {
+        const ref = ST_ENHANCED_WATERCOURSE_REF
+        const saveEncroachments = async (watercourse, riparian) => {
+          await openPiFeatureDetails(page, projectId, 'watercourse', ref)
+          await details.watercourseEncroachmentSelect.selectOption(watercourse)
+          await details.riparianEncroachmentSelect.selectOption(riparian)
+          await details.saveButton.click()
+          await expectOnPiPage(page, projectId, 'watercourse')
+          await openPiFeatureDetails(page, projectId, 'watercourse', ref)
+        }
+
+        await openPiFeatureDetails(page, projectId, 'watercourse', ref)
+        await expect(details.errorItems).toHaveText([
+          WATERCOURSE_UNIT_LOSS_ERROR
+        ])
+
+        // With no encroachment it delivers 1.54 units, more than its
+        // baseline's 0.77: the error goes from its page and the summary.
+        await saveEncroachments(
+          'No Encroachment',
+          'No Encroachment/No Encroachment'
+        )
+        await expect(details.habitatUnitsValue).toHaveText('1.54')
+        await expect(details.errorsPanel).toBeHidden()
+        await projectSummaryPage.open(projectId)
+        await expect(projectSummaryPage.actionsTable).toBeVisible()
+        expect(await projectSummaryPage.actionDescriptions()).not.toContain(
+          watercourseUnitLossAction(ref)
+        )
+
+        // Its uploaded encroachments back: 0.69 units, and the error again.
+        await saveEncroachments('Major', 'Moderate/Minor')
+        await expect(details.habitatUnitsValue).toHaveText('0.69')
+        await expect(details.errorItems).toHaveText([
+          WATERCOURSE_UNIT_LOSS_ERROR
+        ])
+        await projectSummaryPage.open(projectId)
+        expect(await projectSummaryPage.actionDescriptions()).toContain(
+          watercourseUnitLossAction(ref)
+        )
+      })
+    }
+  )
+
+  // ─── Flags panel (BMD-1133) ────────────────────────────────────────────────
+
+  // The orange flags saved against a Created or Enhanced habitat, on its
+  // post-intervention details page (frontend PR#595, restyled by #596/#598).
+  // It is the baseline page's panel (BMD-1114): below the <h1>, above the
+  // "Post-intervention habitat details" section, plain text only. Harness
+  // every-orange-flag.gpkg raises FLAG1-FLAG10 between its Created and
+  // Enhanced habitats. FLAG10 is only ever raised alone, so "FLAG7 before
+  // FLAG10" has no real-data shape and is left to the frontend's
+  // orange-flags.test.js.
+  test.describe(
+    'Post-intervention habitat details — flags',
+    { tag: SERVICE_TEMPLATE_ONLY },
+    () => {
+      test.use({ storageState: STORAGE_STATE })
+      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+      test.describe.configure({ timeout: SHARED_BUILD_TEST_TIMEOUT })
+
+      // Read-only tests share one upload; the save test below builds its own.
+      function getEveryOrangeFlagProject(browser) {
+        return getSharedProject(
+          browser,
+          EVERY_ORANGE_FLAG,
+          { piFile: EVERY_ORANGE_FLAG },
+          async () => ({})
+        )
+      }
+
+      // Each Created or Enhanced page shape that can show the panel, with the
+      // flags its habitat saves on import: between them, every flag code. The backend works the flags out per
+      // layer, and the frontend renders them through the area, hedgerow and
+      // watercourse forms and the read-only vertical habitat page.
+      const FLAGGED_HABITATS = [
+        { type: 'area', ref: 'H003', flags: [FLAG8_TEXT] }, // Enhanced area
+        { type: 'area', ref: 'H001', flags: [FLAG10_TEXT] }, // Created area
+        // Enhanced vertical habitat (read-only page)
+        {
+          type: 'area',
+          ref: 'V002',
+          flags: [FLAG5_TEXT, FLAG7_TEXT, FLAG9_TEXT]
+        },
+        { type: 'area', ref: 'V001', flags: [FLAG2_TEXT] }, // Created vertical habitat
+        { type: 'area', ref: 'T005', flags: [FLAG3_TEXT, FLAG9_TEXT] }, // Created tree
+        // Enhanced tree: FLAG4 shares FLAG3's wording, so this is the only
+        // witness that the frontend maps FLAG4 at all.
+        { type: 'area', ref: 'T003', flags: [FLAG3_TEXT] },
+        { type: 'hedgerow', ref: 'HG001', flags: [FLAG5_TEXT, FLAG9_TEXT] }, // Enhanced
+        { type: 'hedgerow', ref: 'HG004', flags: [FLAG1_TEXT, FLAG6_TEXT] }, // Created
+        { type: 'watercourse', ref: 'R002', flags: [FLAG5_TEXT, FLAG9_TEXT] }, // Enhanced
+        { type: 'watercourse', ref: 'R003', flags: [FLAG1_TEXT, FLAG6_TEXT] } // Created
+      ]
+
+      // The panel sits below the <h1> and above the details section.
+      async function expectPanelBetweenHeadingAndDetails(details, ref) {
+        const heading = await details.headingTitle.boundingBox()
+        const panel = await details.flagsPanel.boundingBox()
+        const section = await details.viewOnlyHeading.boundingBox()
+        expect(panel.y, ref).toBeGreaterThanOrEqual(heading.y + heading.height)
+        expect(section.y, ref).toBeGreaterThanOrEqual(panel.y + panel.height)
+      }
+
+      async function expectFlags(details, ref, flags) {
+        await expect(details.flagsHeading, ref).toBeVisible()
+        await expect(details.flagItems, ref).toHaveText(flags)
+        await expect(details.flagsPanelControls, ref).toHaveCount(0)
+      }
+
+      async function expectNoFlagsPanel(details, ref) {
+        await expect(details.headingTitle, ref).toHaveText(
+          new RegExp(`${ref}$`)
+        )
+        await expect(details.flagsPanel, ref).toHaveCount(0)
+        await expect(details.viewOnlyHeading, ref).toBeVisible()
+      }
+
+      test(
+        "shows each Created or Enhanced habitat's saved flags as plain text, in Flag ref order, between the heading and the details",
+        { tag: '@smoke' },
+        async ({
+          browser,
+          page,
+          postInterventionHabitatDetailsPage: details
+        }) => {
+          const { id: projectId } = await getEveryOrangeFlagProject(browser)
+          for (const { type, ref, flags } of FLAGGED_HABITATS) {
+            await openPiFeatureDetails(page, projectId, type, ref)
+            await expectFlags(details, ref, flags)
+            await expectPanelBetweenHeadingAndDetails(details, ref)
+          }
+        }
+      )
+
+      // AC3 and AC4: no saved flags, or a Retained habitat, means no panel,
+      // even where the baseline habitat a Retained one keeps has flags (H002,
+      // R006 and T004 each keep a FLAG7 baseline habitat).
+      test(
+        'shows no Flags panel on a Created habitat with no flags or on a Retained habitat over a flagged baseline',
+        { tag: '@regression' },
+        async ({
+          browser,
+          page,
+          areaBaselinePage,
+          baselineHabitatDetailsPage,
+          postInterventionHabitatDetailsPage: details
+        }) => {
+          const { id: projectId } = await getEveryOrangeFlagProject(browser)
+          await areaBaselinePage.open(projectId)
+          await areaBaselinePage.refLink('H002').click()
+          await expect(baselineHabitatDetailsPage.flagItems).toHaveText([
+            FLAG7_TEXT
+          ])
+
+          for (const [type, ref] of [
+            ['watercourse', 'R004'],
+            ['area', 'H002'],
+            ['watercourse', 'R006'],
+            ['area', 'T004']
+          ]) {
+            await openPiFeatureDetails(page, projectId, type, ref)
+            await expectNoFlagsPanel(details, ref)
+          }
+        }
+      )
+
+      // AC6: the panel reads the saved habitat, so neither a changed value nor
+      // a refused save moves it, and neither is saved.
+      test(
+        'keeps the Flags panel as saved through an unsaved change and a refused save',
+        { tag: '@regression' },
+        async ({
+          browser,
+          page,
+          postInterventionHabitatDetailsPage: details
+        }) => {
+          const { id: projectId } = await getEveryOrangeFlagProject(browser)
+          const saved = [FLAG1_TEXT, FLAG6_TEXT]
+          await openPiFeatureDetails(page, projectId, 'hedgerow', 'HG004')
+          await expect(details.advanceYearsSelect).toHaveValue('30')
+          await expect(details.targetConditionSelect).toHaveValue('Poor')
+
+          await details.advanceYearsSelect.selectOption('0')
+          await details.targetConditionSelect.selectOption('Good')
+          await expectFlags(details, 'unsaved change', saved)
+
+          await details.habitatReferenceInput.fill('')
+          await details.saveButton.click()
+          await expect(details.errorSummary).toBeVisible()
+          await expectFlags(details, 'refused save', saved)
+
+          await openPiFeatureDetails(page, projectId, 'hedgerow', 'HG004')
+          await expect(details.advanceYearsSelect).toHaveValue('30')
+          await expect(details.targetConditionSelect).toHaveValue('Poor')
+          await expectFlags(details, 'reopened', saved)
+        }
+      )
+
+      // Sole witness that a successful post-intervention save re-derives the
+      // habitat's flags and the page shows them (AC5). The rule is unit-tested
+      // in the backend's apply-feature-update.test.js ("derives a
+      // post-intervention flag from the edited proposed side") against a
+      // hand-built project, and the frontend's controller-flags tests mock the
+      // backend; the integration suite saves only baseline edits
+      // (baseline-edit-orange-flags.test.js). Do not delete without a
+      // post-intervention save integration test that reads orangeFlags back.
+      test(
+        'shows the flags worked out again after a save: one removed and one added, then every flag removed',
+        { tag: '@regression' },
+        async ({
+          browser,
+          page,
+          postInterventionHabitatDetailsPage: details
+        }) => {
+          const { id: projectId } = await buildPostInterventionOnlyProject(
+            browser,
+            EVERY_ORANGE_FLAG
+          )
+
+          // R005 (Enhanced Ditches): Fairly Good raises FLAG7. Good drops it,
+          // and a delay in starting raises FLAG5.
+          await openPiFeatureDetails(page, projectId, 'watercourse', 'R005')
+          await expectFlags(details, 'R005 imported', [FLAG7_TEXT])
+          await details.targetConditionSelect.selectOption('Good')
+          await details.delayYearsSelect.selectOption('5')
+          await details.saveButton.click()
+          await expectOnPiPage(page, projectId, 'watercourse')
+          await openPiFeatureDetails(page, projectId, 'watercourse', 'R005')
+          await expect(details.targetConditionSelect).toHaveValue('Good')
+          await expectFlags(details, 'R005 saved', [FLAG5_TEXT])
+          await expectPanelBetweenHeadingAndDetails(details, 'R005')
+
+          // R002 (Enhanced Ditches): a 30+ year delay raises FLAG5 and FLAG9.
+          // No delay drops both, so the panel goes.
+          await openPiFeatureDetails(page, projectId, 'watercourse', 'R002')
+          await expectFlags(details, 'R002 imported', [FLAG5_TEXT, FLAG9_TEXT])
+          await details.delayYearsSelect.selectOption('0')
+          await details.saveButton.click()
+          await expectOnPiPage(page, projectId, 'watercourse')
+          await openPiFeatureDetails(page, projectId, 'watercourse', 'R002')
+          await expect(details.delayYearsSelect).toHaveValue('0')
+          await expectNoFlagsPanel(details, 'R002')
+        }
+      )
     }
   )
 })

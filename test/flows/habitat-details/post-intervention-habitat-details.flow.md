@@ -214,6 +214,74 @@ post-intervention habitat, not the baseline (e.g. area H3 in
   _supporting information on a tree_ (Enhanced tree T005 save). Refusals and the 999 boundary
   share the Created form and its rule, and are left to the Created and baseline tests.
 
+### Errors panel — watercourse enhancement unit loss (BMD-1073 / BMD-1228) `[IMPLEMENTED]`
+
+Backend PR#777 (BMD-1073, 2026-12-09) saves `enhancementUnitLoss` on every post-intervention
+watercourse: `true` on an Enhanced one whose post-intervention units are less than the
+baseline units for the length it enhances, `false` otherwise. It is an error, not an orange
+flag or an incomplete status: the watercourse stays Complete and its units still count.
+Frontend PR#605 (BMD-1228, 2026-12-10) shows it in an Errors panel (`errors-card`,
+`data-testid="habitat-errors"`, an `<h2>` "Errors" over a bulleted list) above the Flags panel,
+drawn as the Flags panel is with a red bar. Its one item reads `Post-intervention units for
+this enhanced watercourse must be higher than its baseline units.` No error, no panel.
+
+- **Which habitats show it:** an Enhanced watercourse only (`HABITAT_ERRORS`,
+  `src/server/common/helpers/habitat-errors.js`), whatever any other feature's field says.
+- **Saved, not typed:** the panel reads the stored feature. A successful save of the Enhanced
+  watercourse form (Step 9, Step 11) re-runs the check for that one watercourse in the backend
+  (`recomputeEnhancedWatercourseEdit`, and the whole document is re-derived for a BNG Service
+  template upload), and the reopened page shows the result.
+- **The comparison (backend only):** the baseline units are the baseline watercourse's units ×
+  (the shorter of the length being enhanced and the drawn length ÷ baseline length). The
+  length being enhanced is the baseline length less any Retained parts, shared between
+  several Enhanced parts by drawn length. Equal units raise no error. It is not checked on an
+  enhancement that broke a BMD-820 rule, or whose units cannot be calculated. These rules are
+  covered by the backend's `watercourse-enhancement-unit-loss.test.js`. No journey test reaches
+  them, as no fixture splits, shortens or pairs a Retained part with an Enhanced watercourse.
+- **Journey checks:** on harness `watercourse-enhancement-unit-loss.gpkg` (R006 0.69 units
+  against 0.77 on its baseline; R004 gains, 0.87 against 0.66).
+  `project-summary.spec.js` › _actions still to do_ follows R006's Actions row to the panel,
+  with 0.69 units delivered, and finds no panel on R004.
+  `post-intervention-habitat-details.spec.js` › _BNG Service template watercourse enhancement
+  unit loss_ saves R006 with no encroachment (1.54 units: panel and Actions row gone), then
+  with its uploaded encroachment (0.69: both back). Each is the only witness for its path:
+  the upload and the save. The backend tests the save's rule with persistence mocked
+  (`enhanced-watercourse-edit.test.js`), and no integration test reads `enhancementUnitLoss`
+  back from Postgres.
+
+### Flags panel — the habitat's saved orange flags (BMD-1133) `[IMPLEMENTED]`
+
+Frontend PR#595 (2026-12-07), restyled by PR#596 and PR#598 (BMD-1224): a grey panel with an
+orange bar down its left edge. It is the baseline page's panel (BMD-1114, the shared
+`flags-card` component, `data-testid="habitat-flags"`, an `<h2>` "Flags" over a bulleted list)
+on the post-intervention page, below the `<h1>` and above the "Post-intervention habitat
+details" heading.
+
+- **Which habitats show it:** a **Created or Enhanced** one only
+  (`postInterventionFlagTexts`, `src/server/common/helpers/orange-flags.js`). A **Retained**
+  habitat shows none, even where its baseline habitat has flags; with no saved flags there
+  is no panel at all. The panel appears on every page that renders such a habitat: the
+  Created and Enhanced edit forms (Steps 4-9), the read-only vertical habitat page, and the
+  read-only page shown when the form's reference data cannot be loaded.
+- **What it lists:** one item per known code in the feature's `orangeFlags`, worded as on
+  the Flags page, de-duplicated and in FLAG1…FLAG10 order (so FLAG7 comes before FLAG10).
+  Plain text only: no link, icon or control.
+- **Saved, not typed:** the panel reads the stored feature, never the form. An unsaved
+  change or a refused save (Step 11's `showRefused`) leaves it as it was. A successful save
+  re-derives the habitat's flags in the backend (`withOrangeFlags` in
+  `apply-feature-update.js`, BMD-822/BMD-1136), and the reopened page shows the new set.
+- **Which flags a post-intervention habitat can have:** any of FLAG1-FLAG10
+  (`derivePostInterventionOrangeFlags`). FLAG10 (a Created watercourse footprint) is only ever
+  raised alone, so no real habitat shows FLAG10 after another flag. That ordering is
+  covered only by the frontend's `orange-flags.test.js`.
+- **Journey checks:** `post-intervention-habitat-details.spec.js` › _flags_, on harness
+  `every-orange-flag.gpkg`. Flags on area habitats, a vertical habitat, a tree, hedgerows and
+  watercourses (Created and Enhanced). No panel on a Created habitat with no flags (R004) or on
+  Retained habitats over a flagged baseline (H002, R006, T004). An unsaved change and a
+  refused save leave the panel alone. A save removes and adds flags (R005, R002). That last
+  test is the only witness for a post-intervention save re-deriving flags: no backend
+  integration test saves a post-intervention edit and reads `orangeFlags` back.
+
 ### Shared route contract
 
 Every GET step below shares this contract, so it is stated once rather than repeated:

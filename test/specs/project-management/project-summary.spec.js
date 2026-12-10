@@ -36,8 +36,14 @@ import {
   getServiceTemplateAdvanceAndDelayEveryLayerProject,
   getServiceTemplateIncompleteBaselineProject,
   getServiceTemplateNetGainMetProject,
-  getServiceTemplateWatercourseBelowTargetProject
+  getServiceTemplateWatercourseBelowTargetProject,
+  getServiceTemplateWatercourseUnitLossProject
 } from '@utils/run-projects.js'
+import { openPiTabFor } from '@utils/post-intervention-grid.js'
+import {
+  WATERCOURSE_UNIT_LOSS_ERROR,
+  watercourseUnitLossAction
+} from '@utils/habitat-error-texts.js'
 import { SMALL_SITE_BASELINE } from '@utils/service-template-files.js'
 import {
   SERVICE_TEMPLATE_ONLY,
@@ -117,6 +123,7 @@ const PROJECT_DETAILS_ACTION = 'Complete your project details'
 // BMD-1202: "{count} flag(s) to review", linking to the Flags page.
 const FLAGS_ACTION = expect.stringMatching(/^\d+ flags? to review$/)
 const PROJECT_DETAILS_ACTION_LINK = 'View and update project details'
+const UNIT_LOSS_ACTION_LINK = 'View watercourse R006'
 // BMD-1141: the workbook is a zip, and only the macro-enabled one carries the
 // VBA project part, as the backend's integration test checks it.
 const ZIP_MAGIC = 'PK'
@@ -150,11 +157,11 @@ const MANDATORY_PROJECT_DETAILS = {
 const ENHANCED_TAB = 'Enhanced'
 const CREATED_TAB = 'Created'
 // The post-intervention rows' unit types, in row order, with how many
-// Incomplete habitats advance-delay-both-set-every-layer.gpkg gives each:
-// one Enhanced and one Created, except two Created watercourses (the default
-// site's own Incomplete R005 as well), so both the singular and the plural
-// wording. `fixture` names the page object that reads the list each row
-// links to.
+// Incomplete habitats advance-delay-both-set-every-layer.gpkg gives each: one
+// Enhanced and one Created, so every row reads "record". The default site's
+// R005 made two Created watercourses until BMD-1207 saved its blank timing as
+// 0, so the plural wording is left to frontend action-rows.test.js. `fixture`
+// names the page object that reads the list each row links to.
 const POST_INTERVENTION_UNITS = [
   {
     recordNoun: 'area habitat',
@@ -178,18 +185,17 @@ const POST_INTERVENTION_UNITS = [
     pagePath: 'watercourses-post-intervention',
     fixture: 'watercoursesPostInterventionPage',
     enhancedCount: 1,
-    createdCount: 2
+    createdCount: 1
   }
 ]
 // Enhanced rows before Created rows, as AC2 and AC4 give.
 const POST_INTERVENTION_ACTIONS = [ENHANCED_TAB, CREATED_TAB].flatMap((tab) =>
   POST_INTERVENTION_UNITS.map((unit) => {
     const count = tab === CREATED_TAB ? unit.createdCount : unit.enhancedCount
-    const records = count === 1 ? 'record' : 'records'
     return {
       tab,
       count,
-      description: `${count} incomplete ${tab.toLowerCase()} ${unit.recordNoun} ${records}. ${ACTION_NOTE}`,
+      description: `${count} incomplete ${tab.toLowerCase()} ${unit.recordNoun} record. ${ACTION_NOTE}`,
       link: `View ${tab.toLowerCase()} ${unit.listNoun} list`,
       path: `${unit.pagePath}#${tab.toLowerCase()}`,
       fixture: unit.fixture
@@ -1965,8 +1971,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
             await getServiceTemplateAdvanceAndDelayEveryLayerProject(browser)
           await projectSummaryPage.open(project.id)
 
-          // AC2, AC4: the six rows in order, "record" for one and "records"
-          // for two, then project details and download. No baseline row (the
+          // AC2, AC4: the six rows in order, each "record" for one, then
+          // project details and download. No baseline row (the
           // baseline is complete) and no Retained row: a Retained habitat is
           // never incomplete.
           expect(await projectSummaryPage.actionDescriptions()).toEqual([
@@ -2006,6 +2012,70 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           }
         }
       )
+
+      // BMD-1073 (backend #777) saves the watercourse enhancement unit loss
+      // error; BMD-1229 (frontend #609) lists it here, BMD-1228 (frontend
+      // #605) on the habitat's details page. watercourse-enhancement-unit-loss.gpkg:
+      // the Enhanced R006 delivers 0.69 units against 0.77 on its baseline,
+      // and the Enhanced R004 gains (0.87 against 0.66).
+      //
+      // Sole journey witness that an upload saves enhancementUnitLoss and the
+      // two pages render it. The backend decides it in
+      // utilities/enrichment/post-intervention/watercourse-enhancement-unit-loss.js,
+      // tested on fabricated features (watercourse-enhancement-unit-loss.test.js),
+      // and no integration test uploads a file that raises it. The frontend's
+      // project-summary/action-rows.test.js and
+      // post-intervention-habitat-details/controller-errors.test.js render a
+      // fabricated `enhancementUnitLoss: true`, so a renamed or dropped field
+      // would leave them passing. Do not delete without a backend integration
+      // test that uploads this file and reads the flag back from Postgres.
+      test('an Enhanced watercourse with fewer units than its baseline is listed first and its details page shows the error', async ({
+        page,
+        projectSummaryPage,
+        postInterventionHabitatDetailsPage: details,
+        browser
+      }) => {
+        test.setTimeout(UPLOAD_TIMEOUT + 60_000)
+        const project =
+          await getServiceTemplateWatercourseUnitLossProject(browser)
+        await projectSummaryPage.open(project.id)
+
+        // BMD-1073 AC1, BMD-1229: R006's error row comes before every other
+        // row. AC2: R004, which gains units, has none; nor is any habitat
+        // Incomplete, as the error is not an incomplete status.
+        expect(await projectSummaryPage.actionDescriptions()).toEqual([
+          watercourseUnitLossAction('R006'),
+          FLAGS_ACTION,
+          PROJECT_DETAILS_ACTION,
+          DOWNLOAD_ACTION
+        ])
+
+        // BMD-1073 AC1, BMD-1228: the link opens R006's details page, which
+        // shows the error, and the units it still delivers (not zero).
+        await projectSummaryPage.actionLink(UNIT_LOSS_ACTION_LINK).click()
+        await expect(page).toHaveURL(/\/post-intervention-habitat-details\?/)
+        await expect(
+          page.getByRole('heading', { level: 1, name: 'R006', exact: true })
+        ).toBeVisible()
+        await expect(details.errorsHeading).toBeVisible()
+        await expect(details.errorItems).toHaveText([
+          WATERCOURSE_UNIT_LOSS_ERROR
+        ])
+        await expect(details.habitatUnitsValue).toHaveText('0.69')
+
+        // AC2: R004's details page has no Errors panel.
+        const { unitPage, label } = await openPiTabFor(
+          page,
+          project.id,
+          'watercourse',
+          'R004'
+        )
+        await unitPage.refLink(label, 'R004').click()
+        await expect(
+          page.getByRole('heading', { level: 1, name: 'R004', exact: true })
+        ).toBeVisible()
+        await expect(details.errorsPanel).toBeHidden()
+      })
 
       // The project details row reads the details the backend saves, not a
       // habitat status, so it needs a witness of its own. It saves, so it

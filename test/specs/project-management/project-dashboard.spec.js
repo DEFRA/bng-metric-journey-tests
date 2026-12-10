@@ -71,7 +71,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     test(
       'clicking a project name navigates to its project summary',
-      { tag: ['@regression', '@happy-path'] },
+      { tag: ['@regression', '@happy-path', '@cross-browser'] },
       async ({
         createProjectFlow,
         projectDashboardPage,
