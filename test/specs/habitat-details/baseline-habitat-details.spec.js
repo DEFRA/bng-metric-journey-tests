@@ -904,6 +904,20 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         areaFeatureId = area.featureId
         areaRef = area.ref
 
+        // The units before the edit, so the assertions below catch a Save that
+        // persists the condition but skips the recalculation.
+        await openBaselineGrid(page, projectId, 'area')
+        const rowUnitsBefore = await gridCell(
+          page,
+          'area',
+          areaRef,
+          'units'
+        ).textContent()
+        const totalUnitsBefore = await gridUnitsTotal(
+          page,
+          'area'
+        ).textContent()
+
         await baselineHabitatDetailsPage.open(projectId, areaFeatureId)
         const newCondition =
           await baselineHabitatDetailsPage.selectDifferentCondition()
@@ -914,12 +928,12 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           gridConditionPattern(newCondition)
         )
         // Units recalculated for the row and reflected in the grid total.
-        await expect(gridCell(page, 'area', areaRef, 'units')).toHaveText(
-          HABITAT_UNITS_PATTERN
-        )
-        await expect(gridUnitsTotal(page, 'area')).toHaveText(
-          HABITAT_UNITS_PATTERN
-        )
+        const rowUnits = gridCell(page, 'area', areaRef, 'units')
+        await expect(rowUnits).toHaveText(HABITAT_UNITS_PATTERN)
+        await expect(rowUnits).not.toHaveText(rowUnitsBefore.trim())
+        const totalUnits = gridUnitsTotal(page, 'area')
+        await expect(totalUnits).toHaveText(HABITAT_UNITS_PATTERN)
+        await expect(totalUnits).not.toHaveText(totalUnitsBefore.trim())
         await expect(gridCell(page, 'area', areaRef, 'status')).toHaveText(
           STATUS_COMPLETE
         )

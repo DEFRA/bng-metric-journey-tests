@@ -75,7 +75,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     test(
       'renders watercourse figures and targets from real backend data',
-      { tag: ['@smoke', '@happy-path', '@cross-browser'] },
+      { tag: ['@smoke', '@happy-path'] },
       async ({ watercoursesSummaryPage }) => {
         await watercoursesSummaryPage.open(project.id)
 
