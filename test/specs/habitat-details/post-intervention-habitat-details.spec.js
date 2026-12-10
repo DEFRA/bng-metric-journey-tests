@@ -8670,8 +8670,11 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
   // result. The backend's enhanced-watercourse-edit.test.js covers the rule on
   // the edit path with its persistence mocked (setProjectFeature), and the
   // frontend renders the error from fabricated features, so nothing else shows
-  // a saved edit clearing or raising it. Do not delete without a backend
-  // integration test that saves an Enhanced watercourse edit and reads
+  // a saved edit clearing or raising it. That includes an edit saved
+  // Incomplete (BMD-1228 AC3 Scenario C), which the backend's "an edit that
+  // leaves the units uncalculated clears it" covers with the same mock. Do
+  // not delete without a backend integration test that saves an Enhanced
+  // watercourse edit, gaining, losing and left incomplete, and reads
   // enhancementUnitLoss back from Postgres.
   //
   // Also the only journey test with more than one unit loss row (BMD-1229
@@ -8696,7 +8699,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         ))
       })
 
-      test('saving an Enhanced watercourse clears its unit loss error once it gains units, raises it once it loses them, and lists each watercourse holding it by reference', async ({
+      test('saving an Enhanced watercourse clears its unit loss error once it gains units or is left incomplete, raises it once it loses them, and lists each watercourse holding it by reference', async ({
         page,
         postInterventionHabitatDetailsPage: details,
         projectSummaryPage
@@ -8768,6 +8771,32 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           WATERCOURSE_UNIT_LOSS_ACTION,
           WATERCOURSE_UNIT_LOSS_ACTION,
           expect.not.stringMatching(WATERCOURSE_UNIT_LOSS_ACTION)
+        ])
+
+        // BMD-1228 AC3 Scenario C: R006 saved with its riparian encroachment
+        // cleared is Incomplete, so its units cannot be worked out and the
+        // check is not run. The error goes with them: no panel, and its
+        // Actions row gives way to the incomplete-habitat row (BMD-1111), which
+        // R004's unit loss row still comes before (BMD-1229 AC1).
+        await saveEncroachments(ref, 'Major', {
+          label: 'Choose riparian encroachment'
+        })
+        await expect(details.habitatUnitsValue).toHaveText('0.00')
+        await expect(details.errorsPanel).toBeHidden()
+        expect(await watercourseRowByRef(page, projectId, ref)).toMatchObject({
+          Status: STATUS_INCOMPLETE
+        })
+        await projectSummaryPage.open(projectId)
+        await expect(projectSummaryPage.unitLossActionLinks).toHaveText([
+          watercourseUnitLossActionLink(otherEnhancedRef)
+        ])
+        expect(
+          (await projectSummaryPage.actionDescriptions()).slice(0, 2)
+        ).toEqual([
+          WATERCOURSE_UNIT_LOSS_ACTION,
+          expect.stringMatching(
+            /^1 incomplete enhanced watercourse habitat record\./
+          )
         ])
       })
     }
