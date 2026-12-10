@@ -40,8 +40,9 @@ import {
 } from '@utils/service-template-files.js'
 import { gridRefName } from '@utils/habitat-ref-display.js'
 import {
+  WATERCOURSE_UNIT_LOSS_ACTION,
   WATERCOURSE_UNIT_LOSS_ERROR,
-  watercourseUnitLossAction
+  watercourseUnitLossActionLink
 } from '@utils/habitat-error-texts.js'
 import {
   FLAG1_TEXT,
@@ -8662,7 +8663,8 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
   // The unit loss check is run again for the one watercourse each time it is
   // saved (BMD-1073 AC1, BMD-1228 AC3). watercourse-enhancement-unit-loss.gpkg:
   // the Enhanced R006 is uploaded with 0.69 units against 0.77 on its baseline,
-  // held down by the Major and Moderate/Minor encroachment it keeps.
+  // held down by the Major and Moderate/Minor encroachment it keeps; the
+  // Enhanced R004 is uploaded with 0.87 against 0.66, and no error.
   //
   // Sole journey witness that a save re-runs the check and the pages show its
   // result. The backend's enhanced-watercourse-edit.test.js covers the rule on
@@ -8671,6 +8673,11 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
   // a saved edit clearing or raising it. Do not delete without a backend
   // integration test that saves an Enhanced watercourse edit and reads
   // enhancementUnitLoss back from Postgres.
+  //
+  // Also the only journey test with more than one unit loss row (BMD-1229
+  // AC1): R004, saved with Major encroachment, joins R006. It cannot prove the
+  // rows are sorted, as the file holds R004 before R006 already; the frontend's
+  // project-summary/action-rows.test.js sorts R10, R6 and R2 for that.
   test.describe(
     'Post-intervention habitat details — BNG Service template watercourse enhancement unit loss',
     { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
@@ -8679,8 +8686,8 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
       test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
       test.describe.configure({ timeout: SHARED_BUILD_TEST_TIMEOUT })
 
-      // Its own copy of the file, as the test saves R006. A retry restarts
-      // the worker, so it builds a fresh copy too.
+      // Its own copy of the file, as the test saves R006 and R004. A retry
+      // restarts the worker, so it builds a fresh copy too.
       let projectId
       test.beforeAll(async ({ browser }) => {
         ;({ id: projectId } = await buildPostInterventionOnlyProject(
@@ -8689,19 +8696,20 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         ))
       })
 
-      test('saving an Enhanced watercourse clears its unit loss error once it gains units, and raises it again once it loses them', async ({
+      test('saving an Enhanced watercourse clears its unit loss error once it gains units, raises it once it loses them, and lists each watercourse holding it by reference', async ({
         page,
         postInterventionHabitatDetailsPage: details,
         projectSummaryPage
       }) => {
         const ref = ST_ENHANCED_WATERCOURSE_REF
-        const saveEncroachments = async (watercourse, riparian) => {
-          await openPiFeatureDetails(page, projectId, 'watercourse', ref)
+        const otherEnhancedRef = 'R004'
+        const saveEncroachments = async (featureRef, watercourse, riparian) => {
+          await openPiFeatureDetails(page, projectId, 'watercourse', featureRef)
           await details.watercourseEncroachmentSelect.selectOption(watercourse)
           await details.riparianEncroachmentSelect.selectOption(riparian)
           await details.saveButton.click()
           await expectOnPiPage(page, projectId, 'watercourse')
-          await openPiFeatureDetails(page, projectId, 'watercourse', ref)
+          await openPiFeatureDetails(page, projectId, 'watercourse', featureRef)
         }
 
         await openPiFeatureDetails(page, projectId, 'watercourse', ref)
@@ -8712,6 +8720,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         // With no encroachment it delivers 1.54 units, more than its
         // baseline's 0.77: the error goes from its page and the summary.
         await saveEncroachments(
+          ref,
           'No Encroachment',
           'No Encroachment/No Encroachment'
         )
@@ -8720,19 +8729,46 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         await projectSummaryPage.open(projectId)
         await expect(projectSummaryPage.actionsTable).toBeVisible()
         expect(await projectSummaryPage.actionDescriptions()).not.toContain(
-          watercourseUnitLossAction(ref)
+          WATERCOURSE_UNIT_LOSS_ACTION
         )
+        await expect(
+          projectSummaryPage.actionLink(watercourseUnitLossActionLink(ref))
+        ).toHaveCount(0)
 
         // Its uploaded encroachments back: 0.69 units, and the error again.
-        await saveEncroachments('Major', 'Moderate/Minor')
+        await saveEncroachments(ref, 'Major', 'Moderate/Minor')
         await expect(details.habitatUnitsValue).toHaveText('0.69')
         await expect(details.errorItems).toHaveText([
           WATERCOURSE_UNIT_LOSS_ERROR
         ])
         await projectSummaryPage.open(projectId)
         expect(await projectSummaryPage.actionDescriptions()).toContain(
-          watercourseUnitLossAction(ref)
+          WATERCOURSE_UNIT_LOSS_ACTION
         )
+        await expect(
+          projectSummaryPage.actionLink(watercourseUnitLossActionLink(ref))
+        ).toBeVisible()
+
+        // BMD-1229 AC1: R004, uploaded without the error, raises it once saved
+        // with Major encroachment (0.38 units against 0.66). Each watercourse
+        // holding it has a row of its own, first in the table, by reference.
+        await saveEncroachments(otherEnhancedRef, 'Major', 'Major/Major')
+        await expect(details.habitatUnitsValue).toHaveText('0.38')
+        await expect(details.errorItems).toHaveText([
+          WATERCOURSE_UNIT_LOSS_ERROR
+        ])
+        await projectSummaryPage.open(projectId)
+        await expect(projectSummaryPage.unitLossActionLinks).toHaveText([
+          watercourseUnitLossActionLink(otherEnhancedRef),
+          watercourseUnitLossActionLink(ref)
+        ])
+        expect(
+          (await projectSummaryPage.actionDescriptions()).slice(0, 3)
+        ).toEqual([
+          WATERCOURSE_UNIT_LOSS_ACTION,
+          WATERCOURSE_UNIT_LOSS_ACTION,
+          expect.not.stringMatching(WATERCOURSE_UNIT_LOSS_ACTION)
+        ])
       })
     }
   )

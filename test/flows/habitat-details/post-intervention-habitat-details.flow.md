@@ -247,7 +247,9 @@ your metric.` No error, no panel.
   with 0.69 units delivered, and finds no panel on R004.
   `post-intervention-habitat-details.spec.js` › _BNG Service template watercourse enhancement
   unit loss_ saves R006 with no encroachment (1.54 units: panel and Actions row gone), then
-  with its uploaded encroachment (0.69: both back). Each is the only witness for its path:
+  with its uploaded encroachment (0.69: both back), then saves R004 with Major and Major/Major
+  encroachment (0.38: R004 gains the panel, and the Actions table lists `View habitat R004`
+  then `View habitat R006`, BMD-1229). Each is the only witness for its path:
   the upload and the save. The backend tests the save's rule with persistence mocked
   (`enhanced-watercourse-edit.test.js`), and no integration test reads `enhancementUnitLoss`
   back from Postgres.
