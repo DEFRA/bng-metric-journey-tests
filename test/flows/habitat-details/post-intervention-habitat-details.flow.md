@@ -233,7 +233,9 @@ your metric.` No error, no panel.
 - **Saved, not typed:** the panel reads the stored feature. A successful save of the Enhanced
   watercourse form (Step 9, Step 11) re-runs the check for that one watercourse in the backend
   (`recomputeEnhancedWatercourseEdit`, and the whole document is re-derived for a BNG Service
-  template upload), and the reopened page shows the result.
+  template upload), and the reopened page shows the result. A save that leaves the watercourse
+  Incomplete cannot work out its units, so it is not checked and holds no error (BMD-1228 AC3
+  Scenario C).
 - **The comparison (backend only):** the baseline units are the baseline watercourse's units ×
   (the shorter of the length being enhanced and the drawn length ÷ baseline length). The
   length being enhanced is the baseline length less any Retained parts, shared between
@@ -249,8 +251,10 @@ your metric.` No error, no panel.
   unit loss_ saves R006 with no encroachment (1.54 units: panel and Actions row gone), then
   with its uploaded encroachment (0.69: both back), then saves R004 with Major and Major/Major
   encroachment (0.38: R004 gains the panel, and the Actions table lists `View habitat R004`
-  then `View habitat R006`, BMD-1229). Each is the only witness for its path:
-  the upload and the save. The backend tests the save's rule with persistence mocked
+  then `View habitat R006`, BMD-1229), then saves R006 with its riparian encroachment cleared
+  (BMD-1228 AC3 Scenario C: Incomplete, 0.00 units, no panel, and its Actions row gone, with
+  R004's unit loss row still before the incomplete-habitat row). Each is the only witness for
+  its path: the upload and the save. The backend tests the save's rule with persistence mocked
   (`enhanced-watercourse-edit.test.js`), and no integration test reads `enhancementUnitLoss`
   back from Postgres.
 
