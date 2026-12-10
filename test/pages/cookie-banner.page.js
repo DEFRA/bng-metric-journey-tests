@@ -116,24 +116,39 @@ export class CookieBannerPage extends BasePage {
   /**
    * Set Google Analytics cookies as GA would, on the service's host and each
    * of its parent domains, so a test can see whether the service removes
-   * them. Checks the browser holds them all, and returns how many it set.
+   * them. Checks the browser holds every one, replacing any GA itself set
+   * with the same name and domain, and returns them as { name, domain, path }.
    */
   async addAnalyticsCookies(baseUrl) {
     const { hostname } = new URL(baseUrl)
-    const cookies = analyticsCookieDomains(hostname).flatMap(({ domain }) =>
-      ANALYTICS_COOKIE_NAMES.map((name) => ({
-        name,
-        value: 'GA1.1.123456789.1700000000',
-        domain,
-        path: '/'
+    const seeded = analyticsCookieDomains(hostname).flatMap(({ domain }) =>
+      ANALYTICS_COOKIE_NAMES.map((name) => ({ name, domain, path: '/' }))
+    )
+    await this.page.context().addCookies(
+      seeded.map((cookie) => ({
+        ...cookie,
+        value: 'GA1.1.123456789.1700000000'
       }))
     )
-    const before = (await this.analyticsCookieNames()).length
-    await this.page.context().addCookies(cookies)
-    expect(await this.analyticsCookieNames()).toHaveLength(
-      before + cookies.length
+    expect(await this.missingCookies(seeded)).toEqual([])
+    return seeded
+  }
+
+  /**
+   * Those of the cookies, each { name, domain, path }, the browser no longer
+   * holds. Any others it holds, such as GA's own, are ignored.
+   */
+  async missingCookies(expected) {
+    const held = await this.page.context().cookies()
+    return expected.filter(
+      ({ name, domain, path }) =>
+        !held.some(
+          (cookie) =>
+            cookie.name === name &&
+            cookie.domain === domain &&
+            cookie.path === path
+        )
     )
-    return cookies.length
   }
 
   /** The names of the Google Analytics cookies the browser still holds. */

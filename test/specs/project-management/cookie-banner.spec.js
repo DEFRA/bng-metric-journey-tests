@@ -16,7 +16,6 @@ const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60
 const A_DAY_SECONDS = 24 * 60 * 60
 const ACCEPTED_VALUE = 'analytics=yes&version=1'
 const REJECTED_VALUE = 'analytics=no&version=1'
-const ANALYTICS_COOKIES = ['_ga', '_ga_TEST123', '_gid']
 
 const pathOf = (page) => new URL(page.url()).pathname
 
@@ -95,16 +94,15 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       async ({ cookieBannerPage }) => {
         await cookieBannerPage.open(PAGE)
         await cookieBannerPage.accept()
-        await cookieBannerPage.addAnalyticsCookies(baseUrl)
+        const seeded = await cookieBannerPage.addAnalyticsCookies(baseUrl)
 
+        // Each one kept, on the host and every parent domain. GA itself may
+        // add its own once accepted, on a deployed service.
         for (const path of [PAGE, SECOND_PAGE]) {
           await cookieBannerPage.open(path)
           await expect(cookieBannerPage.banner).toBeHidden()
+          expect(await cookieBannerPage.missingCookies(seeded)).toEqual([])
         }
-        // GA itself may add its own once accepted, on a deployed service.
-        expect(await cookieBannerPage.analyticsCookieNames()).toEqual(
-          expect.arrayContaining(ANALYTICS_COOKIES)
-        )
       }
     )
 
