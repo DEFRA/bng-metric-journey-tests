@@ -2063,7 +2063,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         ])
         await expect(details.habitatUnitsValue).toHaveText('0.69')
 
-        // AC2: R004's details page has no Errors panel.
+        // AC2: R004's details page has no error panel.
         const { unitPage, label } = await openPiTabFor(
           page,
           project.id,
