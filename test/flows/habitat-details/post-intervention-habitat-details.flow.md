@@ -214,16 +214,19 @@ post-intervention habitat, not the baseline (e.g. area H3 in
   _supporting information on a tree_ (Enhanced tree T005 save). Refusals and the 999 boundary
   share the Created form and its rule, and are left to the Created and baseline tests.
 
-### Errors panel — watercourse enhancement unit loss (BMD-1073 / BMD-1228) `[IMPLEMENTED]`
+### Error panel — watercourse enhancement unit loss (BMD-1073 / BMD-1228) `[IMPLEMENTED]`
 
 Backend PR#777 (BMD-1073, 2026-12-09) saves `enhancementUnitLoss` on every post-intervention
 watercourse: `true` on an Enhanced one whose post-intervention units are less than the
 baseline units for the length it enhances, `false` otherwise. It is an error, not an orange
 flag or an incomplete status: the watercourse stays Complete and its units still count.
-Frontend PR#605 (BMD-1228, 2026-12-10) shows it in an Errors panel (`errors-card`,
-`data-testid="habitat-errors"`, an `<h2>` "Errors" over a bulleted list) above the Flags panel,
-drawn as the Flags panel is with a red bar. Its one item reads `Post-intervention units for
-this enhanced watercourse must be higher than its baseline units.` No error, no panel.
+Frontend PR#605 (BMD-1228, 2026-12-10) shows it in an error panel (`errors-card`,
+`data-testid="habitat-errors"`, an `<h2>` over a bulleted list) above the Flags panel, drawn
+as the Flags panel is with a red bar. Since frontend PR#610 (2026-12-10, UCD's final wording)
+each error has its own heading, one panel per heading: this one's `<h2>` is "Invalid
+enhancement" and its one item reads `Post-intervention units for this watercourse are lower
+than its baseline units, making the enhancement invalid. You must fix this before submitting
+your metric.` No error, no panel.
 
 - **Which habitats show it:** an Enhanced watercourse only (`HABITAT_ERRORS`,
   `src/server/common/helpers/habitat-errors.js`), whatever any other feature's field says.

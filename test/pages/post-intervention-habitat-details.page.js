@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test'
 
+import { WATERCOURSE_UNIT_LOSS_HEADING } from '@utils/habitat-error-texts.js'
 import { BaselineHabitatDetailsPage } from './baseline-habitat-details.page.js'
 
 // Habitat units render to 2 decimal places (BMD-608 AC1).
@@ -111,12 +112,13 @@ export class PostInterventionHabitatDetailsPage extends BaselineHabitatDetailsPa
     })
 
     // The errors saved against the habitat (BMD-1228, frontend PR#605): a
-    // card above the Flags panel, absent with none. Today its only error is
-    // an Enhanced watercourse's enhancement unit loss (BMD-1073).
+    // card above the Flags panel for each error heading, absent with none.
+    // Today its only error is an Enhanced watercourse's enhancement unit loss
+    // (BMD-1073), under "Invalid enhancement" since frontend PR#610.
     this.errorsPanel = page.getByTestId('habitat-errors')
     this.errorsHeading = this.errorsPanel.getByRole('heading', {
       level: 2,
-      name: 'Errors',
+      name: WATERCOURSE_UNIT_LOSS_HEADING,
       exact: true
     })
     this.errorItems = this.errorsPanel.getByRole('listitem')

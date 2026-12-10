@@ -561,6 +561,12 @@
       "for": "R006 re-meandered onto a route that goes 15 m outside the red line boundary, its baseline line inside: refused at the post-intervention upload (WATERCOURSES_OUTSIDE_REDLINE, with nothing else wrong)"
     },
     {
+      "file": "canal-outside-over-limit.gpkg",
+      "source": "spatial-problems/canal-outside-over-limit.gpkg",
+      "sha256": "3679a0fdbeef892b7a59feb9850fe56cc69c1fa499c14b7137462f5844f23680",
+      "for": "R006, a canal that ends 10.1 m outside the red line boundary at both stages, 0.1 m over the limit for a canal: refused at the post-intervention upload, listed once per stage under the wording for several watercourses (WATERCOURSES_OUTSIDE_REDLINE, with nothing else wrong)"
+    },
+    {
       "file": "tree-created-no-habitat-type.gpkg",
       "source": "incomplete/tree-created-no-habitat-type.gpkg",
       "sha256": "a6c8d65d87cedc24fd15b456c1ffa67c9bf6a7f5bdb2bd1ae16145a0b1065c54",
