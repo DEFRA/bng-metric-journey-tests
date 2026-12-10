@@ -2016,6 +2016,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         projectSummaryPage,
         browser
       }) => {
+        // No other test here builds this project, so allow for the upload.
+        test.setTimeout(UPLOAD_TIMEOUT + 60_000)
         const project =
           await getServiceTemplateIncompleteEnhancementsProject(browser)
         await projectSummaryPage.open(project.id)
