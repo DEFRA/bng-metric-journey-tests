@@ -150,11 +150,11 @@ const MANDATORY_PROJECT_DETAILS = {
 const ENHANCED_TAB = 'Enhanced'
 const CREATED_TAB = 'Created'
 // The post-intervention rows' unit types, in row order, with how many
-// Incomplete habitats advance-delay-both-set-every-layer.gpkg gives each:
-// one Enhanced and one Created, except two Created watercourses (the default
-// site's own Incomplete R005 as well), so both the singular and the plural
-// wording. `fixture` names the page object that reads the list each row
-// links to.
+// Incomplete habitats advance-delay-both-set-every-layer.gpkg gives each: one
+// Enhanced and one Created. The default site's R005 made two Created
+// watercourses until BMD-1207 saved its blank timing as 0, so the plural
+// wording is left to frontend action-rows.test.js. `fixture` names the page
+// object that reads the list each row links to.
 const POST_INTERVENTION_UNITS = [
   {
     recordNoun: 'area habitat',
@@ -178,7 +178,7 @@ const POST_INTERVENTION_UNITS = [
     pagePath: 'watercourses-post-intervention',
     fixture: 'watercoursesPostInterventionPage',
     enhancedCount: 1,
-    createdCount: 2
+    createdCount: 1
   }
 ]
 // Enhanced rows before Created rows, as AC2 and AC4 give.
