@@ -129,9 +129,11 @@ const PROJECT_DETAILS_ACTION_LINK = 'View and update project details'
 const ZIP_MAGIC = 'PK'
 const MACROS_PART = 'xl/vbaProject.bin'
 const METRIC_FORMATS = [
-  { format: 'xlsm', hasMacros: true },
-  { format: 'xlsx', hasMacros: false }
+  { format: 'xlsm', hasMacros: true, linkText: 'Macro enabled (.xlsm)' },
+  { format: 'xlsx', hasMacros: false, linkText: 'Macro disabled (.xlsx)' }
 ]
+// Each link's visually hidden suffix, so a screen reader hears what it gets.
+const METRIC_LINK_SUFFIX = ' metric calculation spreadsheet'
 // The frontend names the file with the user's date, London's (en-CA formats
 // it YYYY-MM-DD).
 const LONDON_DATE = new Intl.DateTimeFormat('en-CA', {
@@ -2169,7 +2171,14 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           test.slow()
           await projectSummaryPage.open(project.id)
 
-          for (const { format, hasMacros } of METRIC_FORMATS) {
+          for (const { format, hasMacros, linkText } of METRIC_FORMATS) {
+            // AC1: the link the user picks names its format. The download
+            // below finds it by test id, so its wording is checked here.
+            await expect(
+              projectSummaryPage.metricLink(format),
+              format
+            ).toHaveAccessibleName(`${linkText}${METRIC_LINK_SUFFIX}`)
+
             const download = await projectSummaryPage.downloadMetric(format)
 
             // AC7: "{project name}-metric-{YYYY-MM-DD}.{format}". The shared

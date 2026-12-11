@@ -3720,6 +3720,15 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         await expect(details.lockedValue('Size (hectares)')).toHaveText(NO_DATA)
         expect(await details.habitatUnitsText()).toBe(NO_DATA)
         await expect(details.saveButton).toBeVisible()
+
+        // Saved Large again, the tree with no size class is priced as before.
+        await details.treeSizeSelect.selectOption('Large')
+        await details.saveButton.click()
+        await expect(page).toHaveURL(baselinePageUrl(projectId, 'area'))
+        const restored = await readAreaGrid(page, 'T003')
+        expect(restored.row).toEqual(before.row)
+        expect(restored.sizeTotal).toBe(before.sizeTotal)
+        expect(restored.unitsTotal).toBe(before.unitsTotal)
       })
     }
   )

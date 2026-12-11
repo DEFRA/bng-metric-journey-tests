@@ -6655,6 +6655,15 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         await expect(details.lockedValue('Size (hectares)')).toHaveText(NO_DATA)
         await expect(details.habitatUnitsValue).toHaveText(NO_DATA)
         await expect(details.saveButton).toBeVisible()
+
+        // Saved Very large again, the tree with no size class is priced as
+        // before.
+        await details.treeSizeSelect.selectOption('Very large')
+        await details.saveButton.click()
+        await expectOnPiPage(page, projectId, 'area')
+        expect(await createdTreeRowAndTotals(page, projectId, 'T016')).toEqual(
+          before
+        )
       })
     }
   )
