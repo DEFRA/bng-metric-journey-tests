@@ -206,7 +206,13 @@ export class BaselineHabitatDetailsPage extends BasePage {
    */
   async verticalPositions(...locators) {
     return Promise.all(
-      locators.map(async (locator) => (await locator.boundingBox()).y)
+      locators.map(async (locator) => {
+        const box = await locator.boundingBox()
+        if (!box) {
+          throw new Error(`No layout box for ${locator}: it is not visible`)
+        }
+        return box.y
+      })
     )
   }
 

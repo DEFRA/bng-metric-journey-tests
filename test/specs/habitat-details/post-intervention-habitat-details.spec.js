@@ -6592,7 +6592,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           Units: after.row.Units,
           Status: STATUS_COMPLETE
         })
-        const units = createdTreeUnits(after.row)
+        const units = createdTreeUnits({ ...before.row, Size: after.row.Size })
         expect(Math.abs(Number(after.row.Units) - units)).toBeLessThanOrEqual(
           unitsTolerance(units)
         )
@@ -6630,7 +6630,10 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
       }) => {
         const before = await createdTreeRowAndTotals(page, projectId, 'T016')
         await openPiFeatureDetails(page, projectId, 'area', 'T016')
+        const pageBefore = await createdTreeValues(details)
+
         await details.treeSizeSelect.selectOption('')
+        expect(await createdTreeValues(details)).toEqual(pageBefore)
         await details.saveButton.click()
 
         await expectOnPiPage(page, projectId, 'area')
