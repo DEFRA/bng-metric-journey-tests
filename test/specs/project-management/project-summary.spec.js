@@ -41,8 +41,9 @@ import {
 } from '@utils/run-projects.js'
 import { openPiTabFor } from '@utils/post-intervention-grid.js'
 import {
+  WATERCOURSE_UNIT_LOSS_ACTION,
   WATERCOURSE_UNIT_LOSS_ERROR,
-  watercourseUnitLossAction
+  watercourseUnitLossActionLink
 } from '@utils/habitat-error-texts.js'
 import { SMALL_SITE_BASELINE } from '@utils/service-template-files.js'
 import {
@@ -123,7 +124,6 @@ const PROJECT_DETAILS_ACTION = 'Complete your project details'
 // BMD-1202: "{count} flag(s) to review", linking to the Flags page.
 const FLAGS_ACTION = expect.stringMatching(/^\d+ flags? to review$/)
 const PROJECT_DETAILS_ACTION_LINK = 'View and update project details'
-const UNIT_LOSS_ACTION_LINK = 'View watercourse R006'
 // BMD-1141: the workbook is a zip, and only the macro-enabled one carries the
 // VBA project part, as the backend's integration test checks it.
 const ZIP_MAGIC = 'PK'
@@ -2044,7 +2044,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         // row. AC2: R004, which gains units, has none; nor is any habitat
         // Incomplete, as the error is not an incomplete status.
         expect(await projectSummaryPage.actionDescriptions()).toEqual([
-          watercourseUnitLossAction('R006'),
+          WATERCOURSE_UNIT_LOSS_ACTION,
           FLAGS_ACTION,
           PROJECT_DETAILS_ACTION,
           DOWNLOAD_ACTION
@@ -2052,7 +2052,9 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
         // BMD-1073 AC1, BMD-1228: the link opens R006's details page, which
         // shows the error, and the units it still delivers (not zero).
-        await projectSummaryPage.actionLink(UNIT_LOSS_ACTION_LINK).click()
+        await projectSummaryPage
+          .actionLink(watercourseUnitLossActionLink('R006'))
+          .click()
         await expect(page).toHaveURL(/\/post-intervention-habitat-details\?/)
         await expect(
           page.getByRole('heading', { level: 1, name: 'R006', exact: true })
@@ -2063,7 +2065,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         ])
         await expect(details.habitatUnitsValue).toHaveText('0.69')
 
-        // AC2: R004's details page has no Errors panel.
+        // AC2: R004's details page has no error panel.
         const { unitPage, label } = await openPiTabFor(
           page,
           project.id,

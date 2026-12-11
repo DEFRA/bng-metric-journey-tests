@@ -27,6 +27,7 @@ import {
 import {
   AREA_CREATED_INCOMPLETE,
   AREA_ENHANCED_INCOMPLETE,
+  AREA_TRADING_DEFICIT,
   CREATED_HEDGEROW_INCOMPLETE,
   DEFAULT_SITE,
   EVERY_ORANGE_FLAG,
@@ -40,8 +41,9 @@ import {
 } from '@utils/service-template-files.js'
 import { gridRefName } from '@utils/habitat-ref-display.js'
 import {
+  WATERCOURSE_UNIT_LOSS_ACTION,
   WATERCOURSE_UNIT_LOSS_ERROR,
-  watercourseUnitLossAction
+  watercourseUnitLossActionLink
 } from '@utils/habitat-error-texts.js'
 import {
   FLAG1_TEXT,
@@ -55,7 +57,12 @@ import {
   FLAG10_TEXT
 } from '@utils/orange-flag-texts.js'
 import { readTileUnits } from '@utils/tile-value.js'
-import { STATUS_COMPLETE, STATUS_INCOMPLETE } from '@utils/unit-type-labels.js'
+import {
+  STATUS_COMPLETE,
+  STATUS_INCOMPLETE,
+  TILE_TRADING_RULES
+} from '@utils/unit-type-labels.js'
+import { STATUS_MET, STATUS_NOT_MET } from '@utils/unit-type-tiles.js'
 import {
   getRunAllUnitTypesPostInterventionProject,
   getRunAreaGainProject,
@@ -8662,15 +8669,24 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
   // The unit loss check is run again for the one watercourse each time it is
   // saved (BMD-1073 AC1, BMD-1228 AC3). watercourse-enhancement-unit-loss.gpkg:
   // the Enhanced R006 is uploaded with 0.69 units against 0.77 on its baseline,
-  // held down by the Major and Moderate/Minor encroachment it keeps.
+  // held down by the Major and Moderate/Minor encroachment it keeps; the
+  // Enhanced R004 is uploaded with 0.87 against 0.66, and no error.
   //
   // Sole journey witness that a save re-runs the check and the pages show its
   // result. The backend's enhanced-watercourse-edit.test.js covers the rule on
   // the edit path with its persistence mocked (setProjectFeature), and the
   // frontend renders the error from fabricated features, so nothing else shows
-  // a saved edit clearing or raising it. Do not delete without a backend
-  // integration test that saves an Enhanced watercourse edit and reads
+  // a saved edit clearing or raising it. That includes an edit saved
+  // Incomplete (BMD-1228 AC3 Scenario C), which the backend's "an edit that
+  // leaves the units uncalculated clears it" covers with the same mock. Do
+  // not delete without a backend integration test that saves an Enhanced
+  // watercourse edit, gaining, losing and left incomplete, and reads
   // enhancementUnitLoss back from Postgres.
+  //
+  // Also the only journey test with more than one unit loss row (BMD-1229
+  // AC1): R004, saved with Major encroachment, joins R006. It cannot prove the
+  // rows are sorted, as the file holds R004 before R006 already; the frontend's
+  // project-summary/action-rows.test.js sorts R10, R6 and R2 for that.
   test.describe(
     'Post-intervention habitat details — BNG Service template watercourse enhancement unit loss',
     { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
@@ -8679,8 +8695,8 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
       test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
       test.describe.configure({ timeout: SHARED_BUILD_TEST_TIMEOUT })
 
-      // Its own copy of the file, as the test saves R006. A retry restarts
-      // the worker, so it builds a fresh copy too.
+      // Its own copy of the file, as the test saves R006 and R004. A retry
+      // restarts the worker, so it builds a fresh copy too.
       let projectId
       test.beforeAll(async ({ browser }) => {
         ;({ id: projectId } = await buildPostInterventionOnlyProject(
@@ -8689,19 +8705,20 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         ))
       })
 
-      test('saving an Enhanced watercourse clears its unit loss error once it gains units, and raises it again once it loses them', async ({
+      test('saving an Enhanced watercourse clears its unit loss error once it gains units or is left incomplete, raises it once it loses them, and lists each watercourse holding it by reference', async ({
         page,
         postInterventionHabitatDetailsPage: details,
         projectSummaryPage
       }) => {
         const ref = ST_ENHANCED_WATERCOURSE_REF
-        const saveEncroachments = async (watercourse, riparian) => {
-          await openPiFeatureDetails(page, projectId, 'watercourse', ref)
+        const otherEnhancedRef = 'R004'
+        const saveEncroachments = async (featureRef, watercourse, riparian) => {
+          await openPiFeatureDetails(page, projectId, 'watercourse', featureRef)
           await details.watercourseEncroachmentSelect.selectOption(watercourse)
           await details.riparianEncroachmentSelect.selectOption(riparian)
           await details.saveButton.click()
           await expectOnPiPage(page, projectId, 'watercourse')
-          await openPiFeatureDetails(page, projectId, 'watercourse', ref)
+          await openPiFeatureDetails(page, projectId, 'watercourse', featureRef)
         }
 
         await openPiFeatureDetails(page, projectId, 'watercourse', ref)
@@ -8712,6 +8729,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         // With no encroachment it delivers 1.54 units, more than its
         // baseline's 0.77: the error goes from its page and the summary.
         await saveEncroachments(
+          ref,
           'No Encroachment',
           'No Encroachment/No Encroachment'
         )
@@ -8720,19 +8738,72 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         await projectSummaryPage.open(projectId)
         await expect(projectSummaryPage.actionsTable).toBeVisible()
         expect(await projectSummaryPage.actionDescriptions()).not.toContain(
-          watercourseUnitLossAction(ref)
+          WATERCOURSE_UNIT_LOSS_ACTION
         )
+        await expect(
+          projectSummaryPage.actionLink(watercourseUnitLossActionLink(ref))
+        ).toHaveCount(0)
 
         // Its uploaded encroachments back: 0.69 units, and the error again.
-        await saveEncroachments('Major', 'Moderate/Minor')
+        await saveEncroachments(ref, 'Major', 'Moderate/Minor')
         await expect(details.habitatUnitsValue).toHaveText('0.69')
         await expect(details.errorItems).toHaveText([
           WATERCOURSE_UNIT_LOSS_ERROR
         ])
         await projectSummaryPage.open(projectId)
         expect(await projectSummaryPage.actionDescriptions()).toContain(
-          watercourseUnitLossAction(ref)
+          WATERCOURSE_UNIT_LOSS_ACTION
         )
+        await expect(
+          projectSummaryPage.actionLink(watercourseUnitLossActionLink(ref))
+        ).toBeVisible()
+
+        // BMD-1229 AC1: R004, uploaded without the error, raises it once saved
+        // with Major encroachment (0.38 units against 0.66). Each watercourse
+        // holding it has a row of its own, first in the table, by reference.
+        await saveEncroachments(otherEnhancedRef, 'Major', 'Major/Major')
+        await expect(details.habitatUnitsValue).toHaveText('0.38')
+        await expect(details.errorItems).toHaveText([
+          WATERCOURSE_UNIT_LOSS_ERROR
+        ])
+        await projectSummaryPage.open(projectId)
+        await expect(projectSummaryPage.unitLossActionLinks).toHaveText([
+          watercourseUnitLossActionLink(otherEnhancedRef),
+          watercourseUnitLossActionLink(ref)
+        ])
+        expect(
+          (await projectSummaryPage.actionDescriptions()).slice(0, 3)
+        ).toEqual([
+          WATERCOURSE_UNIT_LOSS_ACTION,
+          WATERCOURSE_UNIT_LOSS_ACTION,
+          expect.not.stringMatching(WATERCOURSE_UNIT_LOSS_ACTION)
+        ])
+
+        // BMD-1228 AC3 Scenario C: R006 saved with its riparian encroachment
+        // cleared is Incomplete, so its units cannot be worked out and the
+        // check is not run. The error goes with them: no panel, and its
+        // Actions row gives way to the incomplete-habitat row (BMD-1111), which
+        // R004's unit loss row still comes before (BMD-1229 AC1).
+        await saveEncroachments(ref, 'Major', {
+          label: 'Choose riparian encroachment'
+        })
+        await expect(details.habitatUnitsValue).toHaveText('0.00')
+        await expect(details.errorsPanel).toBeHidden()
+        expect(await watercourseRowByRef(page, projectId, ref)).toMatchObject({
+          Status: STATUS_INCOMPLETE
+        })
+        await projectSummaryPage.open(projectId)
+        await expect(projectSummaryPage.unitLossActionLinks).toHaveText([
+          watercourseUnitLossActionLink(otherEnhancedRef)
+        ])
+        expect(
+          (await projectSummaryPage.actionDescriptions()).slice(0, 2)
+        ).toEqual([
+          WATERCOURSE_UNIT_LOSS_ACTION,
+          expect.stringMatching(
+            /^1 incomplete enhanced watercourse habitat record\./
+          )
+        ])
       })
     }
   )
@@ -8893,20 +8964,21 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         }
       )
 
-      // Sole witness that a successful post-intervention save re-derives the
-      // habitat's flags and the page shows them (AC5). The rule is unit-tested
-      // in the backend's apply-feature-update.test.js ("derives a
-      // post-intervention flag from the edited proposed side") against a
-      // hand-built project, and the frontend's controller-flags tests mock the
-      // backend; the integration suite saves only baseline edits
-      // (baseline-edit-orange-flags.test.js). Do not delete without a
-      // post-intervention save integration test that reads orangeFlags back.
+      // The real-data witness that a post-intervention save re-derives the
+      // habitat's flags, and that the details panel (BMD-1133 AC5) and the
+      // Flags page (BMD-1136 AC11) both show the new set. The rule itself, for
+      // every flag code, other habitats and refused saves, is covered by the
+      // backend's integration-tests/post-intervention-edit-rules.test.js
+      // (BMD-1136, PR #783) against seeded projects. The frontend's
+      // controller-flags and orange-flags tests mock the backend. Deleting this
+      // leaves no test that a real save reaches either page.
       test(
-        'shows the flags worked out again after a save: one removed and one added, then every flag removed',
+        'shows the flags worked out again after a save, on the details page and the Flags page: one removed and one added, then every flag removed',
         { tag: '@regression' },
         async ({
           browser,
           page,
+          flagsPage,
           postInterventionHabitatDetailsPage: details
         }) => {
           const { id: projectId } = await buildPostInterventionOnlyProject(
@@ -8926,6 +8998,11 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           await expect(details.targetConditionSelect).toHaveValue('Good')
           await expectFlags(details, 'R005 saved', [FLAG5_TEXT])
           await expectPanelBetweenHeadingAndDetails(details, 'R005')
+          // BMD-1136 AC11: the Flags page lists R005 with only its new flag.
+          await flagsPage.open(projectId)
+          expect((await flagsPage.row('Enhanced', 'R005'))?.Flag).toEqual([
+            FLAG5_TEXT
+          ])
 
           // R002 (Enhanced Ditches): a 30+ year delay raises FLAG5 and FLAG9.
           // No delay drops both, so the panel goes.
@@ -8937,6 +9014,107 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           await openPiFeatureDetails(page, projectId, 'watercourse', 'R002')
           await expect(details.delayYearsSelect).toHaveValue('0')
           await expectNoFlagsPanel(details, 'R002')
+          // ...and with no flag left, its row leaves the Flags page.
+          await flagsPage.open(projectId)
+          expect((await flagsPage.row('Enhanced', 'R005'))?.Flag).toEqual([
+            FLAG5_TEXT
+          ])
+          expect(await flagsPage.row('Enhanced', 'R002')).toBeUndefined()
+        }
+      )
+    }
+  )
+
+  // ─── Save re-runs the trading rules (BMD-1136) ─────────────────────────────
+
+  // A post-intervention save rewrites the stored trading rules figures and
+  // statuses (backend refreshPostInterventionFigures, which runs the same area,
+  // hedgerow and watercourse enrichers as the upload). The fixture's area
+  // Medium band is Not met (-153.69): one Created habitat saved as a Medium
+  // grassland at target condition from the start covers the loss.
+  test.describe(
+    'Post-intervention habitat details — save re-runs the trading rules',
+    { tag: SERVICE_TEMPLATE_ONLY },
+    () => {
+      test.use({ storageState: STORAGE_STATE })
+      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+      test.describe.configure({ timeout: SHARED_BUILD_TEST_TIMEOUT })
+
+      // Each band's status and section, as rendered: the hedgerow results a
+      // save to an area habitat must leave alone.
+      async function readHedgerowTrading(summary) {
+        const bands = await summary.bandNames()
+        return Promise.all([
+          summary.statusSection.innerText(),
+          ...bands.map((band) => summary.bandSection(band).innerText())
+        ])
+      }
+
+      // Sole journey witness that a save, not only an upload, changes the
+      // stored trading rules results and that the tile and the trading summary
+      // show the re-derived status (BMD-1136 AC8/AC12). The rule, for all three
+      // unit types and for refused saves, is in the backend's
+      // integration-tests/post-intervention-edit-rules.test.js (PR #783). The
+      // frontend's trading-summary controller tests mock the backend. Deleting
+      // this leaves no test that a real save reaches these pages.
+      test(
+        'a save that covers the Medium loss turns the area trading rules from Not met to Met, and leaves the hedgerow trading rules alone',
+        { tag: '@regression' },
+        async ({
+          browser,
+          page,
+          areaPostInterventionPage: areaPage,
+          areaTradingSummaryPage: areaTrading,
+          hedgerowsTradingSummaryPage: hedgerowTrading,
+          postInterventionHabitatDetailsPage: details
+        }) => {
+          const { id: projectId } = await buildPostInterventionOnlyProject(
+            browser,
+            AREA_TRADING_DEFICIT
+          )
+          await hedgerowTrading.open(projectId)
+          const hedgerowsBefore = await readHedgerowTrading(hedgerowTrading)
+
+          await areaPage.open(projectId)
+          expect(await areaPage.tileValue(TILE_TRADING_RULES)).toBe(
+            STATUS_NOT_MET
+          )
+          await areaPage.areaTradingRulesLink().click()
+          await expect(areaTrading.statusTag('Medium')).toHaveText(
+            STATUS_NOT_MET
+          )
+          expect(await areaTrading.mediumDeficitValue()).toBe('-153.69 units')
+
+          await openPiFeatureDetails(page, projectId, 'area', 'H001')
+          await details.broadHabitatSelect.selectOption({ label: 'Grassland' })
+          await details.habitatTypeSelect.selectOption({
+            label: 'Other lowland acid grassland'
+          })
+          await details.targetConditionSelect.selectOption('Good')
+          await details.advanceYearsSelect.selectOption('10')
+          await details.saveButton.click()
+          await expectOnPiPage(page, projectId, 'area')
+
+          expect(await areaPage.tileValue(TILE_TRADING_RULES)).toBe(STATUS_MET)
+          await areaPage.areaTradingRulesLink().click()
+          await expect(areaTrading.statusTag('Medium')).toHaveText(STATUS_MET)
+          expect(await areaTrading.mediumDeficitValue()).toBe('0.00 units')
+          // The Grassland grid now nets the Created Medium grassland against
+          // the lost one.
+          const grassland = await areaTrading.readGridContaining(
+            areaTrading.mediumSection,
+            'Other lowland acid grassland'
+          )
+          expect(grassland.rows).toEqual([
+            ['Other lowland acid grassland', '192.92'],
+            ['Other neutral grassland', '-153.69'],
+            ['Total broad habitat change', '39.23']
+          ])
+
+          await hedgerowTrading.open(projectId)
+          expect(await readHedgerowTrading(hedgerowTrading)).toEqual(
+            hedgerowsBefore
+          )
         }
       )
     }

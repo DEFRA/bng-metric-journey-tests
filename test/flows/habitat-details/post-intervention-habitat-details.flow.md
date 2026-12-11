@@ -214,23 +214,28 @@ post-intervention habitat, not the baseline (e.g. area H3 in
   _supporting information on a tree_ (Enhanced tree T005 save). Refusals and the 999 boundary
   share the Created form and its rule, and are left to the Created and baseline tests.
 
-### Errors panel — watercourse enhancement unit loss (BMD-1073 / BMD-1228) `[IMPLEMENTED]`
+### Error panel — watercourse enhancement unit loss (BMD-1073 / BMD-1228) `[IMPLEMENTED]`
 
 Backend PR#777 (BMD-1073, 2026-12-09) saves `enhancementUnitLoss` on every post-intervention
 watercourse: `true` on an Enhanced one whose post-intervention units are less than the
 baseline units for the length it enhances, `false` otherwise. It is an error, not an orange
 flag or an incomplete status: the watercourse stays Complete and its units still count.
-Frontend PR#605 (BMD-1228, 2026-12-10) shows it in an Errors panel (`errors-card`,
-`data-testid="habitat-errors"`, an `<h2>` "Errors" over a bulleted list) above the Flags panel,
-drawn as the Flags panel is with a red bar. Its one item reads `Post-intervention units for
-this enhanced watercourse must be higher than its baseline units.` No error, no panel.
+Frontend PR#605 (BMD-1228, 2026-12-10) shows it in an error panel (`errors-card`,
+`data-testid="habitat-errors"`, an `<h2>` over a bulleted list) above the Flags panel, drawn
+as the Flags panel is with a red bar. Since frontend PR#610 (2026-12-10, UCD's final wording)
+each error has its own heading, one panel per heading: this one's `<h2>` is "Invalid
+enhancement" and its one item reads `Post-intervention units for this watercourse are lower
+than its baseline units, making the enhancement invalid. You must fix this before submitting
+your metric.` No error, no panel.
 
 - **Which habitats show it:** an Enhanced watercourse only (`HABITAT_ERRORS`,
   `src/server/common/helpers/habitat-errors.js`), whatever any other feature's field says.
 - **Saved, not typed:** the panel reads the stored feature. A successful save of the Enhanced
   watercourse form (Step 9, Step 11) re-runs the check for that one watercourse in the backend
   (`recomputeEnhancedWatercourseEdit`, and the whole document is re-derived for a BNG Service
-  template upload), and the reopened page shows the result.
+  template upload), and the reopened page shows the result. A save that leaves the watercourse
+  Incomplete cannot work out its units, so it is not checked and holds no error (BMD-1228 AC3
+  Scenario C).
 - **The comparison (backend only):** the baseline units are the baseline watercourse's units ×
   (the shorter of the length being enhanced and the drawn length ÷ baseline length). The
   length being enhanced is the baseline length less any Retained parts, shared between
@@ -244,8 +249,12 @@ this enhanced watercourse must be higher than its baseline units.` No error, no 
   with 0.69 units delivered, and finds no panel on R004.
   `post-intervention-habitat-details.spec.js` › _BNG Service template watercourse enhancement
   unit loss_ saves R006 with no encroachment (1.54 units: panel and Actions row gone), then
-  with its uploaded encroachment (0.69: both back). Each is the only witness for its path:
-  the upload and the save. The backend tests the save's rule with persistence mocked
+  with its uploaded encroachment (0.69: both back), then saves R004 with Major and Major/Major
+  encroachment (0.38: R004 gains the panel, and the Actions table lists `View habitat R004`
+  then `View habitat R006`, BMD-1229), then saves R006 with its riparian encroachment cleared
+  (BMD-1228 AC3 Scenario C: Incomplete, 0.00 units, no panel, and its Actions row gone, with
+  R004's unit loss row still before the incomplete-habitat row). Each is the only witness for
+  its path: the upload and the save. The backend tests the save's rule with persistence mocked
   (`enhanced-watercourse-edit.test.js`), and no integration test reads `enhancementUnitLoss`
   back from Postgres.
 
@@ -278,9 +287,27 @@ details" heading.
   `every-orange-flag.gpkg`. Flags on area habitats, a vertical habitat, a tree, hedgerows and
   watercourses (Created and Enhanced). No panel on a Created habitat with no flags (R004) or on
   Retained habitats over a flagged baseline (H002, R006, T004). An unsaved change and a
-  refused save leave the panel alone. A save removes and adds flags (R005, R002). That last
-  test is the only witness for a post-intervention save re-deriving flags: no backend
-  integration test saves a post-intervention edit and reads `orangeFlags` back.
+  refused save leave the panel alone. A save removes and adds flags (R005, R002), and the
+  Flags page then lists the habitat with only its new flags (R005: FLAG5) or drops its row
+  (R002) (BMD-1136 AC11). The rule (every flag, other habitats untouched, refused saves) is
+  covered by backend `integration-tests/post-intervention-edit-rules.test.js` (PR #783);
+  this test is the real-data witness that the panel and the Flags page show the re-derived set.
+
+### Save re-runs the trading rules (BMD-1136) `[IMPLEMENTED]`
+
+A successful save also refreshes `postIntervention.tradingRules` for every unit type
+(`refreshPostInterventionFigures` in the backend's `refresh-edit-figures.js` calls the area,
+hedgerow and watercourse enrichers that the upload runs), and the statuses are re-derived. Only
+the edited unit type's figures can move. A refused save or a Cancel changes nothing. No message
+says that a status changed.
+
+- **Journey check:** `post-intervention-habitat-details.spec.js` › _save re-runs the trading
+  rules_, on `trading-higher-deficit-not-covered-from-below.gpkg` uploaded alone: Created H001
+  saved as Other lowland acid grassland, Good, 10 years in advance turns the area Medium status
+  from Not met (−153.69) to Met, on the Area habitats post-intervention tile and the area trading
+  summary, with the hedgerow trading summary unchanged. It is the only journey test in which a
+  save changes stored trading results. Hedgerow and watercourse saves, the no-change save
+  and refused saves are covered by backend `post-intervention-edit-rules.test.js` (AC8, AC9).
 
 ### Shared route contract
 

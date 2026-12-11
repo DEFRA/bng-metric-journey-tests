@@ -4137,17 +4137,19 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         }
       )
 
-      // Sole witness that a successful baseline save re-derives the habitat's
-      // flags and the page shows them (AC4). The rule is unit-tested in the
-      // backend's apply-feature-update.test.js ("orange flags (BMD-822)")
-      // against a hand-built project, and the frontend's controller-flags
-      // tests mock the backend; no integration test saves an edit and reads
-      // back orangeFlags (integration-tests/orange-flags.test.js covers
-      // imports only). Do not delete without such an integration test.
+      // The real-data witness that a baseline save re-derives the habitat's
+      // flags, and that the details panel (BMD-1114 AC4) and the Flags page
+      // (BMD-1209 AC7) both show the new set. The rule, other habitats and
+      // refused saves are covered by the backend's
+      // integration-tests/baseline-edit-orange-flags.test.js (BMD-1209,
+      // PR #766) against seeded projects; the frontend's controller-flags and
+      // orange-flags tests mock the backend. Deleting this leaves no test that
+      // a real save reaches either page, and none that shows FLAG10 on the
+      // Flags page.
       test(
-        'shows the flags worked out again after a save: removed and added by condition, and by habitat type',
+        'shows the flags worked out again after a save, on the details page and the Flags page: removed and added by condition, and by habitat type',
         { tag: '@regression' },
-        async ({ browser, baselineHabitatDetailsPage, page }) => {
+        async ({ browser, baselineHabitatDetailsPage, flagsPage, page }) => {
           const { id: projectId } = await buildBaselineOnlyProject(
             browser,
             DEFAULT_SITE_BASELINE
@@ -4193,6 +4195,16 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           await expect(details.flagItems).toHaveText([FLAG7_TEXT])
           await expectPanelBetweenHeadingAndDetails(details)
 
+          // BMD-1209 AC7: the Flags page drops H001 and lists H003 with only
+          // its new flag.
+          await flagsPage.open(projectId)
+          expect(
+            await flagsPage.row('Baseline', FAIRLY_POOR_AREA)
+          ).toBeUndefined()
+          expect(
+            (await flagsPage.row('Baseline', UNFLAGGED_AREA))?.Flag
+          ).toEqual([FLAG7_TEXT])
+
           // FLAG10 follows the habitat type, not the condition: saving the
           // edit form's Watercourse footprint raises it (so the type is
           // stored in the shape the rule matches), and saving the habitat
@@ -4215,6 +4227,16 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
             WATERCOURSE_FOOTPRINT_SELECTIONS.habitatType
           )
           await expect(details.flagItems).toHaveText([FLAG10_TEXT])
+          await flagsPage.open(projectId)
+          expect((await flagsPage.row('Baseline', RETYPED_AREA))?.Flag).toEqual(
+            [FLAG10_TEXT]
+          )
+          await openBaselineDetailsFromGrid(
+            page,
+            projectId,
+            'area',
+            RETYPED_AREA
+          )
 
           await saveSelectionsAndReopen(
             page,

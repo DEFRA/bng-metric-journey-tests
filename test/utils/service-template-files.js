@@ -95,6 +95,9 @@ export const DITCH_OUTSIDE_OVER_LIMIT = `${DIR}/ditch-outside-over-limit.gpkg`
 // R006, re-meandered onto a route 15 m outside the red line boundary, its
 // baseline line inside.
 export const REMEANDERED_WATERCOURSE_OUTSIDE = `${DIR}/remeandered-watercourse-outside.gpkg`
+// R006, a canal that ends 10.1 m outside the red line boundary, 0.1 m over
+// what a canal is allowed, at both stages.
+export const CANAL_OUTSIDE_OVER_LIMIT = `${DIR}/canal-outside-over-limit.gpkg`
 export const NO_AREA_HABITATS_TABLE = `${DIR}/no-area-habitats-baseline-table.gpkg`
 // Area Habitats Baseline has no Baseline Condition or Area column.
 export const AREA_HABITATS_MISSING_COLUMNS = `${DIR}/missing-columns-in-area-habitats.gpkg`

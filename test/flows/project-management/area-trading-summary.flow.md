@@ -70,6 +70,8 @@ The frontend unit suite covers every AC (`area-trading-summary/controller.test.j
 
 Deliberately **not** duplicated (the rule is covered elsewhere and the rendering shape already has a real-data witness here): Medium "Met", Low "Not met" and the 0.00 "Met" tile — variants of the families above.
 
+**After a habitat save (BMD-1136):** the figures and statuses are rewritten by a post-intervention habitat save, not only by an upload. `post-intervention-habitat-details.spec.js` › _save re-runs the trading rules_ saves Created H001 on the higher-deficit post-intervention file, uploaded alone, and reads this page's Medium status go from Not met (−153.69) to Met (0.00), with the area post-intervention tile following. It is the journey's only witness for the save path. The backend rule is in `integration-tests/post-intervention-edit-rules.test.js` (BMD-1136 AC8).
+
 ### Entry points (BMD-1025)
 
 Added 2026-10-08 by `/validate-ac-automated` against the BMD-1025 ACs. The nav child comes from one builder (`buildUnitTypeNavigation`, which takes only the project and the current href), but the tile link is built **per controller** (`tradingRulesHref`), so each page needs its own tile witness. All but one are assertions folded into tests that already load the right shared project; the project-summary one is a separate test on an already-shared project. No extra uploads.

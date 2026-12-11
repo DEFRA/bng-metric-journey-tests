@@ -65,6 +65,12 @@ export class ProjectSummaryPage extends BasePage {
     // The Actions table (BMD-1141, BMD-1111), named by its caption: a row for
     // each thing left to do, then the metric download row.
     this.actionsTable = page.getByRole('table', { name: 'Actions' })
+    // The link of each watercourse enhancement unit loss row (BMD-1229), in
+    // rendered order. Every such row reads "1 invalid enhancement", so only
+    // its link, "View habitat {ref}", tells one from another.
+    this.unitLossActionLinks = this.actionsTable.getByTestId(
+      'action-error-enhancement-unit-loss'
+    )
   }
 
   async open(id) {
