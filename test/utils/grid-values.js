@@ -6,9 +6,11 @@ const UNITS_DISPLAY_ROUNDING = 0.005
 // 0.5% of the product leaves headroom for far coarser inputs than today's,
 // while staying well under the 10–15% a mispriced strategic significance adds.
 const INPUT_ROUNDING_RATIO = 0.005
-// Two units figures, each rounded to 2 dp, that should differ by an amount
-// worked out from two more such figures.
-export const UNITS_DIFFERENCE_TOLERANCE = 0.011
+// Two totals' difference against two rows' difference: four units figures,
+// each rounded to 2 dp on its own (a total is its exact sum rounded, not the
+// sum of its rounded rows), so a correct save can be off by four
+// half-hundredths.
+export const UNITS_DIFFERENCE_TOLERANCE = 4 * UNITS_DISPLAY_ROUNDING + 0.001
 
 /**
  * How far a row's displayed units may sit from the product of its displayed
