@@ -26,11 +26,10 @@ Added by **BMD-854** (frontend PR#237, 2026-08-25, "Area Habitats Redesign"), wh
   | Hedgerows       | only when `projectHasHabitatData(project, 'hedgerows')`                                                                                      |
   | Watercourses    | only when `projectHasHabitatData(project, 'watercourses')`                                                                                   |
   | Project details | always — `/project-details/{id}?returnUrl=` this page (BMD-849)                                                                              |
-  | Reports         | always — links to `/projects/{id}/reports`; **always last** in the list                                                                      |
 
   `projectHasHabitatData` is true when **either** `baseline` **or** `postIntervention` carries a non-empty array for that type — so a hedgerow that exists only post-intervention still earns its nav item.
 
-  **Reports (BMD-984, frontend PR#248, 2026-09-18)** is appended after the loop over the optional unit types, so it is **not** habitat-gated: it renders on every page built by this helper, for every project, and is always the final item. Its page is documented in [`project-reports.flow.md`](project-reports.flow.md). A test that asserts the nav's full item list, or indexes items from the end, must account for it.
+  **Reports** (BMD-984) was the final item until **BMD-1141** took it and its page out; **Project details** is now always last. See [`project-reports.flow.md`](project-reports.flow.md).
 
   **Current-item rendering.** `markCurrent` strips the `href` from the item matching the current page and sets `current: true`; `projectNavLabel` then renders it as `<strong class="app-project-navigation__current" aria-current="page">` rather than a link. On this page that is **Area habitats**.
 
@@ -126,7 +125,6 @@ The left nav comes from one builder (`buildUnitTypeNavigation`), which takes onl
 | --------------------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------- |
 | Summary, Hedgerows, Watercourses  | area summary                | `area-summary.spec.js` — "each left-navigation link opens its target page"                                |
 | Area habitats                     | project summary             | `area-summary.spec.js` — "the nav link and the section heading both open this page"                       |
-| Reports                           | project summary             | `project-reports.spec.js` — "the Reports nav item on the project summary opens the reports page"          |
 | Flags                             | project summary             | `flags.spec.js` — "the Flags item in the left navigation opens the Flags page"                            |
 | Project details                   | hedgerows post intervention | `project-details.spec.js` — "the nav link opens Project details as the current page, and Cancel returns…" |
 | Area habitats › Baseline          | area summary                | `area-summary.spec.js` — "the Baseline nav child opens the area baseline page"                            |

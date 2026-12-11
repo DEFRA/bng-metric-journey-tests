@@ -1,5 +1,7 @@
 # Project Reports — Site Report Download User Flow
 
+> **Removed by BMD-1141.** The Reports page (`/projects/{id}/reports`) and its navigation item are gone: the route is a 404, and the metric spreadsheet is downloaded from the project summary's Actions table instead. The site report PDF route (`/projects/{id}/report.pdf`) is still served, with no link to it; `project-reports.spec.js` now witnesses that the page and link are gone and that the PDF route still answers. The rest of this file describes the page as it was.
+
 ## Overview
 
 The user opens the **Reports** page for a project from the left-hand unit-type navigation, reads what the site report contains, and downloads it as a PDF. The report is generated on demand by the backend from the project's stored PostGIS geometry.
