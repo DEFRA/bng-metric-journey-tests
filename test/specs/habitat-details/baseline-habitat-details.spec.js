@@ -3631,11 +3631,21 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
 
         const after = await readAreaGrid(page, 'T004')
         expect(hectares(after.row.size)).toBe(SMALL_TREE_HECTARES)
-        const units = treeUnits(after.row)
+        // Only the size, units and status move: priced from the tree's
+        // multipliers before the save, a save that also changed one fails.
+        expect(after.row).toEqual({
+          ...before.row,
+          size: after.row.size,
+          units: after.row.units,
+          status: STATUS_COMPLETE
+        })
+        const units = treeUnits({
+          ...before.row,
+          size: `${SMALL_TREE_HECTARES}ha`
+        })
         expect(Math.abs(Number(after.row.units) - units)).toBeLessThanOrEqual(
           unitsTolerance(units)
         )
-        expect(after.row.status).toBe(STATUS_COMPLETE)
         expect(before.sizeTotal - after.sizeTotal).toBeCloseTo(
           hectares(before.row.size) - SMALL_TREE_HECTARES,
           6
