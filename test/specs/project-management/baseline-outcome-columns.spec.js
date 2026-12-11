@@ -6,13 +6,14 @@ import { SERVICE_TEMPLATE_ONLY } from '@utils/template-run.js'
 const E2E_SKIP_REASON = 'Requires stub auth — not available in e2e mode'
 
 // BMD-1206 AC1–AC3: "{units} ({size}{suffix})", units to 2 d.p. and the size
-// as the Size column formats it, with no space before the suffix.
+// as the Size column formats it, with no space before the suffix. A size of
+// zero is shown to 2 d.p., as the designs have it: "0.00 (0.00km)".
 const OUTCOME_CELL = /^(\d+\.\d{2}) \((\d+(?:\.\d+)?)(ha|km)\)$/
 const OUTCOME_COLUMNS = ['retained', 'enhanced', 'lost']
 // The three are each rounded to 2 d.p. before they are added, so their sum may
 // differ from the rounded Units by up to 1.5 hundredths.
 const ROUNDED_SUM_TOLERANCE = 0.015
-const ZERO_KM = '0.00 (0km)'
+const ZERO_KM = '0.00 (0.00km)'
 const UNITS_OF_CELL = /^\d+\.\d{2}/
 
 /**
