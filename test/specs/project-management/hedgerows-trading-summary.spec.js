@@ -531,9 +531,10 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         )
       })
 
-      // BMD-1242 AC4. The default site's only Very low hedgerows are Created
-      // ones (HG008 and HG014): its baseline has Medium and Low hedgerows and
-      // no Very low one. The backend derived a band's status only where the
+      // BMD-1242 AC4. In this run getRunLinearInterventionTypesProject uploads
+      // the default site (default-site.gpkg), whose only Very low hedgerows
+      // are Created ones (HG008 and HG014): its baseline has Medium and Low
+      // hedgerows and no Very low one. The backend derived a band's status only where the
       // baseline held a hedgerow of that band, so the row and the tile were
       // drawn with no status. SOLE WITNESS, from a real upload, that a band
       // whose hedgerows are only in post-intervention gets one; the backend
