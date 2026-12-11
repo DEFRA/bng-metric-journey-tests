@@ -287,9 +287,27 @@ details" heading.
   `every-orange-flag.gpkg`. Flags on area habitats, a vertical habitat, a tree, hedgerows and
   watercourses (Created and Enhanced). No panel on a Created habitat with no flags (R004) or on
   Retained habitats over a flagged baseline (H002, R006, T004). An unsaved change and a
-  refused save leave the panel alone. A save removes and adds flags (R005, R002). That last
-  test is the only witness for a post-intervention save re-deriving flags: no backend
-  integration test saves a post-intervention edit and reads `orangeFlags` back.
+  refused save leave the panel alone. A save removes and adds flags (R005, R002), and the
+  Flags page then lists the habitat with only its new flags (R005: FLAG5) or drops its row
+  (R002) (BMD-1136 AC11). The rule (every flag, other habitats untouched, refused saves) is
+  covered by backend `integration-tests/post-intervention-edit-rules.test.js` (PR #783);
+  this test is the real-data witness that the panel and the Flags page show the re-derived set.
+
+### Save re-runs the trading rules (BMD-1136) `[IMPLEMENTED]`
+
+A successful save also refreshes `postIntervention.tradingRules` for every unit type
+(`refreshPostInterventionFigures` in the backend's `refresh-edit-figures.js` calls the area,
+hedgerow and watercourse enrichers that the upload runs), and the statuses are re-derived. Only
+the edited unit type's figures can move. A refused save or a Cancel changes nothing. No message
+says that a status changed.
+
+- **Journey check:** `post-intervention-habitat-details.spec.js` › _save re-runs the trading
+  rules_, on `trading-higher-deficit-not-covered-from-below.gpkg` uploaded alone: Created H001
+  saved as Other lowland acid grassland, Good, 10 years in advance turns the area Medium status
+  from Not met (−153.69) to Met, on the Area habitats post-intervention tile and the area trading
+  summary, with the hedgerow trading summary unchanged. It is the only journey test in which a
+  save changes stored trading results. Hedgerow and watercourse saves, the no-change save
+  and refused saves are covered by backend `post-intervention-edit-rules.test.js` (AC8, AC9).
 
 ### Shared route contract
 

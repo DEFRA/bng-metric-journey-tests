@@ -27,6 +27,7 @@ import {
 import {
   AREA_CREATED_INCOMPLETE,
   AREA_ENHANCED_INCOMPLETE,
+  AREA_TRADING_DEFICIT,
   CREATED_HEDGEROW_INCOMPLETE,
   DEFAULT_SITE,
   EVERY_ORANGE_FLAG,
@@ -56,7 +57,12 @@ import {
   FLAG10_TEXT
 } from '@utils/orange-flag-texts.js'
 import { readTileUnits } from '@utils/tile-value.js'
-import { STATUS_COMPLETE, STATUS_INCOMPLETE } from '@utils/unit-type-labels.js'
+import {
+  STATUS_COMPLETE,
+  STATUS_INCOMPLETE,
+  TILE_TRADING_RULES
+} from '@utils/unit-type-labels.js'
+import { STATUS_MET, STATUS_NOT_MET } from '@utils/unit-type-tiles.js'
 import {
   getRunAllUnitTypesPostInterventionProject,
   getRunAreaGainProject,
@@ -8958,20 +8964,21 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         }
       )
 
-      // Sole witness that a successful post-intervention save re-derives the
-      // habitat's flags and the page shows them (AC5). The rule is unit-tested
-      // in the backend's apply-feature-update.test.js ("derives a
-      // post-intervention flag from the edited proposed side") against a
-      // hand-built project, and the frontend's controller-flags tests mock the
-      // backend; the integration suite saves only baseline edits
-      // (baseline-edit-orange-flags.test.js). Do not delete without a
-      // post-intervention save integration test that reads orangeFlags back.
+      // The real-data witness that a post-intervention save re-derives the
+      // habitat's flags, and that the details panel (BMD-1133 AC5) and the
+      // Flags page (BMD-1136 AC11) both show the new set. The rule itself, for
+      // every flag code, other habitats and refused saves, is covered by the
+      // backend's integration-tests/post-intervention-edit-rules.test.js
+      // (BMD-1136, PR #783) against seeded projects. The frontend's
+      // controller-flags and orange-flags tests mock the backend. Deleting this
+      // leaves no test that a real save reaches either page.
       test(
-        'shows the flags worked out again after a save: one removed and one added, then every flag removed',
+        'shows the flags worked out again after a save, on the details page and the Flags page: one removed and one added, then every flag removed',
         { tag: '@regression' },
         async ({
           browser,
           page,
+          flagsPage,
           postInterventionHabitatDetailsPage: details
         }) => {
           const { id: projectId } = await buildPostInterventionOnlyProject(
@@ -8991,6 +8998,11 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           await expect(details.targetConditionSelect).toHaveValue('Good')
           await expectFlags(details, 'R005 saved', [FLAG5_TEXT])
           await expectPanelBetweenHeadingAndDetails(details, 'R005')
+          // BMD-1136 AC11: the Flags page lists R005 with only its new flag.
+          await flagsPage.open(projectId)
+          expect((await flagsPage.row('Enhanced', 'R005'))?.Flag).toEqual([
+            FLAG5_TEXT
+          ])
 
           // R002 (Enhanced Ditches): a 30+ year delay raises FLAG5 and FLAG9.
           // No delay drops both, so the panel goes.
@@ -9002,6 +9014,107 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           await openPiFeatureDetails(page, projectId, 'watercourse', 'R002')
           await expect(details.delayYearsSelect).toHaveValue('0')
           await expectNoFlagsPanel(details, 'R002')
+          // ...and with no flag left, its row leaves the Flags page.
+          await flagsPage.open(projectId)
+          expect((await flagsPage.row('Enhanced', 'R005'))?.Flag).toEqual([
+            FLAG5_TEXT
+          ])
+          expect(await flagsPage.row('Enhanced', 'R002')).toBeUndefined()
+        }
+      )
+    }
+  )
+
+  // ─── Save re-runs the trading rules (BMD-1136) ─────────────────────────────
+
+  // A post-intervention save rewrites the stored trading rules figures and
+  // statuses (backend refreshPostInterventionFigures, which runs the same area,
+  // hedgerow and watercourse enrichers as the upload). The fixture's area
+  // Medium band is Not met (-153.69): one Created habitat saved as a Medium
+  // grassland at target condition from the start covers the loss.
+  test.describe(
+    'Post-intervention habitat details — save re-runs the trading rules',
+    { tag: SERVICE_TEMPLATE_ONLY },
+    () => {
+      test.use({ storageState: STORAGE_STATE })
+      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+      test.describe.configure({ timeout: SHARED_BUILD_TEST_TIMEOUT })
+
+      // Each band's status and section, as rendered: the hedgerow results a
+      // save to an area habitat must leave alone.
+      async function readHedgerowTrading(summary) {
+        const bands = await summary.bandNames()
+        return Promise.all([
+          summary.statusSection.innerText(),
+          ...bands.map((band) => summary.bandSection(band).innerText())
+        ])
+      }
+
+      // Sole journey witness that a save, not only an upload, changes the
+      // stored trading rules results and that the tile and the trading summary
+      // show the re-derived status (BMD-1136 AC8/AC12). The rule, for all three
+      // unit types and for refused saves, is in the backend's
+      // integration-tests/post-intervention-edit-rules.test.js (PR #783). The
+      // frontend's trading-summary controller tests mock the backend. Deleting
+      // this leaves no test that a real save reaches these pages.
+      test(
+        'a save that covers the Medium loss turns the area trading rules from Not met to Met, and leaves the hedgerow trading rules alone',
+        { tag: '@regression' },
+        async ({
+          browser,
+          page,
+          areaPostInterventionPage: areaPage,
+          areaTradingSummaryPage: areaTrading,
+          hedgerowsTradingSummaryPage: hedgerowTrading,
+          postInterventionHabitatDetailsPage: details
+        }) => {
+          const { id: projectId } = await buildPostInterventionOnlyProject(
+            browser,
+            AREA_TRADING_DEFICIT
+          )
+          await hedgerowTrading.open(projectId)
+          const hedgerowsBefore = await readHedgerowTrading(hedgerowTrading)
+
+          await areaPage.open(projectId)
+          expect(await areaPage.tileValue(TILE_TRADING_RULES)).toBe(
+            STATUS_NOT_MET
+          )
+          await areaPage.areaTradingRulesLink().click()
+          await expect(areaTrading.statusTag('Medium')).toHaveText(
+            STATUS_NOT_MET
+          )
+          expect(await areaTrading.mediumDeficitValue()).toBe('-153.69 units')
+
+          await openPiFeatureDetails(page, projectId, 'area', 'H001')
+          await details.broadHabitatSelect.selectOption({ label: 'Grassland' })
+          await details.habitatTypeSelect.selectOption({
+            label: 'Other lowland acid grassland'
+          })
+          await details.targetConditionSelect.selectOption('Good')
+          await details.advanceYearsSelect.selectOption('10')
+          await details.saveButton.click()
+          await expectOnPiPage(page, projectId, 'area')
+
+          expect(await areaPage.tileValue(TILE_TRADING_RULES)).toBe(STATUS_MET)
+          await areaPage.areaTradingRulesLink().click()
+          await expect(areaTrading.statusTag('Medium')).toHaveText(STATUS_MET)
+          expect(await areaTrading.mediumDeficitValue()).toBe('0.00 units')
+          // The Grassland grid now nets the Created Medium grassland against
+          // the lost one.
+          const grassland = await areaTrading.readGridContaining(
+            areaTrading.mediumSection,
+            'Other lowland acid grassland'
+          )
+          expect(grassland.rows).toEqual([
+            ['Other lowland acid grassland', '192.92'],
+            ['Other neutral grassland', '-153.69'],
+            ['Total broad habitat change', '39.23']
+          ])
+
+          await hedgerowTrading.open(projectId)
+          expect(await readHedgerowTrading(hedgerowTrading)).toEqual(
+            hedgerowsBefore
+          )
         }
       )
     }
