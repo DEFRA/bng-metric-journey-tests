@@ -6,6 +6,9 @@ const UNITS_DISPLAY_ROUNDING = 0.005
 // 0.5% of the product leaves headroom for far coarser inputs than today's,
 // while staying well under the 10–15% a mispriced strategic significance adds.
 const INPUT_ROUNDING_RATIO = 0.005
+// Two units figures, each rounded to 2 dp, that should differ by an amount
+// worked out from two more such figures.
+export const UNITS_DIFFERENCE_TOLERANCE = 0.011
 
 /**
  * How far a row's displayed units may sit from the product of its displayed
@@ -26,4 +29,14 @@ export function unitsTolerance(product) {
  */
 export function score(cell) {
   return Number(/\((-?[\d.]+)\)$/.exec(cell)[1])
+}
+
+/**
+ * The hectares in a grid size cell, e.g. "0.0041ha".
+ *
+ * @param {string} cell
+ * @returns {number}
+ */
+export function hectares(cell) {
+  return Number(cell.replace(/ha$/, ''))
 }
