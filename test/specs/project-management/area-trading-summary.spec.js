@@ -98,8 +98,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
     )
 
     // BMD-1024 AC1, as ruled by the team: "Post intervention" without a hyphen
-    // and "Trading rules" with a lower-case r. "Reports" is deliberately not
-    // asserted — it came from a spike and has no story.
+    // and "Trading rules" with a lower-case r.
     //
     // Arrives by clicking the area summary's Trading rules child (BMD-1025
     // AC5) rather than by URL: every other page only asserts that child's
@@ -244,8 +243,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
     // Each href is followed once elsewhere, and the builder takes only the
     // project and the current href, so the click does not depend on the page:
     // Summary, Hedgerows and Watercourses from area-summary.spec.js; Area
-    // habitats and Reports from the project summary (area-summary.spec.js,
-    // project-reports.spec.js); and each section's Baseline, Post intervention
+    // habitats from the project summary (area-summary.spec.js); and each
+    // section's Baseline, Post intervention
     // and Trading rules children from that section's own summary page (the
     // "both triggers" and entry-point tests in each destination's spec). The "Upload file" href is asserted
     // in the first test above; following it is project-summary.spec.js's job.

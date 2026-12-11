@@ -466,8 +466,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
   // Each href is followed once elsewhere, and the builder takes only the
   // project and the current href, so the click does not depend on the page:
   // Summary, Hedgerows and Watercourses from area-summary.spec.js; Area
-  // habitats and Reports from the project summary (area-summary.spec.js,
-  // project-reports.spec.js); and each section's Baseline, Post intervention
+  // habitats from the project summary (area-summary.spec.js); and each
+  // section's Baseline, Post intervention
   // and Trading rules children from that section's own summary page (the
   // "both triggers" and entry-point tests in each destination's spec). AC11's "Upload file" target is
   // the href asserted in the entry-points describe below; following it is
