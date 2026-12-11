@@ -5165,9 +5165,9 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           postInterventionHabitatDetailsPage.stackedFieldLabels
         ).toHaveText([
           'Intervention',
-          'Size (hectares)',
           'Tree size',
           'Number of trees',
+          'Size (hectares)',
           'Broad habitat',
           'Habitat type',
           'Distinctiveness',
@@ -5180,9 +5180,9 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           postInterventionHabitatDetailsPage.stackedValues
         ).toHaveText([
           RETAINED,
-          /^\d+(\.\d+)?$/,
           'Small',
           '1',
+          /^\d+(\.\d+)?$/,
           row['Broad habitat'],
           row['Habitat type'],
           row.Distinctiveness,
@@ -5983,8 +5983,8 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           ).toBeVisible()
           await expect(details.stackedFieldLabels).toHaveText([
             'Intervention',
-            'Size (hectares)',
             'Tree size',
+            'Size (hectares)',
             'Broad habitat',
             'Habitat type',
             'Distinctiveness',
@@ -5994,8 +5994,8 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           ])
           await expect(details.stackedValues).toHaveText([
             RETAINED,
-            /^\d+(\.\d+)?$/,
             'Very large',
+            /^\d+(\.\d+)?$/,
             row['Broad habitat'],
             row['Habitat type'],
             row.Distinctiveness,

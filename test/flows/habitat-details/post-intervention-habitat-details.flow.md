@@ -341,8 +341,9 @@ Every GET step below shares this contract, so it is stated once rather than repe
   habitat**, **Habitat type**, **Distinctiveness**, **Condition**, **Strategic significance**,
   **Supporting information** (BMD-1187). Then the "View baseline details" link, the bordered **"Habitat units delivered"** row, and
   **Save** and **Cancel** (Step 12). There is **no "Units in this habitat" row** (replaced by the
-  units summary row) and no trading-rules row. An individual tree (BMD-1172) adds **Tree size** after Size,
-  and a legacy tree **Number of trees** after that; a BNG Service template tree has no Count, so shows
+  units summary row) and no trading-rules row. An individual tree (BMD-1172) adds **Tree size** between
+  Intervention and Size (BMD-1129 AC7, frontend PR#600), and a legacy tree **Number of trees** after
+  Tree size; a BNG Service template tree has no Count, so shows
   no number of trees. A Retained tree has the "View baseline details" link (BMD-1218); journey checks in
   `post-intervention-habitat-details.spec.js` › _retained individual tree_ (legacy and BNG Service template). Size uses `formatAreaHectaresValue`
   (10 significant figures, **no `ha` suffix** — the label carries the unit). Broad habitat
