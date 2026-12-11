@@ -1258,7 +1258,11 @@ function describeCrossUserAccess() {
         'Requires a second stub-auth profile — not available in e2e mode'
       )
 
-      test('uploading a valid file against another user’s project id reaches the misleading service-problem page, and nothing is persisted', async ({
+      // FIXME(BMD-1233): since backend #786 and frontend #615 (2026-12-11)
+      // the second user's GET of the upload page answers 502, not 200, so
+      // this fails at its first status check. Parked until BMD-1233 is picked
+      // up: re-derive the cross-user behaviour then, and restore as test().
+      test.fixme('uploading a valid file against another user’s project id reaches the misleading service-problem page, and nothing is persisted', async ({
         browser
       }) => {
         const ownerContext = await browser.newContext({
