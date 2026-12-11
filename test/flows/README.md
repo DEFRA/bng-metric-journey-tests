@@ -40,11 +40,12 @@ For the periodic coverage sweep — which flows to run `/discover-journey-tests`
 
 When documenting a journey's steps, use these markers in the flow doc:
 
-| Marker              | Meaning                                             |
-| ------------------- | --------------------------------------------------- |
-| `[IMPLEMENTED]`     | Route/feature live in frontend; test can be written |
-| `[BLOCKED: reason]` | Feature in frontend but E2E blocked — reason stated |
-| `[PLANNED]`         | Not yet implemented in frontend                     |
+| Marker              | Meaning                                                            |
+| ------------------- | ------------------------------------------------------------------ |
+| `[IMPLEMENTED]`     | Route/feature live in frontend; test can be written                |
+| `[BLOCKED: reason]` | Feature in frontend but E2E blocked — reason stated                |
+| `[PLANNED]`         | Not yet implemented in frontend                                    |
+| `[REMOVED]`         | Route/feature taken out of the frontend; tests witness its absence |
 
 **Maintenance rule:** Update the marker in the flow doc _before_ touching test code.
 
