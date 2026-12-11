@@ -63,10 +63,9 @@ the API response and are rendered **nowhere** — do not expect to assert them f
   | Area habitats   | always — links to `/projects/{id}/area-summary`                                                                                                                                       |
   | Hedgerows       | only when `projectHasHabitatData(project, 'hedgerows')`                                                                                                                               |
   | Watercourses    | only when `projectHasHabitatData(project, 'watercourses')`                                                                                                                            |
-  | Project details | always — links to `/project-details/{id}?returnUrl=…` (BMD-849, frontend PR#514), just before Reports                                                                                 |
-  | Reports         | always — links to `/projects/{id}/reports`; **always last**                                                                                                                           |
+  | Project details | always — links to `/project-details/{id}?returnUrl=…` (BMD-849, frontend PR#514), always last                                                                                         |
 
-  So the nav carries **four to seven items** (Flags only when something is flagged; this page only renders with a baseline, so that is the only condition here). **BMD-984** (frontend PR#248, 2026-09-18) added **Reports** after the loop over the optional unit types, so unlike Hedgerows and Watercourses it is not habitat-gated — it renders for every project and is always the final item. Its page is documented in [`project-reports.flow.md`](project-reports.flow.md). This is also the **only** entry point to the site report: the summary page itself gained no download button, just the nav item.
+  So the nav carries **three to six items** (Flags only when something is flagged; this page only renders with a baseline, so that is the only condition here). **BMD-984** added a **Reports** item, always last, which **BMD-1141** took out with its page: the metric spreadsheet is downloaded from this page's Actions table, and the site report PDF has no link. See [`project-reports.flow.md`](project-reports.flow.md).
 
   On this page every unit type renders collapsed — `withBaselineChild` attaches the **Baseline** child only to the section whose own summary or baseline page is current, and none of them is current here.
 

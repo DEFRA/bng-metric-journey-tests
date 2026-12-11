@@ -2,7 +2,8 @@
  * Route-path helpers for the site report (BMD-984).
  *
  * @param {string} projectId
- * @returns {string} the download route the Reports page's button points at
+ * @returns {string} the site report's download route, which no page links
+ *   to since BMD-1141 took the Reports page out
  */
 export function reportPdfPath(projectId) {
   return `/projects/${projectId}/report.pdf`

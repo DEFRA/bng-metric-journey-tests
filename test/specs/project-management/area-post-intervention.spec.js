@@ -581,14 +581,15 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           [BASELINE_NAV_CHILD, 'area-baseline'],
           [TRADING_RULES_NAV_CHILD, 'area-trading-summary'],
           [HEDGEROWS, 'hedgerows-summary'],
-          [WATERCOURSES, 'watercourses-summary'],
-          [REPORTS, 'reports']
+          [WATERCOURSES, 'watercourses-summary']
         ]) {
           await expect(nav.navLink(label), label).toHaveAttribute(
             'href',
             projectPage(path)
           )
         }
+        // BMD-1141 took the Reports page and its link out.
+        await expect(nav.navLink(REPORTS)).toHaveCount(0)
       })
 
       // AC5. The tile values are compared with the project summary's, which

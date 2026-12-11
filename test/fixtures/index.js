@@ -6,7 +6,6 @@ import { DefineProjectNamePage } from '@pages/define-project-name.page.js'
 import { ChangeProjectNamePage } from '@pages/change-project-name.page.js'
 import { ProjectDetailsPage } from '@pages/project-details.page.js'
 import { ProjectSummaryPage } from '@pages/project-summary.page.js'
-import { ProjectReportsPage } from '@pages/project-reports.page.js'
 import { FlagsPage } from '@pages/flags.page.js'
 import { AreaSummaryPage } from '@pages/area-summary.page.js'
 import { AreaBaselinePage } from '@pages/area-baseline.page.js'
@@ -54,9 +53,6 @@ export const test = base.extend({
   },
   projectDetailsPage: async ({ page }, use) => {
     await use(new ProjectDetailsPage(page))
-  },
-  projectReportsPage: async ({ page }, use) => {
-    await use(new ProjectReportsPage(page))
   },
   flagsPage: async ({ page }, use) => {
     await use(new FlagsPage(page))
