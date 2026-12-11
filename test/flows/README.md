@@ -131,6 +131,7 @@ export class CreateProjectFlow {
 | project-management / watercourses-trading-summary        | `project-management/watercourses-trading-summary.flow.md`        | —                                                                | `[IMPLEMENTED]`  |
 | project-management / project-reports                     | `project-management/project-reports.flow.md`                     | —                                                                | `[IMPLEMENTED]`ᵃ |
 | project-management / flags                               | `project-management/flags.flow.md`                               | —                                                                | `[IMPLEMENTED]`  |
+| project-management / cookie-banner                       | `project-management/cookie-banner.flow.md`                       | —                                                                | `[IMPLEMENTED]`  |
 | authentication / defra-id-login                          | `authentication/defra-id-login.flow.md`                          | `authentication/defra-id-login.flow.js`                          | `[IMPLEMENTED]`  |
 | authentication / sign-out                                | `authentication/sign-out.flow.md`                                | —                                                                | `[IMPLEMENTED]`  |
 | authentication / access-denied                           | `authentication/access-denied.flow.md`                           | —                                                                | `[IMPLEMENTED]`  |

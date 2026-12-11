@@ -57,6 +57,7 @@ frontend/backend since then, not strictly in table order.
 | [project-summary](project-management/project-summary.flow.md)                                   | Project-level   | 2026-12-03      |
 | [project-reports](project-management/project-reports.flow.md)                                   | Project-level   | 2026-12-03      |
 | [flags](project-management/flags.flow.md)                                                       | Project-level   | 2026-12-03      |
+| [cookie-banner](project-management/cookie-banner.flow.md)                                       | Project-level   | 2026-12-10      |
 | [choose-upload-type](upload-file/choose-upload-type.flow.md)                                    | Uploads         | 2026-12-03      |
 | [upload-baseline-file](upload-baseline/upload-baseline-file.flow.md)                            | Uploads         | 2026-12-03      |
 | [upload-post-intervention-file](upload-post-intervention/upload-post-intervention-file.flow.md) | Uploads         | 2026-12-03      |
