@@ -13,6 +13,9 @@ const E2E_SKIP_REASON = 'Requires stub auth — not available in e2e mode'
 const HTTP_OK = 200
 const HTTP_NOT_FOUND = 404
 const PDF_MAGIC = '%PDF-'
+const PDF_CONTENT_TYPE = 'application/pdf'
+// Still linked from the navigation, so the navigation is the one asserted on.
+const PROJECT_DETAILS_NAV_ITEM = 'Project details'
 const PDF_MAGIC_LENGTH = PDF_MAGIC.length
 
 // The report route validates `{id}` as a **uuidv4**, and Hapi runs route
@@ -49,6 +52,13 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       async ({ projectSummaryPage }) => {
         await projectSummaryPage.open(project.id)
 
+        // The page and its navigation first, so an error page, or a missing
+        // or renamed navigation, cannot pass by matching nothing.
+        await expect(projectSummaryPage.heading).toBeVisible()
+        await expect(projectSummaryPage.navigation).toBeVisible()
+        await expect(
+          projectSummaryPage.navLink(PROJECT_DETAILS_NAV_ITEM)
+        ).toBeVisible()
         await expect(projectSummaryPage.navLink(REPORTS)).toHaveCount(0)
       }
     )
@@ -86,8 +96,9 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         const response = await page.request.get(reportPdfPath(project.id))
 
         expect(response.status()).toBe(HTTP_OK)
-        expect(response.headers()['content-disposition']).toContain(
-          expectedReportFilename(project.id)
+        expect(response.headers()['content-type']).toBe(PDF_CONTENT_TYPE)
+        expect(response.headers()['content-disposition']).toBe(
+          `attachment; filename="${expectedReportFilename(project.id)}"`
         )
         // Real bytes, not an error page served with a PDF content type.
         const bytes = await response.body()
