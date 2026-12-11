@@ -142,4 +142,11 @@ export class FlagsPage extends BasePage {
       })
       .getByRole('link', { name: reference, exact: true })
   }
+
+  /** A row by its Stage and Ref, read as `rows()` reads it; undefined if absent. */
+  async row(stage, reference) {
+    return (await this.rows()).find(
+      (row) => row.Stage === stage && row.Ref === reference
+    )
+  }
 }
