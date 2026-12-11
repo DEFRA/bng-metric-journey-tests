@@ -27,6 +27,7 @@ import {
 } from '@utils/post-intervention-grid.js'
 import { UNITS_TWO_DP_PATTERN } from '@pages/post-intervention-habitat-details.page.js'
 import { STATUS_COMPLETE, STATUS_INCOMPLETE } from '@utils/unit-type-labels.js'
+import { score, unitsTolerance } from '@utils/grid-values.js'
 import {
   getRunAllUnitTypesProject,
   getRunAllUnitTypesPostInterventionProject
@@ -35,7 +36,8 @@ import {
   DEFAULT_SITE,
   DEFAULT_SITE_BASELINE,
   LONG_PADDED_REFS_BASELINE,
-  SMALL_SITE
+  SMALL_SITE,
+  SMALL_SITE_BASELINE
 } from '@utils/service-template-files.js'
 import {
   LEGACY_ONLY,
@@ -121,7 +123,8 @@ const MAX_COMMENT_LENGTH = 999
 // BMD-1187 — a Retained habitat has no comment of its own. Its
 // post-intervention page shows its baseline habitat's comment, read-only,
 // under "Supporting information", or "No data" when there is none.
-const NO_SUPPORTING_INFORMATION = 'No data'
+const NO_DATA = 'No data'
+const NO_SUPPORTING_INFORMATION = NO_DATA
 const RETAINED_SECTION_LABELS = [
   'Intervention',
   'Size (hectares)',
@@ -222,6 +225,22 @@ const SERVICE_TEMPLATE_LOCKED_PARENTS = [
     },
     comment: 'Grazed by sheep'
   },
+  // BMD-1117 AC6: a locked tree shows its size class as text, between its
+  // reference and its size. Its broad habitat and type are fixed (BMD-1172).
+  {
+    type: 'area',
+    ref: 'T010',
+    heading: 'Habitat T010',
+    size: 'Size (hectares)',
+    values: {
+      'Tree size': 'Very large',
+      'Broad habitat': 'Individual trees',
+      'Habitat type': 'Rural tree',
+      Condition: 'Moderate'
+    },
+    comment: 'Ivy on the trunk',
+    isTree: true
+  },
   {
     type: 'hedgerow',
     ref: 'HG010',
@@ -247,6 +266,29 @@ const SERVICE_TEMPLATE_LOCKED_PARENTS = [
     comment: NO_SUPPORTING_INFORMATION
   }
 ]
+// BMD-1117: a BNG Service template tree's Tree size dropdown, a blank choice
+// then the Metric's size classes, each with its area per tree in hectares.
+const TREE_SIZE_OPTION_TEXTS = [
+  'Choose tree size',
+  'Small (0.0041)',
+  'Medium (0.0163)',
+  'Large (0.0366)',
+  'Very large (0.0765)'
+]
+const TREE_SIZE_OPTION_VALUES = ['', 'Small', 'Medium', 'Large', 'Very large']
+const SMALL_TREE_HECTARES = 0.0041
+// A grid size cell, e.g. "0.0041ha".
+const hectares = (cell) => Number(cell.replace(/ha$/, ''))
+// A tree's area habitat units are its size times its distinctiveness,
+// condition and strategic significance scores, read from its grid row.
+const treeUnits = (row) =>
+  hectares(row.size) *
+  score(row.distinctiveness) *
+  score(row.condition) *
+  score(row.strategicSignificance)
+// Two units figures, each rounded to 2 dp, that should differ by `expected`.
+const UNITS_DIFFERENCE_TOLERANCE = 0.011
+
 // What a locked page must not show: a message saying why it cannot be edited.
 const LOCK_MESSAGE_TEXT = /locked|cannot be (changed|edited)/i
 // A hedgerow renamed onto a watercourse's ref on the default site's baseline,
@@ -3326,7 +3368,9 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
       // still shown, the comment is shown in full without its hint, and
       // nothing on the page can be changed or says why. Back and Cancel keep
       // their targets: both return to the grid the page was opened from.
-      test('shows a locked area, hedgerow and watercourse as text, with no form, hint or message', async ({
+      // The tree (BMD-1117 AC6) shows its size class as text in the place its
+      // dropdown takes on an editable page: between its reference and size.
+      test('shows a locked area, tree, hedgerow and watercourse as text, with no form, hint or message', async ({
         browser,
         baselineHabitatDetailsPage: details,
         page
@@ -3349,6 +3393,17 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
               details.lockedValue(label),
               `${ref} ${label}`
             ).toContainText(value)
+          }
+          if (parent.isTree) {
+            const [refTop, treeSizeTop, sizeTop] =
+              await details.verticalPositions(
+                details.habitatReferenceKey,
+                details.treeSizeKey,
+                details.areaSizeKey
+              )
+            expect(treeSizeTop, ref).toBeGreaterThan(refTop)
+            expect(treeSizeTop, ref).toBeLessThan(sizeTop)
+            await expect(details.numberOfTreesKey, ref).toHaveCount(0)
           }
           for (const label of [
             parent.size,
@@ -3463,6 +3518,196 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         await expect(
           watercourses.refLink(SERVICE_TEMPLATE_WATERCOURSE_REF)
         ).toBeVisible()
+      })
+    }
+  )
+
+  // BMD-1117: a BNG Service template tree's size class on its baseline page,
+  // before any post-intervention upload. The small site's baseline-stage file
+  // holds one tree per size class (T001 Small … T004 Very large), each Medium
+  // distinctiveness. Its own upload, as two tests save trees and read the
+  // area totals; serial pins them to one worker and one copy. Each test uses
+  // its own tree and reads the totals before and after its own save.
+  test.describe(
+    'Baseline habitat details — BNG Service template tree size',
+    { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
+    () => {
+      test.use({ storageState: STORAGE_STATE })
+      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+      test.skip(runMode === 'e2e', E2E_UPLOAD_SKIP_REASON)
+      test.describe.configure({
+        mode: 'serial',
+        timeout: SHARED_PAIR_BUILD_TIMEOUT
+      })
+
+      let projectId
+
+      test.beforeAll(async ({ browser }) => {
+        ;({ id: projectId } = await buildBaselineOnlyProject(
+          browser,
+          SMALL_SITE_BASELINE
+        ))
+      })
+
+      async function readAreaGrid(page, ref) {
+        const grid = await openBaselineGrid(page, projectId, 'area')
+        return {
+          grid,
+          row: await grid.rowValues(ref),
+          sizeTotal: hectares(await grid.totalsCell('size').innerText()),
+          unitsTotal: Number(await grid.totalsCell('units').innerText())
+        }
+      }
+
+      async function expectTreeSizeBetweenRefAndSize(details) {
+        const [refTop, treeSizeTop, sizeTop] = await details.verticalPositions(
+          details.habitatReferenceInput,
+          details.treeSizeSelect,
+          details.areaSizeKey
+        )
+        expect(treeSizeTop).toBeGreaterThan(refTop)
+        expect(treeSizeTop).toBeLessThan(sizeTop)
+      }
+
+      // AC1. Sole real-data witness of the Tree size dropdown: the frontend's
+      // controller.test.js (tree size describe) renders it from a mocked
+      // feature, so nothing else proves the backend's stored treeSize reaches
+      // it. Also BMD-1172 AC10/AC12's only baseline-page check: Broad habitat
+      // fixed, Habitat type narrowed to the two tree types.
+      test("shows a tree's saved size class in a Tree size dropdown between its reference and size, with no number of trees", async ({
+        baselineHabitatDetailsPage: details,
+        page
+      }) => {
+        const { row } = await readAreaGrid(page, 'T001')
+        await openBaselineDetailsFromGrid(page, projectId, 'area', 'T001')
+
+        await expect(details.treeSizeSelect).toHaveValue('Small')
+        expect(await details.optionTexts(details.treeSizeSelect)).toEqual(
+          TREE_SIZE_OPTION_TEXTS
+        )
+        expect(await details.optionValues(details.treeSizeSelect)).toEqual(
+          TREE_SIZE_OPTION_VALUES
+        )
+        await expectTreeSizeBetweenRefAndSize(details)
+        await expect(details.numberOfTreesKey).toHaveCount(0)
+
+        await expect(details.lockedValue('Size (hectares)')).toHaveText(
+          row.size
+        )
+        expect(await details.habitatUnitsText()).toBe(row.units)
+        await expect(details.lockedValue('Broad habitat')).toHaveText(
+          'Individual trees'
+        )
+        await expect(details.broadHabitatSelect).toHaveCount(0)
+        expect(
+          (await details.optionTexts(details.habitatTypeSelect)).sort()
+        ).toEqual(['Rural tree', 'Urban tree'])
+      })
+
+      // AC4 Scenario A, with AC3 Scenario A before the save. Sole witness for
+      // a baseline tree's size class saved through the browser: backend
+      // features.test.js:659 and apply-feature-update.test.js:3623/3638 cover
+      // the re-pricing as unit tests, and no integration test sends treeSize.
+      // Also the only check that choosing a size recalculates nothing before
+      // Save: the client script's tests never change #treeSize. Redundant
+      // once an integration test saves a new size class and the client test
+      // changes #treeSize.
+      test('saves a new size class, re-pricing the tree Complete and moving the area totals, with nothing recalculated before Save', async ({
+        baselineHabitatDetailsPage: details,
+        page
+      }) => {
+        const before = await readAreaGrid(page, 'T004')
+        await openBaselineDetailsFromGrid(page, projectId, 'area', 'T004')
+        await expect(details.treeSizeSelect).toHaveValue('Very large')
+        const type = await details.habitatTypeSelect.inputValue()
+        const condition = await details.conditionSelect.inputValue()
+
+        await details.treeSizeSelect.selectOption('Small')
+        await expect(details.habitatTypeSelect).toHaveValue(type)
+        await expect(details.conditionSelect).toHaveValue(condition)
+        await expect(details.lockedValue('Size (hectares)')).toHaveText(
+          before.row.size
+        )
+        expect(await details.habitatUnitsText()).toBe(before.row.units)
+
+        await details.saveButton.click()
+        await expect(page).toHaveURL(baselinePageUrl(projectId, 'area'))
+
+        const after = await readAreaGrid(page, 'T004')
+        expect(hectares(after.row.size)).toBe(SMALL_TREE_HECTARES)
+        const units = treeUnits(after.row)
+        expect(Math.abs(Number(after.row.units) - units)).toBeLessThanOrEqual(
+          unitsTolerance(units)
+        )
+        expect(after.row.status).toBe(STATUS_COMPLETE)
+        expect(before.sizeTotal - after.sizeTotal).toBeCloseTo(
+          hectares(before.row.size) - SMALL_TREE_HECTARES,
+          6
+        )
+        expect(
+          Math.abs(
+            before.unitsTotal -
+              after.unitsTotal -
+              (Number(before.row.units) - Number(after.row.units))
+          )
+        ).toBeLessThanOrEqual(UNITS_DIFFERENCE_TOLERANCE)
+
+        await after.grid.refLink('T004').click()
+        await expect(details.treeSizeSelect).toHaveValue('Small')
+      })
+
+      // AC4 Scenario B, AC3 Scenario B before the save, and AC2 once saved.
+      // Sole witness for a cleared size class end to end: backend
+      // required-attribute-completeness.test.js:29 and
+      // apply-feature-update.test.js:3973 are unit tests, the frontend's
+      // "No data" tests mock the feature, and no fixture holds a tree with no
+      // size class, so this save is the only way the suite reaches AC2.
+      // Redundant once an integration test sends treeSize: null and a fixture
+      // carries an unsized tree.
+      test('saves a cleared size class as Incomplete with no units and its size kept, then shows No data with the blank choice', async ({
+        baselineHabitatDetailsPage: details,
+        page
+      }) => {
+        const before = await readAreaGrid(page, 'T003')
+        await openBaselineDetailsFromGrid(page, projectId, 'area', 'T003')
+        await expect(details.treeSizeSelect).toHaveValue('Large')
+        const type = await details.habitatTypeSelect.inputValue()
+        const condition = await details.conditionSelect.inputValue()
+
+        await details.treeSizeSelect.selectOption('')
+        await expect(details.habitatTypeSelect).toHaveValue(type)
+        await expect(details.conditionSelect).toHaveValue(condition)
+        await expect(details.lockedValue('Size (hectares)')).toHaveText(
+          before.row.size
+        )
+        expect(await details.habitatUnitsText()).toBe(before.row.units)
+
+        await details.saveButton.click()
+        await expect(page).toHaveURL(baselinePageUrl(projectId, 'area'))
+        await expect(details.errorSummary).toHaveCount(0)
+
+        // Incomplete rows show a blank Units cell (BMD-1070: units saved
+        // null). The saved area still counts towards the size total.
+        const after = await readAreaGrid(page, 'T003')
+        expect(after.row.status).toBe(STATUS_INCOMPLETE)
+        expect(after.row.units).toBe('')
+        expect(after.row.size).toBe(before.row.size)
+        expect(after.sizeTotal).toBe(before.sizeTotal)
+        expect(
+          Math.abs(
+            before.unitsTotal - after.unitsTotal - Number(before.row.units)
+          )
+        ).toBeLessThanOrEqual(UNITS_DIFFERENCE_TOLERANCE)
+
+        await after.grid.refLink('T003').click()
+        await expect(details.treeSizeSelect).toHaveValue('')
+        expect(await details.optionTexts(details.treeSizeSelect)).toEqual(
+          TREE_SIZE_OPTION_TEXTS
+        )
+        await expectTreeSizeBetweenRefAndSize(details)
+        await expect(details.lockedValue('Size (hectares)')).toHaveText(NO_DATA)
+        expect(await details.habitatUnitsText()).toBe(NO_DATA)
+        await expect(details.saveButton).toBeVisible()
       })
     }
   )
