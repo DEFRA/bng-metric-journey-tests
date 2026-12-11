@@ -19,6 +19,13 @@ import {
   piPageUrl
 } from '@utils/post-intervention-grid.js'
 import { UNITS_TWO_DP_PATTERN } from '@pages/post-intervention-habitat-details.page.js'
+import { TREE_SIZE_OPTION_TEXTS } from '@pages/baseline-habitat-details.page.js'
+import {
+  UNITS_DIFFERENCE_TOLERANCE,
+  hectares,
+  score,
+  unitsTolerance
+} from '@utils/grid-values.js'
 import {
   LONG_PADDED_REFS,
   buildPostInterventionOnlyProject,
@@ -35,6 +42,7 @@ import {
   LONG_AND_PADDED_REFS,
   TRADING_ALL_MET,
   TREE_CREATED_NO_HABITAT_TYPE,
+  TREE_SIZES,
   WATERCOURSE_ENCROACHMENT_REDUCED,
   WATERCOURSE_ENHANCED_CULVERT,
   WATERCOURSE_ENHANCEMENT_UNIT_LOSS
@@ -909,6 +917,44 @@ async function areaRowByRef(page, projectId, ref) {
   return unitPage.rowByRef(label, ref)
 }
 
+// BMD-1129. A Created tree's grid row, and the Created tab's size and units
+// totals as numbers, from the area post-intervention page.
+async function createdTreeRowAndTotals(page, projectId, ref) {
+  const { unitPage, label } = await openPiTabFor(page, projectId, 'area', ref)
+  const total = async (heading) =>
+    (await unitPage.totalsCell(label, heading)).innerText()
+  return {
+    row: await unitPage.rowByRef(label, ref),
+    sizeTotal: hectares((await total('Size')).trim()),
+    unitsTotal: Number((await total('Units')).trim())
+  }
+}
+
+// BMD-1129. What a Created tree's page shows that a new size class changes
+// only once saved: its size, units and the values derived from its type.
+async function createdTreeValues(details) {
+  const values = {}
+  for (const label of CREATED_TREE_SAVED_VALUE_LABELS) {
+    values[label] = await details.lockedValue(label).innerText()
+  }
+  values.units = await details.habitatUnitsText()
+  return values
+}
+
+// A Created tree's units: its size times its distinctiveness, target
+// condition, strategic significance, final time to target and difficulty
+// multipliers, read from its grid row.
+function createdTreeUnits(row) {
+  return (
+    hectares(row.Size) *
+    score(row.Distinctiveness) *
+    score(row['Target condition']) *
+    score(row['Strategic significance']) *
+    score(row['Final time to target']) *
+    score(row['Standard difficulty'])
+  )
+}
+
 // BMD-1180. Opens a Retained habitat from its grid, types `typed` into the
 // reference and saves.
 async function saveRetainedRef(page, details, { projectId, type, ref, typed }) {
@@ -1311,14 +1357,26 @@ const SERVICE_TEMPLATE_CREATED_TREE = {
 }
 // BMD-1211: a tree's broad habitat is fixed as Individual trees. The default
 // site's Created tree T005 (Urban tree) is offered both tree habitat types,
-// its Enhanced tree T001 (Urban tree) only its own.
+// its Enhanced tree T001 (Urban tree) only its own. BMD-1129: T005 was planted
+// Large, so its Tree size dropdown shows it; T001's baseline tree is Small,
+// shown as text, as an Enhanced tree keeps its baseline size.
 const INDIVIDUAL_TREES = 'Individual trees'
 const RURAL_TREE = 'Rural tree'
 const URBAN_TREE = 'Urban tree'
 const TREE_HABITAT_TYPES = [RURAL_TREE, URBAN_TREE]
 const SERVICE_TEMPLATE_FIXED_BROAD_TREES = [
-  { ref: 'T005', habitatTypes: TREE_HABITAT_TYPES },
-  { ref: 'T001', habitatTypes: [URBAN_TREE] }
+  {
+    ref: 'T005',
+    habitatTypes: TREE_HABITAT_TYPES,
+    treeSize: 'Large',
+    sizeEditable: true
+  },
+  {
+    ref: 'T001',
+    habitatTypes: [URBAN_TREE],
+    treeSize: 'Small',
+    sizeEditable: false
+  }
 ]
 // T005 saved as a Rural tree in Poor condition: Medium (4), High (1.15), its
 // 30-year delay kept.
@@ -1327,6 +1385,19 @@ const SERVICE_TEMPLATE_RURAL_TREE_SAVE = {
   condition: 'Poor',
   units: '0.05'
 }
+// What the page shows for a value it cannot work out, such as a Created
+// tree's size and units with no size class (BMD-1129 AC2).
+const NO_DATA = 'No data'
+// BMD-1129: the read-only values on a Created tree's page that its size
+// class feeds, or that must stay put when only its size class changes.
+const CREATED_TREE_SAVED_VALUE_LABELS = [
+  'Size (hectares)',
+  'Distinctiveness (multiplier)',
+  'Standard time to target condition',
+  'Standard difficulty',
+  'Final time to target condition (multiplier)',
+  'Applied difficulty multiplier'
+]
 // H005 in AREA_CREATED_INCOMPLETE: Allotments, High, created over a
 // Biodiverse green roof, with no target condition or timing. Saved in Good
 // condition with no timing: 1.498784835 ha x 2 x 3 x 1.15 x 0.965 x 1.
@@ -6008,6 +6079,9 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           await expect(details.viewBaselineLink).toBeVisible()
           await expect(details.habitatUnitsValue).toHaveText(row.Units)
           await details.assertRetainedRefForm({ ref })
+          // BMD-1129 AC7: its tree size, like everything but the reference,
+          // is text; the page has no dropdown at all.
+          await expect(page.getByRole('combobox')).toHaveCount(0)
           await expect(details.unsupportedFeatureMessage).toBeHidden()
 
           await details.backLink.click()
@@ -6470,6 +6544,118 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
     }
   )
 
+  // ─── BNG Service template Created tree size (BMD-1129) ─────────────────────
+  // size-and-setting.gpkg plants two Created trees of each size class. Each
+  // test saves its own tree and checks the totals by how far they move, so
+  // neither depends on the other running first; a failed test restarts the
+  // worker, whose beforeAll builds a fresh copy for its retry.
+
+  test.describe(
+    'Post-intervention habitat details — BNG Service template Created tree size',
+    { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
+    () => {
+      test.use({ storageState: STORAGE_STATE })
+      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+      test.describe.configure({ timeout: SHARED_BUILD_TEST_TIMEOUT })
+
+      let projectId
+      test.beforeAll(async ({ browser }) => {
+        ;({ id: projectId } = await buildPostInterventionOnlyProject(
+          browser,
+          TREE_SIZES
+        ))
+      })
+
+      // BMD-1129 AC4 Scenario A, and AC3 Scenario A: choosing a size changes
+      // nothing on the page until Save. The backend's re-pricing is
+      // route-tested with a mocked store (post-intervention-tree-edit.test.js);
+      // its integration test (habitats.test.js) saves a tree's urban/rural
+      // type, not its size class, so this is the only real save of a new size.
+      test('saving a Created tree in a new size class re-prices it at that size, changing nothing until Save', async ({
+        page,
+        postInterventionHabitatDetailsPage: details
+      }) => {
+        const before = await createdTreeRowAndTotals(page, projectId, 'T015')
+        await openPiFeatureDetails(page, projectId, 'area', 'T015')
+        await expect(details.treeSizeSelect).toHaveValue('Very large')
+        const pageBefore = await createdTreeValues(details)
+
+        await details.treeSizeSelect.selectOption('Small')
+        expect(await createdTreeValues(details)).toEqual(pageBefore)
+        await details.saveButton.click()
+
+        await expectOnPiPage(page, projectId, 'area')
+        const after = await createdTreeRowAndTotals(page, projectId, 'T015')
+        expect(after.row).toEqual({
+          ...before.row,
+          Size: '0.0041ha',
+          Units: after.row.Units,
+          Status: STATUS_COMPLETE
+        })
+        const units = createdTreeUnits(after.row)
+        expect(Math.abs(Number(after.row.Units) - units)).toBeLessThanOrEqual(
+          unitsTolerance(units)
+        )
+        expect(before.sizeTotal - after.sizeTotal).toBeCloseTo(
+          hectares(before.row.Size) - hectares(after.row.Size),
+          6
+        )
+        expect(
+          Math.abs(
+            before.unitsTotal -
+              after.unitsTotal -
+              (Number(before.row.Units) - Number(after.row.Units))
+          )
+        ).toBeLessThanOrEqual(UNITS_DIFFERENCE_TOLERANCE)
+
+        await openPiFeatureDetails(page, projectId, 'area', 'T015')
+        await expect(details.treeSizeSelect).toHaveValue('Small')
+        await expect(details.lockedValue('Size (hectares)')).toHaveText(
+          '0.0041'
+        )
+      })
+
+      // BMD-1129 AC4 Scenario B and AC2. Sole witness for backend PR #785: a
+      // Created tree saved with no size class is Incomplete with 0 units, and
+      // keeps its size and derived values. Only the route test
+      // (post-intervention-tree-edit.test.js, mocked store) checks the save,
+      // and the frontend's controller-created-tree.test.js renders "No data"
+      // from a mocked tree. Do not delete without a PUT
+      // /post-intervention/trees/{id} case clearing treeSize in the backend's
+      // integration-tests/habitats.test.js, and a journey check elsewhere of
+      // the cleared tree's page.
+      test('saving a Created tree with no size class makes it Incomplete with zero units, keeping its size and derived values', async ({
+        page,
+        postInterventionHabitatDetailsPage: details
+      }) => {
+        const before = await createdTreeRowAndTotals(page, projectId, 'T016')
+        await openPiFeatureDetails(page, projectId, 'area', 'T016')
+        await details.treeSizeSelect.selectOption('')
+        await details.saveButton.click()
+
+        await expectOnPiPage(page, projectId, 'area')
+        const after = await createdTreeRowAndTotals(page, projectId, 'T016')
+        expect(after.row).toEqual({
+          ...before.row,
+          Units: '0.00',
+          Status: STATUS_INCOMPLETE
+        })
+        expect(after.sizeTotal).toBe(before.sizeTotal)
+        expect(
+          Math.abs(
+            before.unitsTotal - after.unitsTotal - Number(before.row.Units)
+          )
+        ).toBeLessThanOrEqual(UNITS_DIFFERENCE_TOLERANCE)
+
+        await openPiFeatureDetails(page, projectId, 'area', 'T016')
+        await expect(details.treeSizeSelect).toHaveValue('')
+        await expect(details.lockedValue('Size (hectares)')).toHaveText(NO_DATA)
+        await expect(details.habitatUnitsValue).toHaveText(NO_DATA)
+        await expect(details.saveButton).toBeVisible()
+      })
+    }
+  )
+
   // The PI and baseline rows both spell H034 '   H034   '. The heading
   // carries the ref as saved, so it proves the trim, and the parent's
   // heading that the baseline row was trimmed too. A BNG Service template
@@ -6574,21 +6760,46 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         }
       })
 
-      // BMD-1211 AC1. The frontend's controller tests render the fixed broad
-      // habitat from a mocked tree; this is the only check that a real tree,
-      // Created and Enhanced, reaches the page that way.
-      test('a Created or Enhanced tree shows its broad habitat as fixed text, offering only tree habitat types', async ({
+      // BMD-1211 AC1 and BMD-1129 AC1 and AC6. The frontend's controller
+      // tests render the fixed broad habitat and the tree size from a mocked
+      // tree; this is the only check that a real tree, Created and Enhanced,
+      // reaches the page that way.
+      test('a Created or Enhanced tree shows its broad habitat as fixed text, offering only tree habitat types, and its tree size, editable only when Created', async ({
         page,
         postInterventionHabitatDetailsPage: details
       }) => {
         for (const {
           ref,
-          habitatTypes
+          habitatTypes,
+          treeSize,
+          sizeEditable
         } of SERVICE_TEMPLATE_FIXED_BROAD_TREES) {
           await openPiFeatureDetails(page, project.id, 'area', ref)
           await expect(piDetailsHeading(page, ref), ref).toBeVisible()
           await details.assertFixedTreeBroadHabitat(habitatTypes)
           await expect(details.habitatTypeSelect, ref).toHaveValue(URBAN_TREE)
+
+          if (sizeEditable) {
+            await expect(details.treeSizeSelect, ref).toHaveValue(treeSize)
+            expect(
+              await details.optionTexts(details.treeSizeSelect),
+              ref
+            ).toEqual(TREE_SIZE_OPTION_TEXTS)
+          } else {
+            await expect(details.lockedValue('Tree size'), ref).toHaveText(
+              treeSize
+            )
+            await expect(details.treeSizeSelect, ref).toHaveCount(0)
+          }
+          const [intervention, treeSizeTop, size] =
+            await details.verticalPositions(
+              details.interventionKey,
+              sizeEditable ? details.treeSizeSelect : details.treeSizeKey,
+              details.sizeHectaresKey
+            )
+          expect(treeSizeTop, ref).toBeGreaterThan(intervention)
+          expect(treeSizeTop, ref).toBeLessThan(size)
+          await expect(details.numberOfTreesKey, ref).toHaveCount(0)
         }
       })
 

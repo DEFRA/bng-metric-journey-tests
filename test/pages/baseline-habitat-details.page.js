@@ -1,5 +1,16 @@
 import { BasePage } from './base.page.js'
 
+// A BNG Service template tree's Tree size dropdown (BMD-1117 baseline,
+// BMD-1129 Created post-intervention): a blank choice, then the Metric's size
+// classes, each with its area per tree in hectares.
+export const TREE_SIZE_OPTION_TEXTS = [
+  'Choose tree size',
+  'Small (0.0041)',
+  'Medium (0.0163)',
+  'Large (0.0366)',
+  'Very large (0.0765)'
+]
+
 export class BaselineHabitatDetailsPage extends BasePage {
   constructor(page) {
     super(page)

@@ -461,6 +461,26 @@ type`, `Choose target condition`, `Choose strategic significance`, `Choose advan
     and tree saves_ for a Created tree saved as a Rural tree, › _BNG Service template
     Created tree with no habitat type_ for the default option, and the strategic
     significance saves for the tree rows' broad habitat.
+  - **A Created or Enhanced tree's Tree size `[IMPLEMENTED]`** (BMD-1129; frontend PR#600,
+    backend PRs #771 and #785). It sits between Intervention and Size (hectares), with no
+    Number of trees on a BNG Service template tree. On a Created tree it is a **Tree size**
+    dropdown: "Choose tree size", then Small (0.0041), Medium (0.0163), Large (0.0366) and
+    Very large (0.0765), the area per tree in hectares, with the saved size chosen. Changing
+    it changes nothing else on the page: no other dropdown resets, and Size, units and the
+    derived values wait for Save. An Enhanced tree shows its baseline tree's size as
+    read-only text (the backend refuses a new size with `FEATURE_NOT_EDITABLE`).
+    **On Save** (`PUT /projects/{id}/post-intervention/trees/{featureId}`, `treeSize`): a new
+    size re-prices the tree at that size's area and saves it Complete, moving the Created
+    size and units totals; the default option saves `treeSize: null`, the tree Incomplete
+    with **0 units** (shown 0.00), keeping its size, its place in the size total, and its
+    distinctiveness, strategic significance, difficulty and time to target (#785; a later
+    recalculation after a baseline edit stores null units, which means the same). A Created
+    tree with no size shows "No data" for Size and Habitat units delivered, the default
+    option chosen and Save still shown. Journey checks in
+    `post-intervention-habitat-details.spec.js`: › _BNG Service template features_ for the
+    Created and Enhanced pages, › _BNG Service template Created tree size_ for both saves
+    and the "No data" page, and › _BNG Service template area habitats_ for a Retained tree
+    with no dropdown.
   - **Standard time to target condition** on first load is the view-only value below (the
     edit page reuses it while the selection is unchanged); after a change it is rebuilt by
     `createdAreaDerived` (`src/shared/created-area-details.js`) with the same rules — a real

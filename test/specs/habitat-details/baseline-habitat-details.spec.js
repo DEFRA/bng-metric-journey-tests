@@ -7,7 +7,10 @@ import {
 } from '@utils/env.js'
 import { setupProject } from '@utils/project-helpers.js'
 import { AreaBaselinePage } from '@pages/area-baseline.page.js'
-import { BaselineHabitatDetailsPage } from '@pages/baseline-habitat-details.page.js'
+import {
+  BaselineHabitatDetailsPage,
+  TREE_SIZE_OPTION_TEXTS
+} from '@pages/baseline-habitat-details.page.js'
 import { HedgerowsBaselinePage } from '@pages/hedgerows-baseline.page.js'
 import { WatercoursesBaselinePage } from '@pages/watercourses-baseline.page.js'
 import {
@@ -27,7 +30,12 @@ import {
 } from '@utils/post-intervention-grid.js'
 import { UNITS_TWO_DP_PATTERN } from '@pages/post-intervention-habitat-details.page.js'
 import { STATUS_COMPLETE, STATUS_INCOMPLETE } from '@utils/unit-type-labels.js'
-import { score, unitsTolerance } from '@utils/grid-values.js'
+import {
+  UNITS_DIFFERENCE_TOLERANCE,
+  hectares,
+  score,
+  unitsTolerance
+} from '@utils/grid-values.js'
 import {
   getRunAllUnitTypesProject,
   getRunAllUnitTypesPostInterventionProject
@@ -266,19 +274,9 @@ const SERVICE_TEMPLATE_LOCKED_PARENTS = [
     comment: NO_SUPPORTING_INFORMATION
   }
 ]
-// BMD-1117: a BNG Service template tree's Tree size dropdown, a blank choice
-// then the Metric's size classes, each with its area per tree in hectares.
-const TREE_SIZE_OPTION_TEXTS = [
-  'Choose tree size',
-  'Small (0.0041)',
-  'Medium (0.0163)',
-  'Large (0.0366)',
-  'Very large (0.0765)'
-]
+// BMD-1117: the values behind TREE_SIZE_OPTION_TEXTS.
 const TREE_SIZE_OPTION_VALUES = ['', 'Small', 'Medium', 'Large', 'Very large']
 const SMALL_TREE_HECTARES = 0.0041
-// A grid size cell, e.g. "0.0041ha".
-const hectares = (cell) => Number(cell.replace(/ha$/, ''))
 // A tree's area habitat units are its size times its distinctiveness,
 // condition and strategic significance scores, read from its grid row.
 const treeUnits = (row) =>
@@ -286,8 +284,6 @@ const treeUnits = (row) =>
   score(row.distinctiveness) *
   score(row.condition) *
   score(row.strategicSignificance)
-// Two units figures, each rounded to 2 dp, that should differ by `expected`.
-const UNITS_DIFFERENCE_TOLERANCE = 0.011
 
 // What a locked page must not show: a message saying why it cannot be edited.
 const LOCK_MESSAGE_TEXT = /locked|cannot be (changed|edited)/i
