@@ -1,5 +1,16 @@
 import { BasePage } from './base.page.js'
 
+// A BNG Service template tree's Tree size dropdown (BMD-1117 baseline,
+// BMD-1129 Created post-intervention): a blank choice, then the Metric's size
+// classes, each with its area per tree in hectares.
+export const TREE_SIZE_OPTION_TEXTS = [
+  'Choose tree size',
+  'Small (0.0041)',
+  'Medium (0.0163)',
+  'Large (0.0366)',
+  'Very large (0.0765)'
+]
+
 export class BaselineHabitatDetailsPage extends BasePage {
   constructor(page) {
     super(page)
@@ -28,6 +39,27 @@ export class BaselineHabitatDetailsPage extends BasePage {
       'Watercourse encroachment'
     )
     this.riparianEncroachmentSelect = page.getByLabel('Riparian encroachment')
+    // An individual tree's size class (BMD-1117): a select on a BNG Service
+    // template tree's editable page, between the reference and the size.
+    // Locked, or on a legacy tree, it is text under the "Tree size" heading.
+    this.treeSizeSelect = page.getByRole('combobox', { name: 'Tree size' })
+    this.treeSizeKey = page.getByRole('heading', {
+      name: 'Tree size',
+      exact: true
+    })
+    // A legacy tree's Count; a BNG Service template tree has none.
+    this.numberOfTreesKey = page.getByRole('heading', {
+      name: 'Number of trees',
+      exact: true
+    })
+    this.habitatReferenceKey = page.getByRole('heading', {
+      name: 'Habitat reference',
+      exact: true
+    })
+    this.areaSizeKey = page.getByRole('heading', {
+      name: 'Size (hectares)',
+      exact: true
+    })
     this.saveButton = page.getByRole('button', { name: 'Save' })
     this.cancelLink = page.getByRole('link', { name: 'Cancel' })
     this.backLink = page.getByRole('link', { name: 'Back' })
@@ -96,7 +128,11 @@ export class BaselineHabitatDetailsPage extends BasePage {
     this.errorSummaryLinks = this.errorSummary.getByRole('link')
   }
 
-  /** A locked page's read-only value under its label, e.g. 'Habitat reference'. */
+  /**
+   * A read-only value under its label, e.g. 'Habitat reference' on a locked
+   * page. Also reads the values an editable page never lets the user change,
+   * such as 'Size (hectares)' or a tree's fixed 'Broad habitat'.
+   */
   lockedValue(label) {
     return this.page
       .locator('.app-stacked-fields__item')
@@ -154,6 +190,24 @@ export class BaselineHabitatDetailsPage extends BasePage {
   async optionValues(select) {
     const options = await select.getByRole('option').all()
     return Promise.all(options.map((option) => option.getAttribute('value')))
+  }
+
+  /** A select's option labels, in order, trimmed. */
+  async optionTexts(select) {
+    return (await select.getByRole('option').allInnerTexts()).map((text) =>
+      text.trim()
+    )
+  }
+
+  /**
+   * The top edge of each element, in the order given, so a spec can assert
+   * the order fields are laid out in (e.g. Tree size between the reference
+   * and the size, BMD-1117).
+   */
+  async verticalPositions(...locators) {
+    return Promise.all(
+      locators.map(async (locator) => (await locator.boundingBox()).y)
+    )
   }
 
   async conditionOptionValues() {
