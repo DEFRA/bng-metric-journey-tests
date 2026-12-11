@@ -3694,10 +3694,16 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
 
         // Incomplete rows show a blank Units cell (BMD-1070: units saved
         // null). The saved area still counts towards the size total.
+        // Only units and status move, so a save that also changed the tree's
+        // type or condition fails. With no units, its condition shows without
+        // its score.
         const after = await readAreaGrid(page, 'T003')
-        expect(after.row.status).toBe(STATUS_INCOMPLETE)
-        expect(after.row.units).toBe('')
-        expect(after.row.size).toBe(before.row.size)
+        expect(after.row).toEqual({
+          ...before.row,
+          units: '',
+          status: STATUS_INCOMPLETE,
+          condition: before.row.condition.replace(/ \([\d.]+\)$/, '')
+        })
         expect(after.sizeTotal).toBe(before.sizeTotal)
         expect(
           Math.abs(
