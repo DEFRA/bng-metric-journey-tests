@@ -531,6 +531,58 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         )
       })
 
+      // BMD-1242 AC4. In this run getRunLinearInterventionTypesProject uploads
+      // the default site (default-site.gpkg), whose only Very low hedgerows
+      // are Created ones (HG008 and HG014): its baseline has Medium and Low
+      // hedgerows and no Very low one. The backend derived a band's status only where the
+      // baseline held a hedgerow of that band, so the row and the tile were
+      // drawn with no status. SOLE WITNESS, from a real upload, that a band
+      // whose hedgerows are only in post-intervention gets one; the backend
+      // tests the rule (hedgerow-trading-rule-statuses.test.js) on figures it
+      // builds itself.
+      test('a Very low band with hedgerows only in post-intervention reads "Met" in its row and on its tile', async ({
+        browser,
+        hedgerowsTradingSummaryPage
+      }) => {
+        const project = await getRunLinearInterventionTypesProject(browser)
+        await hedgerowsTradingSummaryPage.open(project.id)
+
+        expect(await hedgerowsTradingSummaryPage.bandNames()).toEqual([
+          MEDIUM,
+          LOW,
+          VERY_LOW
+        ])
+        // Created only: every Very low unit is a gain.
+        expect(
+          await hedgerowsTradingSummaryPage.readBandGrid(VERY_LOW)
+        ).toEqual({
+          headers: UNIT_CHANGE_COLUMNS,
+          rows: [
+            ['Non-native and ornamental hedgerow', '0.96'],
+            [TOTAL_UNIT_CHANGE, '0.96']
+          ]
+        })
+        expect(
+          await hedgerowsTradingSummaryPage.bandTileValues(
+            VERY_LOW,
+            VERY_LOW_TILES
+          )
+        ).toEqual(['0.96 units', '2.30 units', '3.27 units'])
+        // BMD-1028 AC3d.
+        await expectStatusTag(
+          hedgerowsTradingSummaryPage.statusTag(VERY_LOW),
+          STATUS_MET
+        )
+        // BMD-1028 AC8, Tile 3.
+        await expectStatusTag(
+          hedgerowsTradingSummaryPage.bandTileTag(
+            VERY_LOW,
+            CUMULATIVE_SURPLUS_TILE
+          ),
+          STATUS_MET
+        )
+      })
+
       test('the Very low section shows the Low surplus carried down and its hedgerow type with a total', async ({
         browser,
         hedgerowsTradingSummaryPage
