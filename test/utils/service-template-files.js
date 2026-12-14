@@ -191,6 +191,12 @@ export const AREA_ENHANCED_INCOMPLETE = `${DIR}/invalid-data-incomplete.gpkg`
 // incomplete enhancement beside a loss, where the file above enhances whole.
 export const AREA_SPLIT_ENHANCED_INCOMPLETE = `${DIR}/split-parcel-enhanced-significance-blank.gpkg`
 
+// The file above's source, all Complete: H008 and H012 each split into a
+// Retained part a, a part b Enhanced to a better condition and a part c lost
+// to development: a baseline habitat whose Retained, Enhanced and Lost shares
+// all have units.
+export const AREA_RETAINED_ENHANCED_LOST = `${DIR}/retained-enhanced-lost-parcels.gpkg`
+
 // HG001 Enhanced into a hedgerow type the metric does not allow, so its
 // proposed values are nulled and it is saved Incomplete; HG002 and HG003 are
 // Enhanced and Complete.
