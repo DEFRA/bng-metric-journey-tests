@@ -14,6 +14,16 @@ const OUTCOME_COLUMNS = ['retained', 'enhanced', 'lost']
 // differ from the rounded Units by up to 1.5 hundredths.
 const ROUNDED_SUM_TOLERANCE = 0.015
 const ZERO_KM = '0.00 (0.00km)'
+// The default site's R006: a 128.6m watercourse enhanced by a re-meandered
+// channel drawn 143.9m long. The grid shows it enhanced by the length drawn,
+// at the baseline rate (its Units per km), as the Metric download does, so
+// its shares add up to more than its Units.
+const REMEANDERED = 'R006'
+const REMEANDERED_ENHANCED = /^(\d+\.\d{2}) \((0\.1439\d*)km\)$/
+// Units and the Enhanced units are each shown to 2 d.p., so the Enhanced
+// units worked out from the grid may be out by half a hundredth for each,
+// the first scaled by the drawn length over the baseline's (about 1.12).
+const RATE_TOLERANCE = 0.015
 const UNITS_OF_CELL = /^\d+\.\d{2}/
 
 /**
@@ -22,7 +32,11 @@ const UNITS_OF_CELL = /^\d+\.\d{2}/
  * Units, as on the Metric's baseline sheet. The totals row leaves the three
  * columns blank.
  */
-async function expectEveryRowAddsUp(baselinePage, suffix) {
+async function expectEveryRowAddsUp(
+  baselinePage,
+  suffix,
+  { except = [] } = {}
+) {
   const refs = await baselinePage.columnValues('ref')
   const units = await baselinePage.columnValues('units')
   const shares = await Promise.all(
@@ -38,6 +52,9 @@ async function expectEveryRowAddsUp(baselinePage, suffix) {
       matches.every((match) => match[3] === suffix),
       `${ref}: ${cells.join(' | ')}`
     ).toBe(true)
+    if (except.includes(ref)) {
+      return
+    }
     const sum = matches.reduce((total, match) => total + Number(match[1]), 0)
     expect(
       Math.abs(sum - Number(units[row])),
@@ -129,14 +146,34 @@ test.describe(
       await expectEveryRowAddsUp(hedgerowsBaselinePage, 'km')
     })
 
-    test('watercourses: every row adds up, and R002, which no post-intervention habitat names, is lost in full', async ({
+    test('watercourses: every row adds up but R006, enhanced by the length drawn, and R002, which no post-intervention habitat names, is lost in full', async ({
       browser,
       watercoursesBaselinePage
     }) => {
       const project = await getRunAllUnitTypesPostInterventionProject(browser)
       await watercoursesBaselinePage.open(project.id)
 
-      await expectEveryRowAddsUp(watercoursesBaselinePage, 'km')
+      await expectEveryRowAddsUp(watercoursesBaselinePage, 'km', {
+        except: [REMEANDERED]
+      })
+      const canal = await watercoursesBaselinePage.rowValues(REMEANDERED)
+      expect(canal.retained).toBe(ZERO_KM)
+      expect(canal.enhanced).toMatch(REMEANDERED_ENHANCED)
+      expect(canal.lost).toBe(ZERO_KM)
+      const [, enhancedUnits, drawnKm] = REMEANDERED_ENHANCED.exec(
+        canal.enhanced
+      )
+      const baselineKm = Number.parseFloat(canal.size)
+      expect(Number(drawnKm), 'drawn longer than the baseline').toBeGreaterThan(
+        baselineKm
+      )
+      expect(
+        Math.abs(
+          Number(enhancedUnits) -
+            (Number(canal.units) * Number(drawnKm)) / baselineKm
+        ),
+        `${canal.enhanced} against ${canal.units} units over ${canal.size}`
+      ).toBeLessThanOrEqual(RATE_TOLERANCE)
       const ditch = await watercoursesBaselinePage.rowValues('R002')
       expect(ditch.retained).toBe(ZERO_KM)
       expect(ditch.enhanced).toBe(ZERO_KM)
