@@ -4,7 +4,8 @@ import {
   getRunAllUnitTypesPostInterventionProject,
   getRunAllUnitTypesProject,
   getServiceTemplateIncompleteEnhancementsProject,
-  getServiceTemplatePartlyLostIncompleteEnhancementProject
+  getServiceTemplatePartlyLostIncompleteEnhancementProject,
+  getServiceTemplateRetainedEnhancedLostProject
 } from '@utils/run-projects.js'
 import { SERVICE_TEMPLATE_ONLY } from '@utils/template-run.js'
 
@@ -43,14 +44,25 @@ async function gridOutcomes(grid, ref) {
   return { Retained: row.retained, Enhanced: row.enhanced, Lost: row.lost }
 }
 
-/** The first habitat on a baseline grid, and its details page opened. */
-async function openFirstHabitat(grid, detailsPage, projectId) {
-  await grid.open(projectId)
-  const [ref] = await grid.columnValues('ref')
+/** A habitat's row read off the open grid, then its details page opened. */
+async function openFromGrid(grid, detailsPage, ref) {
   const outcomes = await gridOutcomes(grid, ref)
   await grid.refLink(ref).click()
   await expect(detailsPage.outcomeTable).toBeVisible()
   return { ref, outcomes }
+}
+
+/** A habitat on a baseline grid, and its details page opened. */
+async function openHabitat(grid, detailsPage, projectId, ref) {
+  await grid.open(projectId)
+  return openFromGrid(grid, detailsPage, ref)
+}
+
+/** The first habitat on a baseline grid, and its details page opened. */
+async function openFirstHabitat(grid, detailsPage, projectId) {
+  await grid.open(projectId)
+  const [ref] = await grid.columnValues('ref')
+  return openFromGrid(grid, detailsPage, ref)
 }
 
 // BMD-1205: each baseline habitat's details page shows what the
@@ -64,31 +76,57 @@ test.describe(
     test.use({ storageState: STORAGE_STATE })
     test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
 
+    // Each habitat loses a share, so its Lost row has units: the only real
+    // witness of the lost units the import saves (BMD-1206 AC6) on this page.
+    // The AC5 tests hide them behind "No data", and a habitat kept or
+    // enhanced whole loses nothing. No fixture has a hedgerow or watercourse
+    // both enhanced and lost, so those two lose a share of a retained one.
     const grids = [
-      ['area habitat', 'areaBaselinePage', UNITS_HECTARES],
-      ['hedgerow', 'hedgerowsBaselinePage', UNITS_KILOMETRES],
-      ['watercourse', 'watercoursesBaselinePage', UNITS_KILOMETRES]
+      // H008: H008a Retained, H008b Enhanced, H008c lost to development.
+      [
+        'area habitat',
+        'areaBaselinePage',
+        UNITS_HECTARES,
+        getServiceTemplateRetainedEnhancedLostProject,
+        'H008'
+      ],
+      // HG018 and R007: partly Retained, partly lost, nothing Enhanced.
+      [
+        'hedgerow',
+        'hedgerowsBaselinePage',
+        UNITS_KILOMETRES,
+        getRunAllUnitTypesPostInterventionProject,
+        'HG018'
+      ],
+      [
+        'watercourse',
+        'watercoursesBaselinePage',
+        UNITS_KILOMETRES,
+        getRunAllUnitTypesPostInterventionProject,
+        'R007'
+      ]
     ]
 
-    for (const [name, gridFixture, heading] of grids) {
-      test(`AC1–AC3: a ${name}'s table shows its grid row's figures, under ${heading}`, async ({
+    for (const [name, gridFixture, heading, getProject, habitatRef] of grids) {
+      test(`AC1–AC3: a partly lost ${name}'s table shows its grid row's figures, under ${heading}`, async ({
         browser,
         baselineHabitatDetailsPage,
         areaBaselinePage,
         hedgerowsBaselinePage,
         watercoursesBaselinePage
       }) => {
-        const project = await getRunAllUnitTypesPostInterventionProject(browser)
+        const project = await getProject(browser)
         const gridPages = {
           areaBaselinePage,
           hedgerowsBaselinePage,
           watercoursesBaselinePage
         }
 
-        const { ref, outcomes } = await openFirstHabitat(
+        const { ref, outcomes } = await openHabitat(
           gridPages[gridFixture],
           baselineHabitatDetailsPage,
-          project.id
+          project.id,
+          habitatRef
         )
         const { order, values } = await baselineHabitatDetailsPage.outcomeRows()
 
@@ -102,6 +140,10 @@ test.describe(
         for (const label of ROW_ORDER) {
           expect(values[label], `${ref} ${label}`).toMatch(OUTCOME_FIGURE)
         }
+        expect(
+          Number.parseFloat(values.Lost),
+          `${ref} Lost units`
+        ).toBeGreaterThan(0)
         expect(values, ref).toEqual(outcomes)
       })
     }

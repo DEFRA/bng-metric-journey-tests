@@ -10,6 +10,7 @@ import {
   AREA_CREATED_INCOMPLETE,
   AREA_ENHANCED_INCOMPLETE,
   AREA_ENHANCED_SIGNIFICANCE_BLANK,
+  AREA_RETAINED_ENHANCED_LOST,
   AREA_SPLIT_ENHANCED_INCOMPLETE,
   AREA_TRADING_DEFICIT,
   AREA_TRADING_DEFICIT_BASELINE,
@@ -452,6 +453,17 @@ export function getServiceTemplateIncompleteEnhancementsProject(browser) {
   return getServiceTemplatePostInterventionProject(
     browser,
     AREA_ENHANCED_INCOMPLETE
+  )
+}
+
+/**
+ * The split-parcel site, all Complete: H008 and H012 each part Retained, part
+ * Enhanced and part lost to development: retained-enhanced-lost-parcels.gpkg.
+ */
+export function getServiceTemplateRetainedEnhancedLostProject(browser) {
+  return getServiceTemplatePostInterventionProject(
+    browser,
+    AREA_RETAINED_ENHANCED_LOST
   )
 }
 
