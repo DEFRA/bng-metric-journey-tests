@@ -316,10 +316,7 @@ export function getRunNoHedgerowsPostInterventionProject(browser) {
 
 /** @see getRunAreaTreesBaselineProject */
 export function getRunNoWatercoursesPostInterventionProject(browser) {
-  return getServiceTemplatePostInterventionProject(
-    browser,
-    AREA_TRADING_DEFICIT
-  )
+  return getRunAreaTradingDeficitProject(browser)
 }
 
 /** @see getRunAreaTreesBaselineProject */
