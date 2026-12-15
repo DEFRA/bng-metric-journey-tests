@@ -1,10 +1,6 @@
-// The projects each spec uses, in the template this run tests. Each
-// `getRun*Project` returns the legacy project from summary-projects.js in the
-// legacy run, or a BNG Service template stand-in for it in the
-// service-template run; each `getServiceTemplate*Project` is a project only
-// the service-template run uses. They share summary-projects.js's project
-// cache, so a project either module builds is built once per worker.
-import { isServiceTemplateRun } from '@utils/template-run.js'
+// The shared projects the specs use, each built from a BNG Service template
+// corpus file and cached in summary-projects.js's project cache, so a project
+// is built once per worker however many specs ask for it.
 import {
   ADVANCE_AND_DELAY_EVERY_LAYER,
   AREA_CREATED_INCOMPLETE,
@@ -46,26 +42,7 @@ import {
   buildBaselineOnlyProject,
   buildPostInterventionOnlyProject,
   getOrBuildProject,
-  projectKey,
-  getAllUnitTypesPostInterventionProject,
-  getAllUnitTypesProject,
-  getAreaGainProject,
-  getAreaInterventionTypesProject,
-  getAreaTradingDeficitProject,
-  getBaselineOnlyProject,
-  getHedgerowGainProject,
-  getHedgerowInterventionTypesProject,
-  getHedgerowTradingAllMetProject,
-  getHedgerowTradingMetProject,
-  getIntertidalTradingProject,
-  getLinearInterventionTypesProject,
-  getNoHedgerowsPostInterventionProject,
-  getNoWatercoursesPostInterventionProject,
-  getNoWatercoursesProject,
-  getTargetMetProject,
-  getTreesPostInterventionProject,
-  getWatercourseGainProject,
-  getWatercourseInterventionTypesProject
+  projectKey
 } from '@utils/summary-projects.js'
 
 /**
@@ -82,16 +59,14 @@ export function getServiceTemplateBaselineProject(browser) {
 }
 
 /**
- * A project with a baseline and no post-intervention data, in the template
- * this run tests, for a spec that needs a baseline but none in particular.
+ * A project with a baseline and no post-intervention data, for a spec that
+ * needs a baseline but none in particular.
  *
  * @param {import('@playwright/test').Browser} browser
  * @returns {Promise<{id: string, name: string}>}
  */
 export function getRunBaselineProject(browser) {
-  return isServiceTemplateRun()
-    ? getServiceTemplateBaselineProject(browser)
-    : getBaselineOnlyProject(browser)
+  return getServiceTemplateBaselineProject(browser)
 }
 
 /**
@@ -106,9 +81,7 @@ function getServiceTemplatePostInterventionProject(browser, file) {
 }
 
 /**
- * The BNG Service template stand-ins for the legacy projects below, each
- * picked for the property its legacy project is used for, and each project in
- * the template this run tests.
+ * Projects picked for a property of the whole site:
  *
  * - every unit type, baseline only: the default site's baseline-stage file;
  * - every unit type, with a post-intervention document: the default site,
@@ -123,25 +96,19 @@ function getServiceTemplatePostInterventionProject(browser, file) {
  * @returns {Promise<{id: string, name: string}>}
  */
 export function getRunAllUnitTypesProject(browser) {
-  return isServiceTemplateRun()
-    ? getOrBuildProject(projectKey(DEFAULT_SITE_BASELINE), () =>
-        buildBaselineOnlyProject(browser, DEFAULT_SITE_BASELINE)
-      )
-    : getAllUnitTypesProject(browser)
+  return getOrBuildProject(projectKey(DEFAULT_SITE_BASELINE), () =>
+    buildBaselineOnlyProject(browser, DEFAULT_SITE_BASELINE)
+  )
 }
 
 /** @see getRunAllUnitTypesProject */
 export function getRunAllUnitTypesPostInterventionProject(browser) {
-  return isServiceTemplateRun()
-    ? getServiceTemplatePostInterventionProject(browser, DEFAULT_SITE)
-    : getAllUnitTypesPostInterventionProject(browser)
+  return getServiceTemplatePostInterventionProject(browser, DEFAULT_SITE)
 }
 
 /** @see getRunAllUnitTypesProject */
 export function getRunAreaGainProject(browser) {
-  return isServiceTemplateRun()
-    ? getServiceTemplatePostInterventionProject(browser, TRADING_ALL_MET)
-    : getAreaGainProject(browser)
+  return getServiceTemplatePostInterventionProject(browser, TRADING_ALL_MET)
 }
 
 /**
@@ -152,36 +119,28 @@ export function getRunAreaGainProject(browser) {
  * - no Retained area habitat at all: thirty-plus.gpkg;
  * - a tree in every size band: size-and-setting.gpkg;
  * - a Retained habitat whose file gives a strategic significance above Low:
- *   baseline-significance-high.gpkg (legacy: the all-unit-types pair).
+ *   baseline-significance-high.gpkg.
  */
 export function getRunAreaInterventionTypesProject(browser) {
-  return isServiceTemplateRun()
-    ? getServiceTemplatePostInterventionProject(browser, DEFAULT_SITE)
-    : getAreaInterventionTypesProject(browser)
+  return getServiceTemplatePostInterventionProject(browser, DEFAULT_SITE)
 }
 
 /** @see getRunAreaInterventionTypesProject */
 export function getRunNoRetainedAreaProject(browser) {
-  return isServiceTemplateRun()
-    ? getServiceTemplatePostInterventionProject(browser, NO_RETAINED_AREA)
-    : getAreaGainProject(browser)
+  return getServiceTemplatePostInterventionProject(browser, NO_RETAINED_AREA)
 }
 
 /** @see getRunAreaInterventionTypesProject */
 export function getRunTreesPostInterventionProject(browser) {
-  return isServiceTemplateRun()
-    ? getServiceTemplatePostInterventionProject(browser, TREE_SIZES)
-    : getTreesPostInterventionProject(browser)
+  return getServiceTemplatePostInterventionProject(browser, TREE_SIZES)
 }
 
 /** @see getRunAreaInterventionTypesProject */
 export function getRunRetainedSignificanceProject(browser) {
-  return isServiceTemplateRun()
-    ? getServiceTemplatePostInterventionProject(
-        browser,
-        BASELINE_SIGNIFICANCE_HIGH
-      )
-    : getAllUnitTypesPostInterventionProject(browser)
+  return getServiceTemplatePostInterventionProject(
+    browser,
+    BASELINE_SIGNIFICANCE_HIGH
+  )
 }
 
 /**
@@ -194,19 +153,18 @@ export function getRunRetainedSignificanceProject(browser) {
  *   whose IGGI is a vertical area habitat.
  */
 export function getRunAreaTradingDeficitProject(browser) {
-  return isServiceTemplateRun()
-    ? getServiceTemplatePostInterventionProject(browser, AREA_TRADING_DEFICIT)
-    : getAreaTradingDeficitProject(browser)
+  return getServiceTemplatePostInterventionProject(
+    browser,
+    AREA_TRADING_DEFICIT
+  )
 }
 
 /** @see getRunAreaTradingDeficitProject */
 export function getRunIntertidalTradingProject(browser) {
-  return isServiceTemplateRun()
-    ? getServiceTemplatePostInterventionProject(
-        browser,
-        EVERY_VERTICAL_RETENTION
-      )
-    : getIntertidalTradingProject(browser)
+  return getServiceTemplatePostInterventionProject(
+    browser,
+    EVERY_VERTICAL_RETENTION
+  )
 }
 
 /**
@@ -215,63 +173,49 @@ export function getRunIntertidalTradingProject(browser) {
  * - hedgerows and no watercourses, baseline only: the Medium deficit
  *   scenario's baseline-stage file;
  * - no hedgerows, baseline only: the degraded watercourse's baseline-stage
- *   file (the legacy baseline-only project has none either);
- * - hedgerows that fall short of the 10% target: the small site (legacy: the
- *   all-unit-types pair; the default site's hedgerows clear the target);
+ *   file;
+ * - hedgerows that fall short of the 10% target: the small site (the default
+ *   site's hedgerows clear the target);
  * - hedgerows Met in every band, with both linear types clearing the target:
  *   trading-all-met.gpkg;
  * - hedgerows only post-intervention: thirty-plus.gpkg.
  */
 export function getRunNoWatercoursesProject(browser) {
-  return isServiceTemplateRun()
-    ? getOrBuildProject(projectKey(AREA_TRADING_DEFICIT_BASELINE), () =>
-        buildBaselineOnlyProject(browser, AREA_TRADING_DEFICIT_BASELINE)
-      )
-    : getNoWatercoursesProject(browser)
+  return getOrBuildProject(projectKey(AREA_TRADING_DEFICIT_BASELINE), () =>
+    buildBaselineOnlyProject(browser, AREA_TRADING_DEFICIT_BASELINE)
+  )
 }
 
 /** @see getRunNoWatercoursesProject */
 export function getRunNoHedgerowsBaselineProject(browser) {
-  return isServiceTemplateRun()
-    ? getOrBuildProject(projectKey(WATERCOURSE_DEGRADED_BASELINE), () =>
-        buildBaselineOnlyProject(browser, WATERCOURSE_DEGRADED_BASELINE)
-      )
-    : getBaselineOnlyProject(browser)
+  return getOrBuildProject(projectKey(WATERCOURSE_DEGRADED_BASELINE), () =>
+    buildBaselineOnlyProject(browser, WATERCOURSE_DEGRADED_BASELINE)
+  )
 }
 
 /** @see getRunNoWatercoursesProject */
 export function getRunHedgerowShortfallProject(browser) {
-  return isServiceTemplateRun()
-    ? getServiceTemplatePostInterventionProject(browser, SMALL_SITE)
-    : getAllUnitTypesPostInterventionProject(browser)
+  return getServiceTemplatePostInterventionProject(browser, SMALL_SITE)
 }
 
 /** @see getRunNoWatercoursesProject */
 export function getRunHedgerowTradingMetProject(browser) {
-  return isServiceTemplateRun()
-    ? getServiceTemplatePostInterventionProject(browser, TRADING_ALL_MET)
-    : getHedgerowTradingMetProject(browser)
+  return getServiceTemplatePostInterventionProject(browser, TRADING_ALL_MET)
 }
 
 /** @see getRunNoWatercoursesProject */
 export function getRunHedgerowTradingAllMetProject(browser) {
-  return isServiceTemplateRun()
-    ? getServiceTemplatePostInterventionProject(browser, TRADING_ALL_MET)
-    : getHedgerowTradingAllMetProject(browser)
+  return getServiceTemplatePostInterventionProject(browser, TRADING_ALL_MET)
 }
 
 /** @see getRunNoWatercoursesProject */
 export function getRunTargetMetProject(browser) {
-  return isServiceTemplateRun()
-    ? getServiceTemplatePostInterventionProject(browser, TRADING_ALL_MET)
-    : getTargetMetProject(browser)
+  return getServiceTemplatePostInterventionProject(browser, TRADING_ALL_MET)
 }
 
 /** @see getRunNoWatercoursesProject */
 export function getRunHedgerowGainProject(browser) {
-  return isServiceTemplateRun()
-    ? getServiceTemplatePostInterventionProject(browser, NO_RETAINED_AREA)
-    : getHedgerowGainProject(browser)
+  return getServiceTemplatePostInterventionProject(browser, NO_RETAINED_AREA)
 }
 
 /**
@@ -280,34 +224,25 @@ export function getRunHedgerowGainProject(browser) {
  * - hedgerows on all three tabs, and the grids' rows: the default site, whose
  *   Enhanced and Created hedgerows are all priced;
  * - Retained and Enhanced hedgerows but no Created one: trading-all-met.gpkg;
- * - hedgerows that break the trading rules: the small site (legacy: the area
- *   gain pair).
+ * - hedgerows that break the trading rules: the small site.
  */
 export function getRunHedgerowInterventionTypesProject(browser) {
-  return isServiceTemplateRun()
-    ? getServiceTemplatePostInterventionProject(browser, DEFAULT_SITE)
-    : getHedgerowInterventionTypesProject(browser)
+  return getServiceTemplatePostInterventionProject(browser, DEFAULT_SITE)
 }
 
 /** @see getRunHedgerowInterventionTypesProject */
 export function getRunLinearInterventionTypesProject(browser) {
-  return isServiceTemplateRun()
-    ? getServiceTemplatePostInterventionProject(browser, DEFAULT_SITE)
-    : getLinearInterventionTypesProject(browser)
+  return getServiceTemplatePostInterventionProject(browser, DEFAULT_SITE)
 }
 
 /** @see getRunHedgerowInterventionTypesProject */
 export function getRunHedgerowNoCreatedProject(browser) {
-  return isServiceTemplateRun()
-    ? getServiceTemplatePostInterventionProject(browser, TRADING_ALL_MET)
-    : getAllUnitTypesPostInterventionProject(browser)
+  return getServiceTemplatePostInterventionProject(browser, TRADING_ALL_MET)
 }
 
 /** @see getRunHedgerowInterventionTypesProject */
 export function getRunHedgerowTradingNotMetProject(browser) {
-  return isServiceTemplateRun()
-    ? getServiceTemplatePostInterventionProject(browser, SMALL_SITE)
-    : getAreaGainProject(browser)
+  return getServiceTemplatePostInterventionProject(browser, SMALL_SITE)
 }
 
 /**
@@ -315,16 +250,12 @@ export function getRunHedgerowTradingNotMetProject(browser) {
  *
  * - a Low loss covered by the Medium surplus, with no watercourses: the same
  *   harness scenario in the BNG Service template,
- *   trading-lower-deficit-covered-from-above.gpkg (legacy: the hedgerow
- *   trading Met pair, built from that scenario);
+ *   trading-lower-deficit-covered-from-above.gpkg;
  * - a Very low band below zero under Met Medium and Low bands:
- *   trading-lost-to-development.gpkg, which only the BNG Service template run
- *   uses.
+ *   trading-lost-to-development.gpkg.
  */
 export function getRunHedgerowLowLossCoveredProject(browser) {
-  return isServiceTemplateRun()
-    ? getServiceTemplatePostInterventionProject(browser, LOW_LOSS_COVERED)
-    : getHedgerowTradingMetProject(browser)
+  return getServiceTemplatePostInterventionProject(browser, LOW_LOSS_COVERED)
 }
 
 /** @see getRunHedgerowLowLossCoveredProject */
@@ -342,13 +273,10 @@ export function getServiceTemplateVeryLowDeficitProject(browser) {
  *   blank timing, saved as 0 and priced (BMD-1207), and whose baseline R002
  *   is removed;
  * - a watercourse re-meandered to a longer course than its parent:
- *   watercourse-remeandered.gpkg, which only the BNG Service template run
- *   uses.
+ *   watercourse-remeandered.gpkg.
  */
 export function getRunWatercourseInterventionTypesProject(browser) {
-  return isServiceTemplateRun()
-    ? getServiceTemplatePostInterventionProject(browser, DEFAULT_SITE)
-    : getWatercourseInterventionTypesProject(browser)
+  return getServiceTemplatePostInterventionProject(browser, DEFAULT_SITE)
 }
 
 /** @see getRunWatercourseInterventionTypesProject */
@@ -362,47 +290,41 @@ export function getServiceTemplateRemeanderedWatercourseProject(browser) {
 /**
  * Project summary stand-ins:
  *
- * - trees in a baseline: the default site's baseline-stage file (legacy: the
- *   baseline-only project, whose trees are in its area habitats);
+ * - trees in a baseline: the default site's baseline-stage file;
  * - hedgerows in neither document: the degraded watercourse's file;
  * - watercourses in neither document: the Medium deficit scenario,
  *   trading-higher-deficit-not-covered-from-below.gpkg;
- * - watercourse trading rules Met while the area ones are not: net-gain-met.gpkg
- *   (legacy: the target-met pair);
+ * - watercourse trading rules Met while the area ones are not: net-gain-met.gpkg;
  * - area trading rules Met while the hedgerow and watercourse ones are not:
- *   data-complete.gpkg (legacy: the area gain pair);
+ *   data-complete.gpkg;
  * - one hedgerow band failing while the Medium band is Met:
- *   trading-lost-to-development.gpkg, whose Very low band fails (legacy: the
- *   linear intervention types pair, whose Low and Very low bands fail);
+ *   trading-lost-to-development.gpkg, whose Very low band fails;
  * - watercourses gaining less than the 10% target:
- *   watercourse-enhanced-shorter.gpkg, which only the BNG Service template run
- *   uses; the legacy pair is project-summary.spec.js's own.
+ *   watercourse-enhanced-shorter.gpkg.
  */
 export function getRunAreaTreesBaselineProject(browser) {
-  return isServiceTemplateRun()
-    ? getRunAllUnitTypesProject(browser)
-    : getBaselineOnlyProject(browser)
+  return getRunAllUnitTypesProject(browser)
 }
 
 /** @see getRunAreaTreesBaselineProject */
 export function getRunNoHedgerowsPostInterventionProject(browser) {
-  return isServiceTemplateRun()
-    ? getServiceTemplatePostInterventionProject(browser, WATERCOURSE_DEGRADED)
-    : getNoHedgerowsPostInterventionProject(browser)
+  return getServiceTemplatePostInterventionProject(
+    browser,
+    WATERCOURSE_DEGRADED
+  )
 }
 
 /** @see getRunAreaTreesBaselineProject */
 export function getRunNoWatercoursesPostInterventionProject(browser) {
-  return isServiceTemplateRun()
-    ? getServiceTemplatePostInterventionProject(browser, AREA_TRADING_DEFICIT)
-    : getNoWatercoursesPostInterventionProject(browser)
+  return getServiceTemplatePostInterventionProject(
+    browser,
+    AREA_TRADING_DEFICIT
+  )
 }
 
 /** @see getRunAreaTreesBaselineProject */
 export function getRunWatercourseTradingMetProject(browser) {
-  return isServiceTemplateRun()
-    ? getServiceTemplateNetGainMetProject(browser)
-    : getTargetMetProject(browser)
+  return getServiceTemplateNetGainMetProject(browser)
 }
 
 /**
@@ -415,16 +337,12 @@ export function getServiceTemplateNetGainMetProject(browser) {
 
 /** @see getRunAreaTreesBaselineProject */
 export function getRunAreaTradingOnlyMetProject(browser) {
-  return isServiceTemplateRun()
-    ? getServiceTemplatePostInterventionProject(browser, DATA_COMPLETE)
-    : getAreaGainProject(browser)
+  return getServiceTemplatePostInterventionProject(browser, DATA_COMPLETE)
 }
 
 /** @see getRunAreaTreesBaselineProject */
 export function getRunHedgerowOneBandFailingProject(browser) {
-  return isServiceTemplateRun()
-    ? getServiceTemplateVeryLowDeficitProject(browser)
-    : getLinearInterventionTypesProject(browser)
+  return getServiceTemplateVeryLowDeficitProject(browser)
 }
 
 /** @see getRunAreaTreesBaselineProject */
@@ -436,7 +354,7 @@ export function getServiceTemplateWatercourseBelowTargetProject(browser) {
 }
 
 /**
- * Projects only the BNG Service template run uses, for the grids' Status
+ * Projects for the grids' Status
  * column and the unpriced rows an import leaves Incomplete, and for trading
  * bands below zero:
  *
@@ -517,24 +435,22 @@ export function getServiceTemplateWatercourseLowDeficitProject(browser) {
 }
 
 /**
- * Watercourses only post intervention, from a baseline with none: the legacy
- * watercourse gain pair, or watercourses-created-only.gpkg, whose one
+ * Watercourses only post intervention, from a baseline with none:
+ * watercourses-created-only.gpkg, whose one
  * watercourse is a Created ditch with no parent.
  *
  * @param {import('@playwright/test').Browser} browser
  * @returns {Promise<{id: string, name: string}>}
  */
 export function getRunWatercourseGainProject(browser) {
-  return isServiceTemplateRun()
-    ? getServiceTemplatePostInterventionProject(
-        browser,
-        WATERCOURSES_CREATED_ONLY
-      )
-    : getWatercourseGainProject(browser)
+  return getServiceTemplatePostInterventionProject(
+    browser,
+    WATERCOURSES_CREATED_ONLY
+  )
 }
 
 /**
- * More projects only the BNG Service template run uses, each from a corpus
+ * More projects, each from a corpus
  * file made for one edge case:
  *
  * - long, non-ASCII and space-padded Habitat Refs on four Retained area

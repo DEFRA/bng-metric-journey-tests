@@ -6,7 +6,6 @@ import {
   getRunAreaTradingDeficitProject,
   getRunIntertidalTradingProject
 } from '@utils/run-projects.js'
-import { isServiceTemplateRun } from '@utils/template-run.js'
 import {
   AREA_HABITATS,
   BASELINE_NAV_CHILD,
@@ -58,9 +57,9 @@ test.describe('project-management', { tag: '@project-management' }, () => {
   // grassland lost (Medium band Not met, −153.69) and two Low grasslands
   // enhanced (Low band Met, +166.54); hedgerows, no rivers. Its pinned figures
   // come from the BMD-1024 manual validation runs, stable across 2026-09-28,
-  // 2026-10-01 and 2026-10-02. The BNG Service template run uploads the same
-  // scenario in its own template, which the backend prices to the same
-  // figures.
+  // 2026-10-01 and 2026-10-02, in the legacy template. The suite uploads the
+  // same scenario in the BNG Service template, which the backend prices to the
+  // same figures.
 
   test.describe('Area trading summary — Medium deficit project', () => {
     test.use({ storageState: STORAGE_STATE })
@@ -278,10 +277,10 @@ test.describe('project-management', { tag: '@project-management' }, () => {
   // its Medium verdict rests on a deficit that renders as "0.00 units" beside
   // "Not met" — precision a journey test should not pin.
   //
-  // The BNG Service template run uploads every-retention.gpkg, whose IGGI is
-  // the Created vertical area habitat V003: a priced gain (+0.07 today), which
-  // the engine could move. So that run checks the merged grid's shape and that
-  // the gain is positive and is the group's whole total, not the figure.
+  // The suite uploads every-retention.gpkg, whose IGGI is the Created vertical
+  // area habitat V003: a priced gain (+0.07 today), which the engine could
+  // move. So it checks the merged grid's shape and that the gain is positive
+  // and is the group's whole total, not the figure.
 
   test.describe('Area trading summary — intertidal project', () => {
     test.use({ storageState: STORAGE_STATE })
@@ -318,16 +317,6 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           areaTradingSummaryPage.mediumSection,
           IGGI_HABITAT_TYPE
         )
-        if (!isServiceTemplateRun()) {
-          expect(grid).toEqual({
-            headers: ['Broad habitat', 'Habitat type', 'On-site unit change'],
-            rows: [
-              ['Intertidal hard structures', IGGI_HABITAT_TYPE, '0.00'],
-              [TOTAL_BROAD_HABITAT_CHANGE, '', '0.00']
-            ]
-          })
-          return
-        }
 
         expect(grid.headers).toEqual([
           'Broad habitat',
@@ -350,11 +339,10 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       'lists Watercourses in the navigation, linking to the watercourses summary',
       { tag: '@regression' },
       async ({ areaTradingSummaryPage, browser }) => {
-        // The legacy intertidal pair has rivers; the BNG Service template's
-        // every-retention.gpkg has none, so that run uses the default site.
-        const withWatercourses = isServiceTemplateRun()
-          ? await getRunAllUnitTypesPostInterventionProject(browser)
-          : project
+        // every-retention.gpkg has no watercourses, so this uses the default
+        // site.
+        const withWatercourses =
+          await getRunAllUnitTypesPostInterventionProject(browser)
         await areaTradingSummaryPage.open(withWatercourses.id)
 
         await expect(

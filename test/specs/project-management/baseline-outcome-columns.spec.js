@@ -1,7 +1,6 @@
 import { test, expect } from '@fixtures'
 import { STORAGE_STATE, skipInE2e } from '@utils/env.js'
 import { getRunAllUnitTypesPostInterventionProject } from '@utils/run-projects.js'
-import { SERVICE_TEMPLATE_ONLY } from '@utils/template-run.js'
 
 const E2E_SKIP_REASON = 'Requires stub auth — not available in e2e mode'
 
@@ -117,11 +116,10 @@ async function expectSortsByUnits(baselinePage, column) {
 
 // The upload-to-page journey for BMD-1206: the backend works the figures out
 // when the default site's combined file is imported (AC6), and each baseline
-// page shows them. BNG Service template only: a legacy upload names no
-// parents, so it has none, and shows "No data".
+// page shows them.
 test.describe(
   'Baseline grids — Retained, Enhanced and Lost after a post-intervention upload (BMD-1206)',
-  { tag: ['@project-management', '@regression', SERVICE_TEMPLATE_ONLY] },
+  { tag: ['@project-management', '@regression'] },
   () => {
     test.use({ storageState: STORAGE_STATE })
     test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)

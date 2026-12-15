@@ -7,7 +7,6 @@ import {
   getServiceTemplatePartlyLostIncompleteEnhancementProject,
   getServiceTemplateRetainedEnhancedLostProject
 } from '@utils/run-projects.js'
-import { SERVICE_TEMPLATE_ONLY } from '@utils/template-run.js'
 
 const E2E_SKIP_REASON = 'Requires stub auth — not available in e2e mode'
 
@@ -68,10 +67,10 @@ async function openFirstHabitat(grid, detailsPage, projectId) {
 // BMD-1205: each baseline habitat's details page shows what the
 // post-intervention habitats keep, enhance and lose of it, as the import
 // saved it (BMD-1083, BMD-1206): the same figures as the habitat's row on its
-// baseline grid. A legacy upload names no parents, so it has none.
+// baseline grid.
 test.describe(
   'Baseline habitat details — Retained, Enhanced and Lost after a post-intervention upload (BMD-1205)',
-  { tag: ['@habitat-details', '@regression', SERVICE_TEMPLATE_ONLY] },
+  { tag: ['@habitat-details', '@regression'] },
   () => {
     test.use({ storageState: STORAGE_STATE })
     test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)

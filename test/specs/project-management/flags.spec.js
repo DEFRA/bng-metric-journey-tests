@@ -21,7 +21,6 @@ import {
   FLAG9_TEXT as FLAG9,
   ORANGE_FLAG_TEXTS
 } from '@utils/orange-flag-texts.js'
-import { SERVICE_TEMPLATE_ONLY } from '@utils/template-run.js'
 import { AREA_HABITATS, FLAGS, SUMMARY } from '@utils/unit-type-labels.js'
 import {
   noBaselineSummaryRedirectHref,
@@ -39,8 +38,7 @@ const UNKNOWN_UUID_V4 = 'aaaaaaaa-bbbb-4ccc-bddd-ffffffffffff'
 // A shared project may be built (two uploads) by whichever test asks first.
 const SHARED_BUILD_TIMEOUT = 180_000
 
-// watercourse-degraded.gpkg (getRunNoHedgerowsPostInterventionProject in the
-// BNG Service template run). The backend flags R003 at both stages: its
+// watercourse-degraded.gpkg (getRunNoHedgerowsPostInterventionProject). The backend flags R003 at both stages: its
 // baseline Ditches is in Fairly Poor condition (FLAG7), and its Created
 // replacement raises FLAG1, FLAG6 and FLAG7. H001, R001 and R002 are Retained,
 // and R004's Created row raises nothing, so none of them is listed. Rows
@@ -79,8 +77,7 @@ const DOWNLOAD_ACTION = 'Download metric calculation spreadsheet'
 const NO_DATA = 'No data'
 const DELAYED_COMMENT = 'Delayed: work starts 30 or more years after the losses'
 
-// default-site.gpkg (getRunAllUnitTypesPostInterventionProject in the BNG
-// Service template run): one known row for each stage and unit type it flags,
+// default-site.gpkg (getRunAllUnitTypesPostInterventionProject): one known row for each stage and unit type it flags,
 // with vertical habitats and trees among the Area rows, and FLAG2, FLAG5,
 // FLAG7 and FLAG9 in Flag ref order. H024 is flagged at both stages, so its
 // Enhanced Ref must open the post-intervention page, not the baseline one.
@@ -225,7 +222,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
   // ─── Page content ───────────────────────────────────────────────────────────
 
-  test.describe('Flags — page content', { tag: SERVICE_TEMPLATE_ONLY }, () => {
+  test.describe('Flags — page content', () => {
     test.use({ storageState: STORAGE_STATE })
     test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
 
@@ -268,7 +265,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
   test.describe(
     'Flags — every stage and unit type',
-    { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
+    { tag: '@regression' },
     () => {
       test.use({ storageState: STORAGE_STATE })
       test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
@@ -347,7 +344,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
   // ─── Entry points ───────────────────────────────────────────────────────────
 
-  test.describe('Flags — entry points', { tag: SERVICE_TEMPLATE_ONLY }, () => {
+  test.describe('Flags — entry points', () => {
     test.use({ storageState: STORAGE_STATE })
     test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
 
@@ -431,191 +428,179 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
   // ─── Habitat details link ───────────────────────────────────────────────────
 
-  test.describe(
-    'Flags — habitat details link',
-    { tag: SERVICE_TEMPLATE_ONLY },
-    () => {
-      test.use({ storageState: STORAGE_STATE })
-      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+  test.describe('Flags — habitat details link', () => {
+    test.use({ storageState: STORAGE_STATE })
+    test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
 
-      let project
-      test.beforeAll(async ({ browser }) => {
-        project = await getRunNoHedgerowsPostInterventionProject(browser)
-      })
+    let project
+    test.beforeAll(async ({ browser }) => {
+      project = await getRunNoHedgerowsPostInterventionProject(browser)
+    })
 
-      // Each stage links to its own details page (AC9): the two R003 rows are
-      // different features with the same Ref. The baseline one is locked (the
-      // project has post-intervention data) and still shows its saved flag in
-      // the details page's Flags panel (BMD-1114 AC1). Since BMD-962 (frontend
-      // PR#601) the Baseline link carries this page as its returnUrl, so Back
-      // and Cancel on baseline habitat details come back here. The
-      // post-intervention details page takes only its own list as a return
-      // target, so the Created link carries none.
-      test(
-        "a row's Ref opens that habitat's details page for its stage",
-        { tag: ['@regression', '@happy-path'] },
-        async ({ flagsPage, baselineHabitatDetailsPage, page }) => {
-          const flagsPath = `/projects/${project.id}/flags`
-          const opened = [
-            {
-              stage: 'Baseline',
-              path: '/baseline-habitat-details',
-              returnUrl: flagsPath
-            },
-            {
-              stage: 'Created',
-              path: '/post-intervention-habitat-details',
-              returnUrl: null
-            }
-          ]
-          for (const { stage, path, returnUrl } of opened) {
-            await flagsPage.open(project.id)
-            await flagsPage.refLink(stage, 'R003').click()
-
-            await expect(page, stage).toHaveURL(
-              new RegExp(`${path}\\?featureId=[^&]+&projectId=${project.id}`)
-            )
-            const { searchParams } = new URL(page.url())
-            expect(searchParams.get('projectId'), stage).toBe(project.id)
-            expect(searchParams.get('returnUrl'), stage).toBe(returnUrl)
-            await expect(
-              page.getByRole('heading', { level: 1, name: /R003/ }),
-              stage
-            ).toBeVisible()
+    // Each stage links to its own details page (AC9): the two R003 rows are
+    // different features with the same Ref. The baseline one is locked (the
+    // project has post-intervention data) and still shows its saved flag in
+    // the details page's Flags panel (BMD-1114 AC1). Since BMD-962 (frontend
+    // PR#601) the Baseline link carries this page as its returnUrl, so Back
+    // and Cancel on baseline habitat details come back here. The
+    // post-intervention details page takes only its own list as a return
+    // target, so the Created link carries none.
+    test(
+      "a row's Ref opens that habitat's details page for its stage",
+      { tag: ['@regression', '@happy-path'] },
+      async ({ flagsPage, baselineHabitatDetailsPage, page }) => {
+        const flagsPath = `/projects/${project.id}/flags`
+        const opened = [
+          {
+            stage: 'Baseline',
+            path: '/baseline-habitat-details',
+            returnUrl: flagsPath
+          },
+          {
+            stage: 'Created',
+            path: '/post-intervention-habitat-details',
+            returnUrl: null
           }
-
-          // Back on the locked baseline R003: no form, and its one saved
-          // flag in the panel (the post-intervention panel is BMD-1133).
+        ]
+        for (const { stage, path, returnUrl } of opened) {
           await flagsPage.open(project.id)
-          await flagsPage.refLink('Baseline', 'R003').click()
-          await expect(page).toHaveURL(/\/baseline-habitat-details\?/)
-          await expect(baselineHabitatDetailsPage.flagsHeading).toBeVisible()
-          await expect(baselineHabitatDetailsPage.saveButton).toHaveCount(0)
-          await expect(baselineHabitatDetailsPage.flagItems).toHaveText([FLAG7])
-          // BMD-962 AC1 and AC2: Back and Cancel return to the Flags page it
-          // was opened from. Both render the same computed href, so each is
-          // checked and clicked on its own: a check for the string alone
-          // passes off whichever link still carries it.
-          //
-          // This is the journey check that the Flags page's returnUrl is
-          // honoured. A click from the Flags page also sends it as the
-          // Referer, which the frontend falls back to, so the page is loaded
-          // again without one (page.goto sends none): only returnUrl can then
-          // name the Flags page. From a baseline list, returnUrl and the
-          // fallback are the same URL, so no list test can tell them apart.
-          const flagsUrl = new URL(flagsPath, page.url()).href
-          const { backLink, cancelLink } = baselineHabitatDetailsPage
-          await page.goto(page.url())
-          await expect(backLink).toHaveAttribute('href', flagsPath)
-          await expect(cancelLink).toHaveAttribute('href', flagsPath)
+          await flagsPage.refLink(stage, 'R003').click()
 
-          await backLink.click()
-          await expect(page).toHaveURL(flagsUrl)
-          await expect(flagsPage.heading).toBeVisible()
-
-          // Re-enter by the Ref link, then drop the Referer as above.
-          await flagsPage.refLink('Baseline', 'R003').click()
-          await expect(page).toHaveURL(/\/baseline-habitat-details\?/)
-          await page.goto(page.url())
-          await cancelLink.click()
-          await expect(page).toHaveURL(flagsUrl)
-          await expect(flagsPage.heading).toBeVisible()
+          await expect(page, stage).toHaveURL(
+            new RegExp(`${path}\\?featureId=[^&]+&projectId=${project.id}`)
+          )
+          const { searchParams } = new URL(page.url())
+          expect(searchParams.get('projectId'), stage).toBe(project.id)
+          expect(searchParams.get('returnUrl'), stage).toBe(returnUrl)
+          await expect(
+            page.getByRole('heading', { level: 1, name: /R003/ }),
+            stage
+          ).toBeVisible()
         }
-      )
-    }
-  )
+
+        // Back on the locked baseline R003: no form, and its one saved
+        // flag in the panel (the post-intervention panel is BMD-1133).
+        await flagsPage.open(project.id)
+        await flagsPage.refLink('Baseline', 'R003').click()
+        await expect(page).toHaveURL(/\/baseline-habitat-details\?/)
+        await expect(baselineHabitatDetailsPage.flagsHeading).toBeVisible()
+        await expect(baselineHabitatDetailsPage.saveButton).toHaveCount(0)
+        await expect(baselineHabitatDetailsPage.flagItems).toHaveText([FLAG7])
+        // BMD-962 AC1 and AC2: Back and Cancel return to the Flags page it
+        // was opened from. Both render the same computed href, so each is
+        // checked and clicked on its own: a check for the string alone
+        // passes off whichever link still carries it.
+        //
+        // This is the journey check that the Flags page's returnUrl is
+        // honoured. A click from the Flags page also sends it as the
+        // Referer, which the frontend falls back to, so the page is loaded
+        // again without one (page.goto sends none): only returnUrl can then
+        // name the Flags page. From a baseline list, returnUrl and the
+        // fallback are the same URL, so no list test can tell them apart.
+        const flagsUrl = new URL(flagsPath, page.url()).href
+        const { backLink, cancelLink } = baselineHabitatDetailsPage
+        await page.goto(page.url())
+        await expect(backLink).toHaveAttribute('href', flagsPath)
+        await expect(cancelLink).toHaveAttribute('href', flagsPath)
+
+        await backLink.click()
+        await expect(page).toHaveURL(flagsUrl)
+        await expect(flagsPage.heading).toBeVisible()
+
+        // Re-enter by the Ref link, then drop the Referer as above.
+        await flagsPage.refLink('Baseline', 'R003').click()
+        await expect(page).toHaveURL(/\/baseline-habitat-details\?/)
+        await page.goto(page.url())
+        await cancelLink.click()
+        await expect(page).toHaveURL(flagsUrl)
+        await expect(flagsPage.heading).toBeVisible()
+      }
+    )
+  })
 
   // ─── Sorting ────────────────────────────────────────────────────────────────
 
-  test.describe(
-    'Flags — sorting',
-    { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
-    () => {
-      test.use({ storageState: STORAGE_STATE })
-      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+  test.describe('Flags — sorting', { tag: '@regression' }, () => {
+    test.use({ storageState: STORAGE_STATE })
+    test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
 
-      let project
-      test.beforeAll(async ({ browser }) => {
-        project = await getRunAllUnitTypesPostInterventionProject(browser)
-      })
+    let project
+    test.beforeAll(async ({ browser }) => {
+      project = await getRunAllUnitTypesPostInterventionProject(browser)
+    })
 
-      // The default site flags habitats on every unit type at every stage, so
-      // Unit type ties on most rows. The Flags table is the one grid whose Ref
-      // is not its first column: it names it with data-ref-column, and a tie
-      // must still fall back to Ref, ascending, in both directions.
-      test('sorting by Unit type groups the rows, with Refs ascending within each group in both directions', async ({
-        flagsPage
-      }) => {
-        await flagsPage.open(project.id)
+    // The default site flags habitats on every unit type at every stage, so
+    // Unit type ties on most rows. The Flags table is the one grid whose Ref
+    // is not its first column: it names it with data-ref-column, and a tie
+    // must still fall back to Ref, ascending, in both directions.
+    test('sorting by Unit type groups the rows, with Refs ascending within each group in both directions', async ({
+      flagsPage
+    }) => {
+      await flagsPage.open(project.id)
 
-        for (const direction of ['ascending', 'descending']) {
-          await flagsPage.sortButton('Unit type').click()
-          await expect(flagsPage.columnHeader('Unit type')).toHaveAttribute(
-            'aria-sort',
-            direction
-          )
+      for (const direction of ['ascending', 'descending']) {
+        await flagsPage.sortButton('Unit type').click()
+        await expect(flagsPage.columnHeader('Unit type')).toHaveAttribute(
+          'aria-sort',
+          direction
+        )
 
-          const unitTypes = await flagsPage.columnValues('Unit type')
-          const refs = await flagsPage.columnValues('Ref')
-          const groups = [...new Set(unitTypes)]
-          expect(groups, direction).toEqual(
-            direction === 'ascending' ? UNIT_TYPES : [...UNIT_TYPES].reverse()
-          )
-          expect(tiesInRefOrder(unitTypes, refs), direction).toBe(true)
-        }
-      })
-    }
-  )
+        const unitTypes = await flagsPage.columnValues('Unit type')
+        const refs = await flagsPage.columnValues('Ref')
+        const groups = [...new Set(unitTypes)]
+        expect(groups, direction).toEqual(
+          direction === 'ascending' ? UNIT_TYPES : [...UNIT_TYPES].reverse()
+        )
+        expect(tiesInRefOrder(unitTypes, refs), direction).toBe(true)
+      }
+    })
+  })
 
   // ─── No flags ───────────────────────────────────────────────────────────────
 
-  test.describe(
-    'Flags — no flags',
-    { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
-    () => {
-      test.use({ storageState: STORAGE_STATE })
-      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+  test.describe('Flags — no flags', { tag: '@regression' }, () => {
+    test.use({ storageState: STORAGE_STATE })
+    test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
 
-      let project
-      test.beforeAll(async ({ browser }) => {
-        project = await getRunNoWatercoursesProject(browser)
-      })
+    let project
+    test.beforeAll(async ({ browser }) => {
+      project = await getRunNoWatercoursesProject(browser)
+    })
 
-      // trading-higher-deficit-not-covered-from-below-baseline.gpkg: the
-      // backend works the flags out and finds none, so every habitat has an
-      // empty orangeFlags. The page says so, the summary has no flags row,
-      // and the left navigation does not link the page (BMD-1179).
-      test('a project with no flags says so, has no flags row in its summary and no Flags link in the left nav', async ({
-        flagsPage,
-        projectSummaryPage
-      }) => {
-        await flagsPage.open(project.id)
+    // trading-higher-deficit-not-covered-from-below-baseline.gpkg: the
+    // backend works the flags out and finds none, so every habitat has an
+    // empty orangeFlags. The page says so, the summary has no flags row,
+    // and the left navigation does not link the page (BMD-1179).
+    test('a project with no flags says so, has no flags row in its summary and no Flags link in the left nav', async ({
+      flagsPage,
+      projectSummaryPage
+    }) => {
+      await flagsPage.open(project.id)
 
-        await expect(flagsPage.noFlagsMessage).toHaveText('No orange flags')
-        await expect(flagsPage.table).toHaveCount(0)
-        await expect(flagsPage.notWorkedOutMessage).toHaveCount(0)
+      await expect(flagsPage.noFlagsMessage).toHaveText('No orange flags')
+      await expect(flagsPage.table).toHaveCount(0)
+      await expect(flagsPage.notWorkedOutMessage).toHaveCount(0)
 
-        await projectSummaryPage.open(project.id)
-        // BMD-1202 AC2: no flags row, not even one with a count of zero, and
-        // every other row still shown — the whole list, so a stray row fails.
-        expect(await projectSummaryPage.actionDescriptions()).toEqual([
-          PROJECT_DETAILS_ACTION,
-          DOWNLOAD_ACTION
-        ])
-        // Anchor on a link that is always there, so the absence below is read
-        // from a rendered nav. navItem matches text too: hidden, not disabled.
-        await expect(projectSummaryPage.navLink(AREA_HABITATS)).toBeVisible()
-        await expect(projectSummaryPage.navItem(FLAGS)).toHaveCount(0)
-        // With no Flags item, Area habitats follows Summary directly.
-        expect(
-          (await projectSummaryPage.navItemTexts()).slice(
-            0,
-            NO_FLAGS_NAV_HEAD.length
-          )
-        ).toEqual(NO_FLAGS_NAV_HEAD)
-      })
-    }
-  )
+      await projectSummaryPage.open(project.id)
+      // BMD-1202 AC2: no flags row, not even one with a count of zero, and
+      // every other row still shown — the whole list, so a stray row fails.
+      expect(await projectSummaryPage.actionDescriptions()).toEqual([
+        PROJECT_DETAILS_ACTION,
+        DOWNLOAD_ACTION
+      ])
+      // Anchor on a link that is always there, so the absence below is read
+      // from a rendered nav. navItem matches text too: hidden, not disabled.
+      await expect(projectSummaryPage.navLink(AREA_HABITATS)).toBeVisible()
+      await expect(projectSummaryPage.navItem(FLAGS)).toHaveCount(0)
+      // With no Flags item, Area habitats follows Summary directly.
+      expect(
+        (await projectSummaryPage.navItemTexts()).slice(
+          0,
+          NO_FLAGS_NAV_HEAD.length
+        )
+      ).toEqual(NO_FLAGS_NAV_HEAD)
+    })
+  })
 
   // ─── Guard redirect ─────────────────────────────────────────────────────────
 

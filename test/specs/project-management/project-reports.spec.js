@@ -30,8 +30,7 @@ const V4_PROJECT_ID = '00000000-0000-4000-8000-000000000000'
 // The site report PDF route is still served, with no link to it, so its
 // response and role gate are still witnessed here, by its address.
 //
-// READ-ONLY: `getRunBaselineProject` is the baseline-only project of the
-// template this run tests, shared with the other specs through
+// READ-ONLY: `getRunBaselineProject` is the shared baseline-only project, shared with the other specs through
 // @utils/run-projects.js, so in CI (one worker) this file costs no extra
 // upload. Serial so the shared build happens once.
 test.describe('project-management', { tag: '@project-management' }, () => {

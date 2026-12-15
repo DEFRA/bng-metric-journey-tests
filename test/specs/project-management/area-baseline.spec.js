@@ -3,22 +3,12 @@ import { score, unitsTolerance } from '@utils/grid-values.js'
 import { STORAGE_STATE, skipInE2e } from '@utils/env.js'
 import { uploadFileHref } from '@utils/upload-file-navigation.js'
 import {
-  buildBaselineOnlyProject,
-  getLongPaddedRefsProject,
-  LONG_PADDED_REFS
-} from '@utils/summary-projects.js'
-import {
   getRunAllUnitTypesProject,
   getRunAreaGainProject,
   getRunBaselineProject,
   getServiceTemplateIncompleteBaselineProject,
   getServiceTemplateLongRefsBaselineProject
 } from '@utils/run-projects.js'
-import {
-  LEGACY_ONLY,
-  SERVICE_TEMPLATE_ONLY,
-  isServiceTemplateRun
-} from '@utils/template-run.js'
 import {
   expectRefCut,
   expectRefTailHidden,
@@ -45,18 +35,11 @@ import {
 } from '@utils/unit-type-tiles.js'
 
 const E2E_SKIP_REASON = 'Requires stub auth — not available in e2e mode'
-// Create + baseline upload + post-intervention upload, run in beforeAll.
-const SHARED_PAIR_BUILD_TIMEOUT = 180_000
 
 const UNITS_2DP = /^\d+\.\d{2}$/
 const HECTARES = /^\d+(\.\d+)?ha$/
 const FIXED_STRATEGIC_SIGNIFICANCE = 'Low (1)'
 
-// BMD-1195 mutation (fixture-mutations.py): one habitat per layer has a blank
-// baseline value and is saved Incomplete — H002 and HG001 lose their
-// condition, R001 its watercourse encroachment. The rest are Complete.
-const INCOMPLETE_EVERY_LAYER_FILE =
-  'Baseline - incomplete habitat on every layer.gpkg'
 const REF_SORT_LOCALE = 'en'
 
 // baseline-incomplete-every-layer-baseline.gpkg: one baseline habitat per
@@ -76,20 +59,14 @@ const SERVICE_TEMPLATE_LONG_REFS = [
 ]
 const SERVICE_TEMPLATE_PADDED_REF = 'H034'
 
-// The rows the run's baseline-only project lists, by collection. The point of
+// The rows the baseline-only project lists, by collection. The point of
 // the test is that every collection reaches one table, so the counts are what
 // matter.
 //
-// Legacy, `Baseline - no hedgerows.gpkg`: 50 habitat parcels and 25 urban
-// trees. Since BMD-1056/BMD-1066 (backend PR #478) a baseline upload skips
-// Created rows, and 7 of the 50 parcels are Created, so 43 reach the table.
-//
-// BNG Service template, `small-site-baseline.gpkg`: 3 parcels, 3 vertical area
+// `small-site-baseline.gpkg`: 3 parcels, 3 vertical area
 // habitats and 4 trees. A vertical area habitat is an area habitat counted by
 // its vertical area, so it is listed with the rest (BMD-1084).
-const EXPECTED = isServiceTemplateRun()
-  ? { habitats: 3, verticalHabitats: 3, trees: 4 }
-  : { habitats: 43, verticalHabitats: 0, trees: 25 }
+const EXPECTED = { habitats: 3, verticalHabitats: 3, trees: 4 }
 const EXPECTED_HABITATS = EXPECTED.habitats
 const EXPECTED_TREES = EXPECTED.trees
 const EXPECTED_ROWS =
@@ -189,17 +166,6 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         expect(refs.filter((r) => r.startsWith('V'))).toHaveLength(
           EXPECTED.verticalHabitats
         )
-
-        // BMD-1101 AC2: the status the backend saves on upload reaches the
-        // grid, for trees as well as parcels. Every row of this file is valid,
-        // so every row is Complete. For the BNG Service template the column
-        // renders (the heading above, and the blank totals cell below, hold in
-        // both runs) but its values are not asserted in this epic (BMD-1088).
-        if (!isServiceTemplateRun()) {
-          const status = await areaBaselinePage.columnValues('status')
-          expect(status).toHaveLength(EXPECTED_ROWS)
-          expect(new Set(status)).toEqual(new Set([STATUS_COMPLETE]))
-        }
 
         // Server-side ordering is by ref, ascending, across the combined list —
         // so the trees are interleaved by ref rather than appended.
@@ -305,10 +271,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
     // and every baseline feature is priced at Low (×1). The "Low (1)" column
     // above cannot witness that — the frontend prints it as a constant — so
     // the witness is the arithmetic: units = size × distinctiveness ×
-    // condition, with no other multiplier on a baseline feature. The legacy
-    // fixture gives 28 habitats and 20 trees a Medium or High value, which
-    // would put their units 10–15% above the product. The BNG Service
-    // template's drop-down offers only Low, so there it checks the arithmetic
+    // condition, with no other multiplier on a baseline feature. The
+    // template's drop-down offers only Low, so this checks the arithmetic
     // alone, vertical area habitats included.
     //
     // Sole real-data witness: the backend's enrich-baseline-units.test.js
@@ -361,10 +325,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
   // ─── Page furniture (AC3, AC4, AC5, AC11, AC12) ──────────────────────────────
   //
-  // The all-unit-types project, not the shared baseline-only one: the legacy
-  // baseline-only file has an empty Hedgerows layer, so the Hedgerows nav link
-  // AC3 names never renders on it. In the BNG Service template run it is the
-  // default site's baseline-stage file, which has every unit type.
+  // The all-unit-types project, the default site's baseline-stage file, which
+  // has every unit type, so the Hedgerows nav link AC3 names renders on it.
   // area-summary.spec.js builds the same project, so in CI (one worker,
   // module-scope cache) these tests cost no upload of their own.
 
@@ -412,8 +374,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       //
       // Each link is followed once elsewhere — see the "Nav click witnesses"
       // table in test/flows/project-management/area-summary.flow.md. What is
-      // asserted here is that this page emits them at all, which on the legacy
-      // `Baseline - no hedgerows.gpkg` it could not.
+      // asserted here is that this page emits them at all.
       test('renders the full left navigation with Baseline as the current child', async ({
         areaBaselinePage
       }) => {
@@ -556,126 +517,10 @@ test.describe('project-management', { tag: '@project-management' }, () => {
     }
   )
 
-  // BMD-1101. The Status column on real uploaded data, which the frontend's
-  // tests only render from hand-built features (baseline-habitat-grid.test.js,
-  // linear-baseline-page-suite.js) and sort in jsdom
-  // (habitat-details-sortable-table.test.js).
-  test.describe(
-    'Baseline grids — Status column',
-    // Its file is cut by fixture-mutations.py. The BNG Service template run
-    // reads its own file's rows, in its own describe below.
-    { tag: ['@regression', LEGACY_ONLY] },
-    () => {
-      test.use({ storageState: STORAGE_STATE })
-      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
-
-      let project
-      test.beforeAll(async ({ browser }) => {
-        project = await buildBaselineOnlyProject(
-          browser,
-          INCOMPLETE_EVERY_LAYER_FILE
-        )
-      })
-
-      // AC3. The backend's integration tests prove a real upload saves the
-      // Incomplete status on every layer (import-combinations.test.js:154,168)
-      // but never render it. This is the only test that shows an Incomplete
-      // saved on upload as the area and hedgerow grids' Status tag; the
-      // watercourse grid is also covered by the blank-encroachment test in
-      // watercourses-baseline.spec.js. Deleting it leaves the area and
-      // hedgerow rendering of an uploaded Incomplete unchecked.
-      test('each grid shows the Incomplete status saved on upload', async ({
-        areaBaselinePage,
-        hedgerowsBaselinePage,
-        watercoursesBaselinePage
-      }) => {
-        const grids = [
-          [areaBaselinePage, ['H001', 'H002', 'H003'], 1],
-          [hedgerowsBaselinePage, ['HG001', 'HG002', 'HG003'], 0],
-          [watercoursesBaselinePage, ['R001', 'R002'], 0]
-        ]
-        for (const [grid, refs, incompleteIndex] of grids) {
-          await grid.open(project.id)
-          expect(await grid.columnValues('ref')).toEqual(refs)
-          const expected = refs.map((_, i) =>
-            i === incompleteIndex ? STATUS_INCOMPLETE : STATUS_COMPLETE
-          )
-          expect(await grid.columnValues('status')).toEqual(expected)
-        }
-      })
-
-      // AC5 and AC6. Sole witness that the tie-by-Ref sort is wired to the
-      // grid: the jsdom tests drive the class directly, not application.js.
-      // The area grid is the one that tells a tie-break from a plain reversal:
-      // descending must read H002, H001, H003, where reversing the ascending
-      // order would give H002, H003, H001.
-      test('clicking Status sorts Complete first, then Incomplete first, with ties in Ref order', async ({
-        areaBaselinePage
-      }) => {
-        await areaBaselinePage.open(project.id)
-        const statusHeader = areaBaselinePage.columnHeader('status')
-        const sortButton = areaBaselinePage.sortButton('status')
-
-        await sortButton.click()
-        await expect(statusHeader).toHaveAttribute('aria-sort', 'ascending')
-        expect(await areaBaselinePage.columnValues('ref')).toEqual([
-          'H001',
-          'H003',
-          'H002'
-        ])
-
-        await sortButton.click()
-        await expect(statusHeader).toHaveAttribute('aria-sort', 'descending')
-        expect(await areaBaselinePage.columnValues('ref')).toEqual([
-          'H002',
-          'H001',
-          'H003'
-        ])
-      })
-    }
-  )
-
-  // BMD-1058 AC6. A ref longer than 10 characters is shown as its first 10 and
-  // an ellipsis; the rest stays in the link's accessible name. The split is
-  // covered by frontend baseline-habitat-grid.test.js:74, against made-up
-  // features. This checks it on a real saved ref. The hedgerow and watercourse
-  // grids call the same buildRefCell, so they are not repeated.
-  test.describe(
-    'Area baseline — long references',
-    // The long and padded refs are cut into a legacy file by
-    // fixture-mutations.py; the BNG Service template corpus has none yet.
-    { tag: ['@regression', LEGACY_ONLY] },
-    () => {
-      test.use({ storageState: STORAGE_STATE })
-      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
-      test.describe.configure({ timeout: SHARED_PAIR_BUILD_TIMEOUT })
-
-      let project
-      test.beforeAll(async ({ browser }) => {
-        project = await getLongPaddedRefsProject(browser)
-      })
-
-      test('shows only the first 10 characters of a longer ref', async ({
-        areaBaselinePage
-      }) => {
-        await areaBaselinePage.open(project.id)
-
-        for (const ref of [LONG_PADDED_REFS.long, LONG_PADDED_REFS.nonAscii]) {
-          await expectRefCut(areaBaselinePage.refLink(gridRefName(ref)), ref)
-        }
-        await expectRefWhole(
-          areaBaselinePage.refLink(LONG_PADDED_REFS.padded),
-          LONG_PADDED_REFS.padded
-        )
-      })
-    }
-  )
-
-  // The Status column and long references in the BNG Service template run,
-  // each on a corpus file made for it.
+  // The Status column and long references, each on a corpus file made for it.
   test.describe(
     'Baseline grids — BNG Service template Status column',
-    { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
+    { tag: '@regression' },
     () => {
       test.use({ storageState: STORAGE_STATE })
       test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
@@ -743,7 +588,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
   test.describe(
     'Area baseline — BNG Service template long references',
-    { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
+    { tag: '@regression' },
     () => {
       test.use({ storageState: STORAGE_STATE })
       test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)

@@ -341,7 +341,6 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
   test.describe(
     'Watercourses summary — post-intervention-only watercourses',
-    // Both runs: the BNG Service template run's project is
     // watercourses-created-only.gpkg, whose one watercourse is Created.
     { tag: '@regression' },
     () => {

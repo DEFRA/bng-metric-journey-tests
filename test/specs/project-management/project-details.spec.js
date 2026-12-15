@@ -8,13 +8,9 @@ import {
   baseUrl,
   skipInE2e
 } from '@utils/env.js'
-import {
-  ALL_UNIT_TYPES_PI_FILE,
-  buildPostInterventionOnlyProject
-} from '@utils/summary-projects.js'
+import { buildPostInterventionOnlyProject } from '@utils/summary-projects.js'
 import { getRunAllUnitTypesPostInterventionProject } from '@utils/run-projects.js'
 import { DEFAULT_SITE } from '@utils/service-template-files.js'
-import { isServiceTemplateRun } from '@utils/template-run.js'
 import { CreateProjectFlow } from '@flows/project-management/create-project.flow.js'
 import { ProjectDashboardPage } from '@pages/project-dashboard.page.js'
 import {
@@ -50,14 +46,11 @@ const DATE_MISSING_MONTH_AND_YEAR = 'Survey date must include month and year'
 const LPA_NOT_IN_LIST = 'Select a local planning authority from the list'
 const ERROR_CLASS = /govuk-input--error/
 const HEDGEROWS_POST_INTERVENTION = 'hedgerows-post-intervention'
-// The file the save test builds its own project from, in the template this
-// run tests. The test opens Project details from the hedgerows
+// The file the save test builds its own project from. The test opens Project details from the hedgerows
 // post-intervention page, so the file needs post-intervention hedgerows: the
-// default site has 15, on all three tabs. Like the legacy file, it holds both
+// default site has 15, on all three tabs. It holds both
 // stages, which the post-intervention upload writes into an empty project.
-const POST_INTERVENTION_FILE = isServiceTemplateRun()
-  ? DEFAULT_SITE
-  : ALL_UNIT_TYPES_PI_FILE
+const POST_INTERVENTION_FILE = DEFAULT_SITE
 
 async function setupProject(createProjectFlow, projectDashboardPage) {
   const name = `Project details test ${Date.now()}`

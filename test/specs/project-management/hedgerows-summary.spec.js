@@ -273,9 +273,9 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       // Sole witness that the hedgerow route INTO this page works. The same two
       // links are asserted for area habitats and watercourses in
-      // project-summary.spec.js, but on NO_HEDGEROWS_FILE — a fixture with no
-      // Hedgerows section and no Hedgerows nav item at all — so neither entry
-      // point has ever been followed. Both render only when
+      // project-summary.spec.js, but on a project with no Hedgerows section and
+      // no Hedgerows nav item at all — so neither entry point is followed
+      // there. Both render only when
       // `projectHasHabitatData(project, 'hedgerows')` holds against real
       // uploaded data, which the mocked controller tests cannot establish. Do
       // not delete without moving the clicks onto another test that uploads a

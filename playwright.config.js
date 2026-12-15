@@ -2,7 +2,6 @@ import 'dotenv/config'
 import { defineConfig } from '@playwright/test'
 import { browserName, channel } from './test/utils/browser.js'
 import { proxyConfig } from './test/utils/env.js'
-import { templateRunProject } from './test/utils/template-run.js'
 
 const runMode = process.env.RUN_MODE ?? 'local'
 const environment = process.env.ENVIRONMENT ?? 'dev'
@@ -37,9 +36,6 @@ export default defineConfig({
   globalSetup: './test/setup/auth.setup.js',
   testDir: './test',
   testIgnore,
-  // One project, for the template the stack takes: legacy, or the BNG Service
-  // template with SERVICE_TEMPLATE_ENABLED=true (test/utils/template-run.js).
-  projects: [templateRunProject(testIgnore)],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   // e2e runs against a live environment (CDP entrypoint runs test:e2e without

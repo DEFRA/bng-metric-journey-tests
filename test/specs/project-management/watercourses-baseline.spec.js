@@ -2,18 +2,12 @@ import { test, expect } from '@fixtures'
 import { WATERCOURSES_TRADING_SUMMARY_PATH } from '@pages/watercourses-trading-summary.page.js'
 import { STORAGE_STATE, skipInE2e } from '@utils/env.js'
 import { uploadFileHref } from '@utils/upload-file-navigation.js'
-import { buildBaselineOnlyProject } from '@utils/summary-projects.js'
 import {
   getRunAllUnitTypesProject,
   getRunBaselineProject,
   getRunTargetMetProject,
   getServiceTemplateIncompleteBaselineProject
 } from '@utils/run-projects.js'
-import {
-  LEGACY_ONLY,
-  SERVICE_TEMPLATE_ONLY,
-  isServiceTemplateRun
-} from '@utils/template-run.js'
 import { expectStatusTag, STATUS_MET } from '@utils/unit-type-tiles.js'
 import {
   AREA_HABITATS,
@@ -35,11 +29,6 @@ const E2E_SKIP_REASON = 'Requires stub auth — not available in e2e mode'
 const BASELINE_PATH = 'watercourses-baseline-summary'
 const LEGACY_BASELINE_PATH = 'watercourses-baseline'
 
-// `Baseline - no hedgerows.gpkg` with R002's riparian encroachment emptied —
-// built by `build_blank_riparian_fixture()` in
-// test/example-files/fixture-mutations.py.
-const BLANK_RIPARIAN_FILE = 'Baseline - blank riparian encroachment.gpkg'
-const BLANK_RIPARIAN_REF = 'R002'
 // baseline-incomplete-every-layer-baseline.gpkg: R007, a ditch with No
 // Encroachment into the watercourse and no riparian encroachment.
 const SERVICE_TEMPLATE_BLANK_RIPARIAN_REF = 'R007'
@@ -50,21 +39,13 @@ const KILOMETRES = /^\d+(\.\d+)?km$/
 const FIXED_STRATEGIC_SIGNIFICANCE = 'Low (1)'
 const REF_SORT_LOCALE = 'en'
 
-// `Baseline - no hedgerows.gpkg` — three rivers, all Ditches. Pinned rather
-// than counted loosely: a partial render is exactly the failure a `> 0` check
-// would wave through.
-//
-// NOT `Baseline - all unit and intervention types.gpkg`, which the hedgerow
-// twin uses: two of its eight rivers are Culvert/Good, a combination
-// bng-metric-engine's watercourse-condition-scores.json marks "Not Possible",
-// so they persist with no units and render blank Units and Distinctiveness
-// cells. BMD-861's ACs are all written under a precondition that units were
+// The baseline-only project is the small site's baseline-stage file: six
+// watercourses, every one priced. Pinned rather than counted loosely: a
+// partial render is exactly the failure a `> 0` check would wave through.
+// BMD-861's ACs are all written under a precondition that units were
 // calculated for every watercourse, so the grid is judged on a fixture that
-// meets it. See the flow doc's "Rows with no calculable units".
-//
-// The BNG Service template run's baseline-only project is the small site's
-// baseline-stage file: six watercourses, every one priced.
-const EXPECTED_WATERCOURSES = isServiceTemplateRun() ? 6 : 3
+// meets it.
+const EXPECTED_WATERCOURSES = 6
 
 // BMD-861 AC5: the same five tiles the project summary and the watercourses
 // summary carry, in the same order. Baseline-only project, so the
@@ -205,16 +186,6 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         expect(new Set(significance)).toEqual(
           new Set([FIXED_STRATEGIC_SIGNIFICANCE])
         )
-
-        // BMD-1101 AC2: the status the backend saves on upload reaches the
-        // grid. Every row of this file is valid, so every row is Complete. The
-        // column renders for the BNG Service template too, but its values are
-        // not asserted in this epic (BMD-1088).
-        if (!isServiceTemplateRun()) {
-          const status = await watercoursesBaselinePage.columnValues('status')
-          expect(status).toHaveLength(EXPECTED_WATERCOURSES)
-          expect(new Set(status)).toEqual(new Set([STATUS_COMPLETE]))
-        }
       }
     )
 
@@ -323,10 +294,9 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       test.use({ storageState: STORAGE_STATE })
       test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
 
-      // `Baseline - all unit and intervention types.gpkg` — the only fixture
-      // populating every unit type, so it is the only one that earns all four
-      // nav entries. Its two unscoreable Culvert rows do not matter here: no
-      // assertion in this describe reads the grid.
+      // The default site's baseline-stage file populates every unit type, so
+      // it earns all four nav entries. No assertion in this describe reads the
+      // grid.
       let project
       test.beforeAll(async ({ browser }) => {
         project = await getRunAllUnitTypesProject(browser)
@@ -564,89 +534,11 @@ test.describe('project-management', { tag: '@project-management' }, () => {
     }
   )
 
-  // ─── Blank encroachment on import (BMD-1059) ────────────────────────────────
-  //
-  // Since backend PR#476 a blank or unrecognised encroachment is saved as null
-  // instead of being read as "no encroachment, x1": the watercourse is
-  // Incomplete and gets no units. The upload is NOT rejected. Since BMD-1175
-  // (backend #615) an unrecognised value is refused at upload, so only a blank
-  // one reaches the import.
-  // `integration-tests/import-attributes.test.js:103` and `:157` prove the null
-  // and the Incomplete status from a real file, but never render. What the
-  // user sees is this: an "Incomplete" Status tag (BMD-1101), a blank Units
-  // cell, a total without it, and an empty select to fix it with. Sole witness
-  // that the cleared units and the nulled field reach the page.
-  test.describe(
-    'Watercourses baseline — blank encroachment on import',
-    // Its file is cut by fixture-mutations.py. The BNG Service template run
-    // reads its own file's blank encroachment, in its own describe below.
-    { tag: ['@regression', LEGACY_ONLY] },
-    () => {
-      test.use({ storageState: STORAGE_STATE })
-      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
-
-      let project
-      test.beforeAll(async ({ browser }) => {
-        // Accepted, not rejected: the build waits for the project summary and
-        // would time out on the error-file dropout.
-        project = await buildBaselineOnlyProject(browser, BLANK_RIPARIAN_FILE)
-      })
-
-      test('a watercourse with a blank riparian encroachment is listed without units and asks for the value', async ({
-        page,
-        watercoursesBaselinePage,
-        baselineHabitatDetailsPage
-      }) => {
-        await watercoursesBaselinePage.open(project.id)
-
-        const refs = await watercoursesBaselinePage.columnValues('ref')
-        const units = await watercoursesBaselinePage.columnValues('units')
-        expect(refs).toEqual(['R001', BLANK_RIPARIAN_REF, 'R003'])
-
-        const index = refs.indexOf(BLANK_RIPARIAN_REF)
-        expect(units[index].trim()).toBe('')
-        // BMD-1101 AC3: saved Incomplete on upload, and shown as such. The
-        // other two rivers are complete.
-        const status = await watercoursesBaselinePage.columnValues('status')
-        expect(status[index]).toBe(STATUS_INCOMPLETE)
-        expect(status.filter((_, i) => i !== index)).toEqual([
-          STATUS_COMPLETE,
-          STATUS_COMPLETE
-        ])
-        const others = units.filter((_, i) => i !== index)
-        for (const value of others) {
-          expect(value).toMatch(UNITS_2DP)
-        }
-
-        // The cleared units must not be counted: the total is the other two.
-        const totalsUnits = Number(
-          await watercoursesBaselinePage.totalsCell('units').innerText()
-        )
-        expect(totalsUnits).toBeCloseTo(
-          others.reduce((sum, value) => sum + Number(value), 0),
-          1
-        )
-
-        await watercoursesBaselinePage.refLink(BLANK_RIPARIAN_REF).click()
-        await page.waitForURL(/\/baseline-habitat-details\?/)
-
-        // Only the blank field is nulled — the river's valid
-        // watercourse encroachment ("Major") survives the import.
-        await expect(
-          baselineHabitatDetailsPage.riparianEncroachmentSelect
-        ).toHaveValue('')
-        await expect(
-          baselineHabitatDetailsPage.watercourseEncroachmentSelect
-        ).toHaveValue('Major')
-      })
-    }
-  )
-
-  // The same rule in the BNG Service template run, on the corpus file with one
+  // The blank encroachment rule, on the corpus file with one
   // incomplete baseline habitat per layer.
   test.describe(
     'Watercourses baseline — BNG Service template blank encroachment',
-    { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
+    { tag: '@regression' },
     () => {
       test.use({ storageState: STORAGE_STATE })
       test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)

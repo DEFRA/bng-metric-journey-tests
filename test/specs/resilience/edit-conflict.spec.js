@@ -2,9 +2,10 @@ import { test, expect } from '@fixtures'
 import { STORAGE_STATE, runMode } from '@utils/env.js'
 import { setupProject } from '@utils/project-helpers.js'
 import { lockProject } from '@utils/stack-access.js'
+import { SMALL_SITE_BASELINE } from '@utils/service-template-files.js'
 
 const PROJECT_LABEL = 'Resilience conflict'
-const BASELINE_FILE = 'Baseline - complete with area refs.gpkg'
+const BASELINE_FILE = SMALL_SITE_BASELINE
 const CONFLICT_MESSAGE = 'Another user is editing this. Please try again.'
 
 // The backend gives up on the lock after 5s (lock_timeout), within the

@@ -91,6 +91,10 @@ export const UPLOAD_ERRORS = Object.freeze({
     subheading: 'Template',
     body: TEMPLATE_COLUMN
   },
+  LEGACY_TEMPLATE_NOT_ACCEPTED: {
+    subheading: 'Template',
+    body: "Your file is using the legacy Natural England template. The service only takes files made with the BNG service template. Use the BNG service template's QGIS plugin to convert your file, then upload the converted file."
+  },
   TEXT_TOO_LONG: {
     subheading: 'Template',
     body: 'One or more values are longer than their column allows. Shorten them and upload the file again.'

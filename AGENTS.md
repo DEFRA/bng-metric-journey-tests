@@ -14,7 +14,7 @@ The suite runs on DEFRA's CDP Portal. Tests are packaged in a Docker image and r
 
 - `../bng-metric-frontend` — Hapi.js frontend on port 3000, GOV.UK Frontend + Nunjucks
 - `../bng-metric-backend` — Hapi.js API on port 3001, PostgreSQL + Drizzle ORM; integration tests live in `integration-tests/`
-- `../bng-metric-harness` — test fixtures; `example-files/` contains 26 GeoPackage (`.gpkg`) files for file upload journeys (valid baseline, valid post-intervention, validation-error variants, and an invalid-format file). Before writing a test that requires a file upload, source the fixture in this order: (1) `test/example-files/` in this repo, (2) the harness `example-files/` (copy the file into `test/example-files/` so it is available for repeated local and CI runs), (3) only if neither has a usable file, generate one by mutating the nearest existing fixture and save it into `test/example-files/`. Ask the user which file to use if the scenario is ambiguous. That order is for the legacy template. **A BNG Service template fixture is never cut or mutated here:** it is a copy of a file in the harness's `example-files/service-template/` corpus, listed in `test/example-files/service-template/manifest.json`. If the corpus has no file for the scenario, add a recipe for it to the harness corpus first (or use one of `npm run generate:gpkg`'s options there), then add its entry (`file`, `source`, `for`) to `manifest.json` and copy it in with `npm run check:fixtures -- --sync`, which copies only the files the manifest lists. See `test/example-files/service-template/README.md`.
+- `../bng-metric-harness` — test fixtures; `example-files/service-template/` is the BNG Service template corpus the upload journeys' GeoPackage (`.gpkg`) files are copied from. Ask the user which file to use if the scenario is ambiguous. **A fixture is never cut or mutated here:** it is a copy of a file in the harness's `example-files/service-template/` corpus, listed in `test/example-files/service-template/manifest.json`. If the corpus has no file for the scenario, add a recipe for it to the harness corpus first (or use one of `npm run generate:gpkg`'s options there), then add its entry (`file`, `source`, `for`) to `manifest.json` and copy it in with `npm run check:fixtures -- --sync`, which copies only the files the manifest lists. See `test/example-files/service-template/README.md`.
 
 ---
 
@@ -231,35 +231,13 @@ RUN_MODE=e2e    npx playwright test --list  --reporter=json
 
 ---
 
-## Template Runs
+## Upload Template
 
-The service takes one upload template at a time: the legacy template with `SERVICE_TEMPLATE_ENABLED` off, the BNG Service template with it on. The suite has a run for each, as a Playwright project, and reads the same variable to choose it (`test/utils/template-run.js`). Only the project that matches is defined, so a plain `playwright test` runs one or the other, never both.
-
-| Run                  | Flag                                       | Project            | Leaves out                            |
-| -------------------- | ------------------------------------------ | ------------------ | ------------------------------------- |
-| Legacy               | `SERVICE_TEMPLATE_ENABLED=false` (default) | `legacy`           | tests tagged `@service-template-only` |
-| BNG Service template | `SERVICE_TEMPLATE_ENABLED=true`            | `service-template` | tests tagged `@legacy-only`           |
-
-Set the flag once, for the stack and the suite. `compose.yml` passes it to both apps, and under Tilt the apps and the journey-tests resource inherit it:
-
-```sh
-SERVICE_TEMPLATE_ENABLED=true docker compose up --wait -d && SERVICE_TEMPLATE_ENABLED=true npm run test:github
-SERVICE_TEMPLATE_ENABLED=true tilt up   # from the harness
-```
-
-The run must match the stack: against a stack in the other state, every upload is refused and the run fails. On CDP, set the flag on the Portal run to the environment's own setting.
-
-**Writing a test for one template or both:**
-
-- A test that does not depend on the template (sign-in, the header and footer, creating a project) runs in both, unchanged.
-- A test of behaviour only one template has carries `{ tag: '@legacy-only' }` or `{ tag: '@service-template-only' }`, on the test or its describe. Import the tags as `LEGACY_ONLY` and `SERVICE_TEMPLATE_ONLY` from `@utils/template-run.js`.
-- A test of the same behaviour that asserts different values, or uploads a different file, runs in both and chooses them with `isServiceTemplateRun()` from `@utils/template-run.js`. Keep the legacy and new-template values next to each other.
+The service takes only the BNG Service template, so every test uploads BNG Service template files.
 
 **BNG Service template fixtures** live in `test/example-files/service-template/`, each a copy of a harness corpus file named in its `manifest.json` with its SHA-256 and the harness commit it was copied from. `npm run check:fixtures` (run by CI's lint job) fails if a file there is unlisted, missing or changed since it was copied; with the harness checked out beside this repo, it also says which have changed in the corpus since. `npm run check:fixtures -- --sync` copies them all again. Never edit or cut one by hand.
 
-Every spec file runs in both template runs. A test that is legitimately legacy-only carries `@legacy-only`, and goes when the legacy template does.
-
-The template runs belong to the main suite (`playwright.config.js`) only. The resilience and happy-path screenshot suites upload legacy files, so their configs call `assertLegacyTemplateRun()` and stop on a stack with the flag on. The evidence config does not read the flag; an evidence spec uploads the template its AC needs, against a stack started to match.
+**Legacy files** are kept only to show the service refuses one: `test/example-files/legacy-template/` holds a legacy Natural England baseline and post-intervention file, which the upload specs' "a file in the legacy template is refused" tests upload. Add no other legacy file.
 
 ---
 
@@ -388,7 +366,7 @@ test('clicking a project name navigates to its task list', { tag: ['@regression'
 **When adding any test, evaluate it against the five-part rule above** and add
 `@happy-path` if it qualifies. Two of the rules are enforced mechanically, in CI
 and the pre-commit hook, by `npm run check:happy-path-tags`, which reads
-Playwright's own `RUN_MODE=e2e` test list, for both template runs (the legacy and the BNG Service template run each leave out tests the other runs), and fails the build on a violation:
+Playwright's own `RUN_MODE=e2e` test list, and fails the build on a violation:
 
 - **Rule 1** (_runs on CDP_) — fails if a `@happy-path` test is skipped in e2e.
 - **Rule 3** (_not unhappy_) — fails if a `@happy-path` test sits in an unhappy describe.
@@ -407,7 +385,7 @@ The rest are caught differently:
 
 - **One representative journey per essential page or behaviour.** Prefer tests that exercise what differs between browsers: form submits, file inputs and uploads, downloads, client-side JavaScript (sortable grids, tabs, focus), and navigation between pages. Do not tag a passive render that another tagged test already passes through.
 - **Independently runnable.** It must pass when selected alone, in any order (`PROFILE=@cross-browser`).
-- **Runs in the service-template run**, which the workflow uses. Never tag a `@legacy-only` test, nor one inside a describe tagged `@legacy-only`: it drops out of the run silently. After tagging, check the count with `SERVICE_TEMPLATE_ENABLED=true PROFILE=@cross-browser RUN_MODE=github npx playwright test --list`.
+- After tagging, check the count with `PROFILE=@cross-browser RUN_MODE=github npx playwright test --list`.
 - **Put it on the test**, not on a describe, so adding one never pulls in its siblings.
 
 If a test cannot run in one browser, skip it there with `test.skip(process.env.BROWSER === '…', '<reason>')`, as `define-project-name.spec.js` does for Firefox. Do not remove the tag.
@@ -458,23 +436,22 @@ PROFILE=@project-management npm run test:github
 
 ## Run Commands
 
-| Command                                             | What it does                                                                                                                                 |
-| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run test:local`                                | Playwright against locally-running frontend (http://localhost:3000)                                                                          |
-| `npm run test:github`                               | Playwright against Docker Compose stack (used in CI)                                                                                         |
-| `npm run test:e2e`                                  | Playwright against CDP deployed env (real Defra ID) — set `ENVIRONMENT=dev\|test` and `DEFRA_ID_USERNAME`/`DEFRA_ID_PASSWORD`                |
-| `SERVICE_TEMPLATE_ENABLED=true npm run test:github` | The BNG Service template run, against a stack started with the same flag — see **Template Runs**                                             |
-| `HEADED=true npm run test:local`                    | Headed browser for debugging                                                                                                                 |
-| `BROWSER=firefox npm run test:local`                | Override browser: `chromium`, `firefox`, `webkit` or `msedge` (Microsoft Edge)                                                               |
-| `PROFILE=@cross-browser npm run test:github`        | The cross-browser set — see **Cross-browser regression**                                                                                     |
-| `PROFILE=@smoke npm run test:github`                | Run only `@smoke`-tagged tests against Docker Compose stack                                                                                  |
-| `PROFILE=@smoke npm run test:e2e`                   | Run only `@smoke`-tagged tests on the CDP portal                                                                                             |
-| `PROFILE=@happy-path npm run test:e2e`              | Run only happy-path journeys on the CDP portal — avoids tripping its monitoring alerts (see **@happy-path**)                                 |
-| `PROFILE=@regression npm run test:github`           | Run only `@regression`-tagged (non-smoke) tests                                                                                              |
-| `PROFILE=@project-management npm run test:github`   | Run tests for the `project-management` domain                                                                                                |
-| `npm run test:evidence`                             | Run the `/validate-ac-manual` evidence spec (screenshots + per-AC demo videos) — never part of the normal suite                              |
-| `npm run recalc:workbook -- <file>`                 | Recalculate a metric workbook (`.xlsx`) or a post-intervention GeoPackage with LibreOffice in Docker — see **Metric workbook recalculation** |
-| `npm run test:resilience`                           | Downstream-failure tests through Toxiproxy, against the stack with `compose.resilience.yml` applied — see **Resilience tests**               |
+| Command                                           | What it does                                                                                                                                 |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run test:local`                              | Playwright against locally-running frontend (http://localhost:3000)                                                                          |
+| `npm run test:github`                             | Playwright against Docker Compose stack (used in CI)                                                                                         |
+| `npm run test:e2e`                                | Playwright against CDP deployed env (real Defra ID) — set `ENVIRONMENT=dev\|test` and `DEFRA_ID_USERNAME`/`DEFRA_ID_PASSWORD`                |
+| `HEADED=true npm run test:local`                  | Headed browser for debugging                                                                                                                 |
+| `BROWSER=firefox npm run test:local`              | Override browser: `chromium`, `firefox`, `webkit` or `msedge` (Microsoft Edge)                                                               |
+| `PROFILE=@cross-browser npm run test:github`      | The cross-browser set — see **Cross-browser regression**                                                                                     |
+| `PROFILE=@smoke npm run test:github`              | Run only `@smoke`-tagged tests against Docker Compose stack                                                                                  |
+| `PROFILE=@smoke npm run test:e2e`                 | Run only `@smoke`-tagged tests on the CDP portal                                                                                             |
+| `PROFILE=@happy-path npm run test:e2e`            | Run only happy-path journeys on the CDP portal — avoids tripping its monitoring alerts (see **@happy-path**)                                 |
+| `PROFILE=@regression npm run test:github`         | Run only `@regression`-tagged (non-smoke) tests                                                                                              |
+| `PROFILE=@project-management npm run test:github` | Run tests for the `project-management` domain                                                                                                |
+| `npm run test:evidence`                           | Run the `/validate-ac-manual` evidence spec (screenshots + per-AC demo videos) — never part of the normal suite                              |
+| `npm run recalc:workbook -- <file>`               | Recalculate a metric workbook (`.xlsx`) or a post-intervention GeoPackage with LibreOffice in Docker — see **Metric workbook recalculation** |
+| `npm run test:resilience`                         | Downstream-failure tests through Toxiproxy, against the stack with `compose.resilience.yml` applied — see **Resilience tests**               |
 
 ### Resilience tests
 
@@ -490,13 +467,13 @@ The override recreates the backend and the frontend with their Postgres, S3, CDP
 
 ### Cross-browser regression
 
-`.github/workflows/cross-browser-tests.yml` runs the tests tagged `@cross-browser` (see **@cross-browser — what to tag**) in three browsers: Chromium, WebKit and Microsoft Edge. Firefox is left out of it; `BROWSER=firefox` still works locally and in a dispatched journey-tests run. It runs only nightly against frontend and backend `main`, and on manual dispatch with branch inputs. It never runs on a PR, so it is never a PR check; a change to a tagged test or to `test/utils/browser.js` is caught by the next nightly run, or by dispatching the workflow from the branch. It is independent of `journey-tests.yml`: each browser is its own job that builds its own stack in the service-template run and uploads its own report and logs (`playwright-report-<browser>`), and one browser failing never cancels the others.
+`.github/workflows/cross-browser-tests.yml` runs the tests tagged `@cross-browser` (see **@cross-browser — what to tag**) in three browsers: Chromium, WebKit and Microsoft Edge. Firefox is left out of it; `BROWSER=firefox` still works locally and in a dispatched journey-tests run. It runs only nightly against frontend and backend `main`, and on manual dispatch with branch inputs. It never runs on a PR, so it is never a PR check; a change to a tagged test or to `test/utils/browser.js` is caught by the next nightly run, or by dispatching the workflow from the branch. It is independent of `journey-tests.yml`: each browser is its own job that builds its own stack and uploads its own report and logs (`playwright-report-<browser>`), and one browser failing never cancels the others.
 
 `BROWSER` is read in `test/utils/browser.js`, which `playwright.config.js` and `auth.setup.js` both use. `msedge` is Microsoft Edge, run as Chromium on the `msedge` channel. It is the installed browser, not a Playwright build, so install it with `npx playwright install msedge` (add `--force` if Edge is already installed, as it is on GitHub runners). Any other value stops the run.
 
 ```sh
 for b in chromium webkit msedge; do
-  BROWSER=$b SERVICE_TEMPLATE_ENABLED=true PROFILE=@cross-browser npm run test:github
+  BROWSER=$b PROFILE=@cross-browser npm run test:github
 done
 ```
 
@@ -527,7 +504,7 @@ npm run recalc:workbook -- --help
 - `PROFILE` env var filters tests by tag (e.g. `PROFILE=@smoke`). Uses Playwright `{ tag }` annotations — see **Test Tagging** above.
 - **CDP Portal runs should use `PROFILE=@happy-path`.** The error and unhappy-path scenarios trip the environment's monitoring alerts; `@happy-path` restricts the run to successful journeys. See **@happy-path** under Test Tagging.
 - The **Run Journey Tests** GitHub workflow accepts an optional `profile` input (`@smoke`, `@project-management`, etc.). Leave it blank to run all tests.
-- The workflow runs the suite once per template run it is asked for, as separate jobs: **Run Journey Tests (legacy)** against a stack with `SERVICE_TEMPLATE_ENABLED=false`, and **Run Journey Tests (service-template)** against one with it `true` (see **Template Runs**). **For now every PR and every frontend and backend call gets the service-template run only.** It was set to keep CI short while BMD-1088 built that run, and frontend changes made since then have broken some legacy tests. The legacy run is dispatched on request (`template-run: both` or `legacy`). BMD-1088's last PR fixes those tests and puts the default back to `both`. Until then, run the legacy suite locally (`npm run test:github` against a flag-off stack) before merging a change that could affect it. A third job, **Run Journey Tests**, passes only when every run it was given (and the branch resolution before them) passed, so it is the one check to require: its name is the one the single job had, and it fails rather than skips when a bad `template-run` skips the runs. A dispatched run can pick with the `template-run` input (`service-template`, the default for now, `both` or `legacy`). A run whose `profile` matches no tests fails, in either template run, so a mistyped profile cannot pass.
+- The workflow runs the suite in one job, **Run Journey Tests**, against a stack built from the chosen frontend and backend branches; it is the one check to require. A run whose `profile` matches no tests fails, so a mistyped profile cannot pass.
 
 ---
 

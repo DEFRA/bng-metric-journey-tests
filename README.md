@@ -90,37 +90,9 @@ ENVIRONMENT=test npm run test:e2e
 
 Triggered from the Portal: Log in → Test Suites → select this suite → select environment → set `PROFILE` if needed → choose configuration → Run. Portal returns pass/fail and a report link.
 
-### Legacy and BNG Service template runs
+### Upload template
 
-The service takes one upload template at a time, chosen by its `SERVICE_TEMPLATE_ENABLED` flag. The suite has a run for each, and reads the same variable to choose it, so set it once for the stack and the main suite (`playwright.config.js`):
-
-| Run                  | Flag                                       | Playwright project | Uploads                  |
-| -------------------- | ------------------------------------------ | ------------------ | ------------------------ |
-| Legacy               | `SERVICE_TEMPLATE_ENABLED=false` (default) | `legacy`           | the legacy template      |
-| BNG Service template | `SERVICE_TEMPLATE_ENABLED=true`            | `service-template` | the BNG Service template |
-
-The run must match the stack. A run against a stack in the other state fails, because the service refuses every upload in the other template. A value other than `true` or `false` stops the run before it starts.
-
-```sh
-# Docker Compose: compose.yml passes the flag to both apps
-SERVICE_TEMPLATE_ENABLED=true docker compose up --wait -d
-SERVICE_TEMPLATE_ENABLED=true npm run test:github
-
-# Apps run locally: from the harness, npm run dev:service-template (or npm run dev -- --service-template)
-SERVICE_TEMPLATE_ENABLED=true npm run test:local
-
-# Tilt (from the harness): the apps and the journey-tests resource all inherit it
-SERVICE_TEMPLATE_ENABLED=true tilt up
-
-# CDP: set it on the Portal run to the environment's own setting
-SERVICE_TEMPLATE_ENABLED=true ENVIRONMENT=dev npm run test:e2e
-```
-
-Moving between states needs the apps restarted with the new value (`docker compose up --wait -d` again recreates both).
-
-The other suites have no BNG Service template run yet. `npm run test:resilience` and `npm run screenshots` upload legacy files, so they need a stack with the flag off, and stop before they start if it is `true`. `npm run test:evidence` does not read the flag: an evidence spec uploads whichever template its AC needs, against a stack started to match.
-
-Every spec file runs in both template runs. A test of behaviour only one template has is tagged `@legacy-only` or `@service-template-only`, and the other run leaves it out. See AGENTS.md, **Template Runs**.
+The service takes only the BNG Service template. The GeoPackages the suite uploads are BNG Service template files from the harness corpus (`test/example-files/service-template/`), and a few copies of one under other names, for the tests of a file name or of the uploader's own refusal. `test/example-files/legacy-template/` holds the only legacy Natural England files, one for each upload page, to show the service refuses one.
 
 ---
 
@@ -170,10 +142,9 @@ GitHub → Actions → Run Journey Tests on GitHub → Run workflow
   frontend-branch: main  (or a feature branch)
   backend-branch: main   (or a feature branch)
   browser: chromium  (or firefox, webkit, msedge)
-  template-run: service-template  (or both, or legacy)
 ```
 
-The workflow has a job for each template run it is asked for: **Run Journey Tests (legacy)** with `SERVICE_TEMPLATE_ENABLED=false`, and **Run Journey Tests (service-template)** with it `true`, each against its own stack started in that state. They run side by side, neither cancels the other, and each uploads its own report and logs (`playwright-report-<run>`, `docker-compose-logs-<run>`). **For now the default is the service-template run only**, for PRs here and the frontend's and backend's runs, to keep CI short while the BNG Service template run is built (BMD-1088); dispatch it with `template-run: both` or `legacy` for the legacy run. The default goes back to `both` when that work is done. A third job, **Run Journey Tests**, passes only when every run passed; it keeps the name the single job had, so it is the check to require. A dispatched run can pick one with `template-run`. With a `profile` set, a `service-template` run with no tests that match it passes empty, as the profile's specs may still be left out of that run. A `legacy` run with none still fails, so a mistyped profile cannot pass.
+The workflow builds a stack from the chosen branches and runs the suite against it, in one job, **Run Journey Tests**, which is the check to require. A `profile` that matches no tests fails the run, so a mistyped profile cannot pass.
 
 ---
 
@@ -187,7 +158,7 @@ GitHub → Actions → Run Cross-Browser Regression Tests on GitHub → Run work
   backend-branch: main
 ```
 
-It is independent of **Run Journey Tests**: each browser runs as its own job, **Cross-browser (<browser>)**, building its own stack in the service-template run, and uploads its own report and logs (`playwright-report-<browser>`, `docker-compose-logs-<browser>`). It never runs on a PR, so it is never a PR check. To run the set locally: `BROWSER=msedge SERVICE_TEMPLATE_ENABLED=true PROFILE=@cross-browser npm run test:github`.
+It is independent of **Run Journey Tests**: each browser runs as its own job, **Cross-browser (<browser>)**, building its own stack, and uploads its own report and logs (`playwright-report-<browser>`, `docker-compose-logs-<browser>`). It never runs on a PR, so it is never a PR check. To run the set locally: `BROWSER=msedge PROFILE=@cross-browser npm run test:github`.
 
 ---
 
@@ -202,15 +173,14 @@ It is independent of **Run Journey Tests**: each browser runs as its own job, **
 
 ## Environment variables
 
-| Variable                   | Default     | Description                                                                                                                          |
-| -------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `RUN_MODE`                 | `local`     | `local` / `github` / `e2e` — selects base URL                                                                                        |
-| `ENVIRONMENT`              | `dev`       | CDP environment name (used when `RUN_MODE=e2e`)                                                                                      |
-| `BASE_URL`                 | _(derived)_ | Override the target URL directly                                                                                                     |
-| `BROWSER`                  | `chromium`  | `chromium` / `firefox` / `webkit` / `msedge` (Microsoft Edge)                                                                        |
-| `HEADED`                   | _(unset)_   | Set to `true` for headed browser                                                                                                     |
-| `PROFILE`                  | _(unset)_   | Tag filter, e.g. `@smoke`, `@project-management`, or `@upload-file`. Uses Playwright `{ tag }` annotations.                          |
-| `SERVICE_TEMPLATE_ENABLED` | `false`     | `true` runs the BNG Service template run, `false` the legacy run. Must match the stack's flag; `compose.yml` passes it to both apps. |
+| Variable      | Default     | Description                                                                                                 |
+| ------------- | ----------- | ----------------------------------------------------------------------------------------------------------- |
+| `RUN_MODE`    | `local`     | `local` / `github` / `e2e` — selects base URL                                                               |
+| `ENVIRONMENT` | `dev`       | CDP environment name (used when `RUN_MODE=e2e`)                                                             |
+| `BASE_URL`    | _(derived)_ | Override the target URL directly                                                                            |
+| `BROWSER`     | `chromium`  | `chromium` / `firefox` / `webkit` / `msedge` (Microsoft Edge)                                               |
+| `HEADED`      | _(unset)_   | Set to `true` for headed browser                                                                            |
+| `PROFILE`     | _(unset)_   | Tag filter, e.g. `@smoke`, `@project-management`, or `@upload-file`. Uses Playwright `{ tag }` annotations. |
 
 ---
 

@@ -7,14 +7,12 @@ import {
   getRunHedgerowTradingMetProject,
   getRunNoWatercoursesProject
 } from '@utils/run-projects.js'
-import { isServiceTemplateRun } from '@utils/template-run.js'
 import { expectStatusTag, STATUS_MET } from '@utils/unit-type-tiles.js'
 import {
   AREA_HABITATS,
   BASELINE_NAV_CHILD,
   HEDGEROWS,
   POST_INTERVENTION_NAV_CHILD,
-  STATUS_COMPLETE,
   SUMMARY,
   TILE_BASELINE,
   TRADING_RULES_NAV_CHILD,
@@ -32,11 +30,10 @@ const KILOMETRES = /^\d+(\.\d+)?km$/
 const FIXED_STRATEGIC_SIGNIFICANCE = 'Low (1)'
 const REF_SORT_LOCALE = 'en'
 
-// The hedgerows of the run's all-unit-types project: 40 in the legacy
-// `Baseline - all unit and intervention types.gpkg`, 13 in the BNG Service
-// template's `default-site-baseline.gpkg`. Pinned rather than counted loosely:
+// The hedgerows of the all-unit-types project: 13 in
+// `default-site-baseline.gpkg`. Pinned rather than counted loosely:
 // a partial render is exactly the failure a `> 0` check would wave through.
-const EXPECTED_HEDGEROWS = isServiceTemplateRun() ? 13 : 40
+const EXPECTED_HEDGEROWS = 13
 
 // BMD-859 AC5: the same five tiles the project summary and the hedgerows
 // summary carry, in the same order. Baseline-only project, so the
@@ -175,16 +172,6 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         expect(new Set(significance)).toEqual(
           new Set([FIXED_STRATEGIC_SIGNIFICANCE])
         )
-
-        // BMD-1101 AC2: the status the backend saves on upload reaches the
-        // grid. Every row of this file is valid, so every row is Complete. The
-        // column renders for the BNG Service template too, but its values are
-        // not asserted in this epic (BMD-1088).
-        if (!isServiceTemplateRun()) {
-          const status = await hedgerowsBaselinePage.columnValues('status')
-          expect(status).toHaveLength(EXPECTED_HEDGEROWS)
-          expect(new Set(status)).toEqual(new Set([STATUS_COMPLETE]))
-        }
       }
     )
 
@@ -447,9 +434,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       // BMD-859 AC2. Sole witness for this route: project-summary.spec.js:984
       // asserts the equivalent links for area habitats and watercourses, but on
-      // `Baseline - no hedgerows.gpkg` — a fixture with no Hedgerows section at
-      // all, so the hedgerow tile has never been rendered there, let alone
-      // clicked. Do not delete without moving the click onto another test that
+      // a project with no Hedgerows section at all. Do not delete without moving the click onto another test that
       // reaches the project summary from a hedgerow-bearing baseline.
       test('the project summary hedgerows baseline tile opens this page', async ({
         page,

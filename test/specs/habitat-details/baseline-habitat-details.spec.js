@@ -14,20 +14,12 @@ import {
 import { HedgerowsBaselinePage } from '@pages/hedgerows-baseline.page.js'
 import { WatercoursesBaselinePage } from '@pages/watercourses-baseline.page.js'
 import {
-  HEDGEROW_REFS_BASELINE_FILE,
-  HEDGEROWS_MIXED_RETENTION_PI_FILE,
-  LONG_PADDED_REFS,
   buildBaselineOnlyProject,
-  buildPostInterventionOnlyProject,
-  getLongPaddedRefsProject
+  buildPostInterventionOnlyProject
 } from '@utils/summary-projects.js'
 import { gridRefName } from '@utils/habitat-ref-display.js'
 import { FLAG7_TEXT, FLAG10_TEXT } from '@utils/orange-flag-texts.js'
-import {
-  findPiRef,
-  openPiTabFor,
-  piPageUrl
-} from '@utils/post-intervention-grid.js'
+import { openPiTabFor, piPageUrl } from '@utils/post-intervention-grid.js'
 import { UNITS_TWO_DP_PATTERN } from '@pages/post-intervention-habitat-details.page.js'
 import { STATUS_COMPLETE, STATUS_INCOMPLETE } from '@utils/unit-type-labels.js'
 import {
@@ -47,11 +39,6 @@ import {
   SMALL_SITE,
   SMALL_SITE_BASELINE
 } from '@utils/service-template-files.js'
-import {
-  LEGACY_ONLY,
-  SERVICE_TEMPLATE_ONLY,
-  isServiceTemplateRun
-} from '@utils/template-run.js'
 
 const E2E_SKIP_REASON = 'Requires stub auth — not available in e2e mode'
 // The edit/save describes each run their own real-CDP upload; under e2e load the
@@ -106,26 +93,11 @@ const IN_SCOPE_WATERCOURSE_TYPES = ['Canals', 'Culvert', 'Ditches']
 // habitat, hedgerow and watercourse from. BNG Service template: the default
 // site's baseline-stage file, whose area grid also lists its vertical area
 // habitats and trees.
-const COMPLETE_BASELINE_FILE = isServiceTemplateRun()
-  ? DEFAULT_SITE_BASELINE
-  : 'Baseline - complete with area refs.gpkg'
+const COMPLETE_BASELINE_FILE = DEFAULT_SITE_BASELINE
 const PROJECT_LABEL = 'Habitat details test'
 
-// BMD-1112 — the habitat's comment, shown as "Supporting information". Harness
-// valid/ (BMD-1100). Only Retained and Lost rows put the file's comment on the
-// baseline habitat: area H2-2 (Retained, padded in the file) and hedgerow H2
-// (Lost). Area H3 is Enhanced, so its comment stays on its post-intervention
-// habitat and its baseline box is empty. No baseline watercourse has one.
-const COMMENTS_FILE = 'Post-intervention - comments are valid.gpkg'
-// Harness PR#235, made for BMD-1112: the all-unit-types pair with trees whose
-// baseline edits can be saved.
-const TREES_COMMENT_FILE =
-  'Post-intervention - all unit and intervention types with valid trees.gpkg'
 const COMMENT_HINT =
   'Add information to help the Local Planning Authority understand the baseline metric.'
-const AREA_H2_2_COMMENT =
-  'This comment has both leading and trailing spaces in the geopackage.'
-const HEDGEROW_H2_COMMENT = 'This hedge needs to be removed.'
 const MAX_COMMENT_LENGTH = 999
 
 // BMD-1187 — a Retained habitat has no comment of its own. Its
@@ -144,7 +116,6 @@ const RETAINED_SECTION_LABELS = [
   'Supporting information'
 ]
 const RETAINED = 'Retained'
-const RETAINED_HEDGEROW_REF = 'H5'
 const COMMENT_TOO_LONG_SUMMARY = 'The supporting information is too long.'
 const COMMENT_TOO_LONG_INLINE =
   'Supporting information must be 999 characters or less.'
@@ -160,32 +131,17 @@ const CREATED = 'Created'
 const ENHANCED = 'Enhanced'
 const CREATED_COMMENT_HINT =
   'Add any information that will help support your submission.'
-const WATERCOURSE_R4_COMMENT =
-  'This is a new ditch. See design for further details.'
-const CREATED_HEDGEROW_REF = 'H3'
-// BMD-1190 — an Enhanced habitat's own comment, edited in the same box. In
-// COMMENTS_FILE, area H3 is Enhanced with an imported comment, and area H2-3
-// and hedgerow H1 are Enhanced without one.
-const AREA_H3_COMMENT =
-  'Enhancement of this area is required. See design for further details.'
-const ENHANCED_AREA_REF = 'H2-3'
-const ENHANCED_HEDGEROW_REF = 'H1'
-// A Complete Enhanced tree in TREES_COMMENT_FILE, with no comment.
-const ENHANCED_TREE_REF = 'T005'
 // GOV.UK's character count message, which the box must not have.
 const CHARACTER_COUNT_PATTERN = /You (can enter up to|have) \d+ characters?/
 const POST_INTERVENTION_TILE = 'On-site post-intervention'
 
-// The blank-reference refusal's project and area habitat: legacy, the
-// hedgerow refs baseline; BNG Service template, the default site's
+// The blank-reference refusal's project and area habitat: the default site's
 // baseline-stage file.
-const REF_REFUSALS_FILE = isServiceTemplateRun()
-  ? DEFAULT_SITE_BASELINE
-  : HEDGEROW_REFS_BASELINE_FILE
-const BLANK_REF_AREA = isServiceTemplateRun() ? 'H001' : 'H2'
+const REF_REFUSALS_FILE = DEFAULT_SITE_BASELINE
+const BLANK_REF_AREA = 'H001'
 // Its saved orange flags (BMD-1114): the default site's H001 is Fairly Poor
-// (FLAG7); the legacy H2 is Moderate, so it has none and shows no panel.
-const BLANK_REF_AREA_FLAGS = isServiceTemplateRun() ? [FLAG7_TEXT] : []
+// (FLAG7).
+const BLANK_REF_AREA_FLAGS = [FLAG7_TEXT]
 
 // The default site's baseline area habitats the Flags panel tests use
 // (BMD-1114): H001 is Fairly Poor (FLAG7), H003 is Good (no flags).
@@ -296,20 +252,17 @@ const SERVICE_TEMPLATE_WATERCOURSE_REF = 'R001'
 const SERVICE_TEMPLATE_TYPED_REF_AREA = 'H004'
 const MAX_REF_LENGTH = 99
 // The padded and 99-character refs the reference cleaning describe uploads,
-// as the backend should store them. Legacy: the long-and-padded pair's
-// ('  H001  ' in the baseline file). BNG Service template:
-// LONG_PADDED_REFS_BASELINE's, '   H034   ' in the file, and H050 padded with
+// as the backend should store them: LONG_PADDED_REFS_BASELINE's, '   H034   '
+// in the file, and H050 padded with
 // x to the limit.
-const UPLOADED_REFS = isServiceTemplateRun()
-  ? { padded: 'H034', long: 'H050-'.padEnd(MAX_REF_LENGTH, 'x') }
-  : LONG_PADDED_REFS
+const UPLOADED_REFS = {
+  padded: 'H034',
+  long: 'H050-'.padEnd(MAX_REF_LENGTH, 'x')
+}
 
-// The project holding UPLOADED_REFS: the legacy pair, shared with the
-// post-intervention spec, or the BNG Service template baseline-stage file.
+// The project holding UPLOADED_REFS: a baseline-stage file.
 function getUploadedRefsProject(browser) {
-  return isServiceTemplateRun()
-    ? buildBaselineOnlyProject(browser, LONG_PADDED_REFS_BASELINE)
-    : getLongPaddedRefsProject(browser)
+  return buildBaselineOnlyProject(browser, LONG_PADDED_REFS_BASELINE)
 }
 
 // The default site's features the supporting information tests read and edit.
@@ -363,8 +316,6 @@ const ST_ENHANCED_TREE_BASELINE_COMMENT = 'Ivy on the trunk'
 // (error-text.yaml `wording: interim`).
 const REF_INVALID_SUMMARY = 'You have entered an invalid habitat reference.'
 const REF_INVALID_INLINE = 'Enter a valid habitat reference.'
-const REF_IN_USE_SUMMARY = 'Another habitat already has this habitat reference.'
-const REF_IN_USE_INLINE = 'Enter a habitat reference that no other habitat has.'
 
 // BMD-1043 (frontend PR#352) removed the baseline habitat list. Each feature
 // type's grid now lives on its own unit-type baseline page, and that page is
@@ -425,36 +376,6 @@ async function openBaselineDetailsFromGrid(page, projectId, type, ref) {
   const grid = await openBaselineGrid(page, projectId, type)
   await grid.refLink(ref).click()
   await expect(page).toHaveURL(/\/baseline-habitat-details/)
-}
-
-// A long Supporting information value shown in full: it wraps inside the
-// content column, an unbroken word included, over several lines, with
-// nothing cut off. A line clamp or a fixed height hides text that toHaveText
-// still reads, so the box must be as tall as its content.
-async function expectWrapsWithinColumn(value) {
-  const layout = await value.evaluate((element) => {
-    const rect = element.getBoundingClientRect()
-    return {
-      overflow: element.scrollWidth - element.clientWidth,
-      clipped: element.scrollHeight - element.clientHeight,
-      right: rect.right,
-      columnRight: element
-        .closest('.govuk-grid-column-two-thirds')
-        .getBoundingClientRect().right,
-      lines:
-        rect.height /
-        Number.parseFloat(globalThis.getComputedStyle(element).lineHeight)
-    }
-  })
-  expect(layout.overflow).toBeLessThanOrEqual(0)
-  expect(layout.clipped).toBeLessThanOrEqual(0)
-  expect(layout.right).toBeLessThanOrEqual(layout.columnRight)
-  expect(layout.lines).toBeGreaterThan(3)
-}
-
-async function retainedPiRow(page, projectId, type, ref) {
-  const { unitPage } = await openPiTabFor(page, projectId, type, ref)
-  return unitPage.rowByRef(RETAINED, ref)
 }
 
 // A post-intervention row's Status and Units, from whichever tab holds it. The
@@ -2338,7 +2259,6 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
   // grids trim refs when they display them, so they cannot show what was
   // saved; this page's <h1> can, because it prints the stored ref as it is.
   //
-  // Runs in both template runs, each uploading its own file (UPLOADED_REFS).
   // The only check that a real upload is cleaned on save. The rule is covered by
   // backend extract-habitat-data.test.js:1339, but only against made-up features,
   // and no integration test reads back a stored ref. Do not delete without a
@@ -2391,14 +2311,12 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
     }
   )
 
-  // BMD-1061 AC4 and AC6. Both refusals save nothing, so they share one
-  // legacy-template upload. Sole real-data witnesses that the baseline page
-  // refuses a reference: the frontend controller tests mock the backend, the
+  // BMD-1061 AC4. Sole real-data witness that the baseline page refuses a
+  // blank reference: the frontend controller tests mock the backend, the
   // backend's rename rules are tested only in apply-feature-update.test.js
   // against made-up documents, and no integration test sends `ref` on the
-  // baseline PUT. Do not delete without integration tests that send a blank
-  // ref (400) and a ref another baseline habitat carries on a legacy project
-  // (422 HABITAT_REF_IN_USE) to PUT /projects/{id}/features/{featureId}.
+  // baseline PUT. Do not delete without an integration test that sends a
+  // blank ref (400) to PUT /projects/{id}/features/{featureId}.
   test.describe(
     'Baseline habitat details — habitat reference refusals',
     { tag: '@regression' },
@@ -2482,785 +2400,17 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           BLANK_REF_AREA_FLAGS
         )
       })
-
-      // Hedgerows and watercourses share one reference scope, so a hedgerow
-      // cannot take the watercourse's ref either.
-      // Legacy only: the backend checks a rename against the other baseline
-      // references only for a legacy project. A BNG Service template feature
-      // is joined to its post-intervention features by its id, not its ref.
-      test(
-        "refuses a hedgerow taking a watercourse's reference on a legacy project",
-        {
-          tag: LEGACY_ONLY
-        },
-        async ({ baselineHabitatDetailsPage, page }) => {
-          await openFromGrid(page, 'hedgerow', 'HR1')
-          const { saved, submitted } = await changeOtherFields(
-            baselineHabitatDetailsPage
-          )
-          await baselineHabitatDetailsPage.habitatReferenceInput.fill('R1')
-          await baselineHabitatDetailsPage.saveButton.click()
-
-          await expect(page).toHaveTitle(/^Error:/)
-          await expect(
-            baselineHabitatDetailsPage.errorSummaryLink(REF_IN_USE_SUMMARY)
-          ).toHaveAttribute('href', '#habitatRef')
-          await expect(
-            baselineHabitatDetailsPage.inlineError(REF_IN_USE_INLINE)
-          ).toBeVisible()
-          await expect(
-            baselineHabitatDetailsPage.habitatReferenceInput
-          ).toHaveValue('R1')
-          await expect(baselineHabitatDetailsPage.heading).toHaveText(
-            'Hedgerow HR1'
-          )
-          await expectFields(baselineHabitatDetailsPage, submitted)
-
-          await baselineHabitatDetailsPage.cancelLink.click()
-          await openFromGrid(page, 'hedgerow', 'HR1')
-          await expect(
-            baselineHabitatDetailsPage.habitatReferenceInput
-          ).toHaveValue('HR1')
-          await expectFields(baselineHabitatDetailsPage, saved)
-        }
-      )
-    }
-  )
-
-  // BMD-1061 AC5. Sole real-data witness that a baseline rename is saved and
-  // carried onto the post-intervention row joined to it by ref: the backend
-  // covers the rename (apply-feature-update.test.js) and the carry
-  // (resync-post-intervention-baseline.test.js) only against made-up
-  // documents, and no integration test sends `ref` on the baseline PUT. Do
-  // not delete without one that renames a baseline habitat with a Retained
-  // row and reads both back. Its own upload, because it renames.
-  test.describe(
-    'Baseline habitat details — habitat reference rename',
-    // Legacy only: a legacy Retained row takes its baseline habitat's ref. The
-    // BNG Service template's version is below.
-    { tag: ['@regression', LEGACY_ONLY] },
-    () => {
-      test.use({ storageState: STORAGE_STATE })
-      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
-      test.skip(runMode === 'e2e', E2E_UPLOAD_SKIP_REASON)
-      test.describe.configure({ timeout: SHARED_PAIR_BUILD_TIMEOUT })
-
-      test('saves a new reference and carries it onto the Retained post-intervention row', async ({
-        browser,
-        baselineHabitatDetailsPage,
-        page
-      }) => {
-        const newRef = 'H1-RENAMED'
-        // One file holding both stages: H1 is Retained.
-        const { id: projectId } = await buildPostInterventionOnlyProject(
-          browser,
-          HEDGEROWS_MIXED_RETENTION_PI_FILE
-        )
-
-        const grid = await openBaselineGrid(page, projectId, 'area')
-        await grid.refLink('H1').click()
-        await baselineHabitatDetailsPage.habitatReferenceInput.fill(newRef)
-        await baselineHabitatDetailsPage.saveButton.click()
-
-        await expect(page).toHaveURL(baselinePageUrl(projectId, 'area'))
-        await expect(grid.refLink(newRef)).toBeVisible()
-        await expect(grid.refLink('H1')).toHaveCount(0)
-        await grid.refLink(newRef).click()
-        expect(await baselineHabitatDetailsPage.rawHeadingText()).toBe(
-          `Habitat ${newRef}`
-        )
-
-        expect((await findPiRef(page, projectId, 'area', newRef))?.label).toBe(
-          RETAINED
-        )
-        expect(await findPiRef(page, projectId, 'area', 'H1')).toBeNull()
-      })
-    }
-  )
-
-  test.describe(
-    'Baseline habitat details — supporting information',
-    // Legacy only: these refs and comments are COMMENTS_FILE's, and a BNG
-    // Service template Retained habitat carries a comment of its own. The
-    // BNG Service template's baseline comments are checked below.
-    { tag: ['@regression', LEGACY_ONLY] },
-    () => {
-      test.use({ storageState: STORAGE_STATE })
-      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
-      test.skip(runMode === 'e2e', E2E_UPLOAD_SKIP_REASON)
-      // Serial pins the edits to one worker. Each test uses its own habitats,
-      // except hedgerow H5, the file's only Retained hedgerow, Created
-      // hedgerow H3 and Enhanced hedgerow H1: for each, one test reads its
-      // empty comment and another edits it, ending with the comment cleared,
-      // so the read holds whichever runs first.
-      test.describe.configure({
-        mode: 'serial',
-        timeout: SHARED_PAIR_BUILD_TIMEOUT
-      })
-
-      let projectId
-
-      test.beforeAll(async ({ browser }) => {
-        ;({ id: projectId } = await buildPostInterventionOnlyProject(
-          browser,
-          COMMENTS_FILE
-        ))
-      })
-
-      const openFromGrid = (page, type, ref) =>
-        openBaselineDetailsFromGrid(page, projectId, type, ref)
-
-      test('shows an imported comment on Retained and Lost habitats, and an empty box otherwise', async ({
-        baselineHabitatDetailsPage,
-        page
-      }) => {
-        await openFromGrid(page, 'area', 'H2-2')
-        // The textbox is named by its label.
-        await expect(baselineHabitatDetailsPage.commentInput).toBeVisible()
-        await expect(baselineHabitatDetailsPage.commentHint).toHaveText(
-          COMMENT_HINT
-        )
-        // Padded in the file; trimmed on import (BMD-1100).
-        await expect(baselineHabitatDetailsPage.commentInput).toHaveValue(
-          AREA_H2_2_COMMENT
-        )
-
-        await openFromGrid(page, 'hedgerow', 'H2')
-        await expect(baselineHabitatDetailsPage.commentInput).toHaveValue(
-          HEDGEROW_H2_COMMENT
-        )
-
-        // Enhanced: the file's comment belongs to the post-intervention habitat.
-        await openFromGrid(page, 'area', 'H3')
-        await expect(baselineHabitatDetailsPage.commentInput).toHaveValue('')
-
-        await openFromGrid(page, 'watercourse', 'R2')
-        await expect(baselineHabitatDetailsPage.commentInput).toHaveValue('')
-      })
-
-      // Sole witness for a comment typed in a real browser. A browser submits a
-      // textarea's line breaks as CRLF, so a 999-character comment over several
-      // lines arrives longer than 999. The frontend turns CRLF back into LF
-      // before counting (habitat-comment.js cleanComment). Its unit tests post
-      // CRLF strings to the route directly, and the backend never sees CRLF, so
-      // neither can show that a browser's own submission is counted as the user
-      // sees it. Saving it again unchanged is the regression the developer
-      // flagged (BMD-1112 QA notes): it must not suddenly be refused as too long.
-      test('saves a 999-character comment over several lines trimmed, and saves it again unchanged', async ({
-        baselineHabitatDetailsPage,
-        page
-      }) => {
-        const comment = Array.from({ length: 10 }, (_, line) =>
-          `Line ${line}: `.padEnd(99, 'x')
-        ).join('\n')
-        expect(Array.from(comment)).toHaveLength(MAX_COMMENT_LENGTH)
-
-        await openFromGrid(page, 'watercourse', 'R3')
-        await baselineHabitatDetailsPage.commentInput.fill(`  ${comment}  `)
-        await baselineHabitatDetailsPage.saveButton.click()
-        await expect(page).toHaveURL(baselinePageUrl(projectId, 'watercourse'))
-
-        await openFromGrid(page, 'watercourse', 'R3')
-        await expect(baselineHabitatDetailsPage.commentInput).toHaveValue(
-          comment
-        )
-        await baselineHabitatDetailsPage.saveButton.click()
-        await expect(page).toHaveURL(baselinePageUrl(projectId, 'watercourse'))
-
-        await openFromGrid(page, 'watercourse', 'R3')
-        await expect(baselineHabitatDetailsPage.commentInput).toHaveValue(
-          comment
-        )
-      })
-
-      test('refuses a comment that is too long and holds an invalid character, saving nothing on the page', async ({
-        baselineHabitatDetailsPage,
-        page
-      }) => {
-        const comment = `\uFFFD${'c'.repeat(MAX_COMMENT_LENGTH)}`
-
-        await openFromGrid(page, 'area', 'H2-6')
-        const savedCondition =
-          await baselineHabitatDetailsPage.conditionSelect.inputValue()
-        const newCondition =
-          await baselineHabitatDetailsPage.selectDifferentCondition()
-        await baselineHabitatDetailsPage.commentInput.fill(comment)
-        await baselineHabitatDetailsPage.saveButton.click()
-
-        await expect(page).toHaveURL(/\/baseline-habitat-details/)
-        await expect(page).toHaveTitle(/^Error:/)
-        // Characters first, then length, and nothing else.
-        await expect(baselineHabitatDetailsPage.errorSummaryLinks).toHaveText([
-          COMMENT_INVALID_SUMMARY,
-          COMMENT_TOO_LONG_SUMMARY
-        ])
-        for (const summary of [
-          COMMENT_INVALID_SUMMARY,
-          COMMENT_TOO_LONG_SUMMARY
-        ]) {
-          await expect(
-            baselineHabitatDetailsPage.errorSummaryLink(summary)
-          ).toHaveAttribute('href', '#comment')
-        }
-        await expect(
-          baselineHabitatDetailsPage.inlineError(COMMENT_INVALID_INLINE)
-        ).toBeVisible()
-        await expect(
-          baselineHabitatDetailsPage.inlineError(COMMENT_TOO_LONG_INLINE)
-        ).toBeVisible()
-        await expect(baselineHabitatDetailsPage.commentInput).toHaveValue(
-          comment
-        )
-        await expect(baselineHabitatDetailsPage.conditionSelect).toHaveValue(
-          newCondition
-        )
-
-        await baselineHabitatDetailsPage.cancelLink.click()
-        await openFromGrid(page, 'area', 'H2-6')
-        await expect(baselineHabitatDetailsPage.commentInput).toHaveValue('')
-        await expect(baselineHabitatDetailsPage.conditionSelect).toHaveValue(
-          savedCondition
-        )
-      })
-
-      // BMD-1187. With the two Retained tests in the tree describe below, the
-      // sole witness that a baseline comment reaches a Retained habitat's
-      // page. The backend integration tests (features.test.js, "returns a
-      // Retained hedgerow's baseline comment") seed their documents rather
-      // than upload a file, and the frontend controller tests
-      // (controller-retained-supporting-information.test.js) mock the
-      // backend. Without these, nothing proves an imported or edited comment
-      // shows on the page, or that a habitat without one shows "No data".
-      test("shows a Retained habitat's baseline comment read-only, and No data without one", async ({
-        postInterventionHabitatDetailsPage: details,
-        page
-      }) => {
-        // H2-2's comment was imported onto its baseline habitat (BMD-1100).
-        await openRetainedPiDetails(page, projectId, 'area', 'H2-2')
-        await expect(details.supportingInformationValue).toHaveText(
-          AREA_H2_2_COMMENT
-        )
-        await expect(details.commentInput).toHaveCount(0)
-        // The rest of the page is as BMD-608/BMD-1180 left it, with the new
-        // row last in the section, above the "View baseline details" link.
-        await expect(details.stackedFieldLabels).toHaveText(
-          RETAINED_SECTION_LABELS
-        )
-        await details.assertRetainedRefForm({ ref: 'H2-2' })
-        await expect(details.habitatUnitsValue).toHaveText(UNITS_TWO_DP_PATTERN)
-        const valueBox = await details.supportingInformationValue.boundingBox()
-        const linkBox = await details.viewBaselineLink.boundingBox()
-        expect(valueBox.y).toBeLessThan(linkBox.y)
-
-        await openRetainedPiDetails(page, projectId, 'area', 'H1')
-        await expect(details.supportingInformationValue).toHaveText(
-          NO_SUPPORTING_INFORMATION
-        )
-
-        await openRetainedPiDetails(
-          page,
-          projectId,
-          'hedgerow',
-          RETAINED_HEDGEROW_REF
-        )
-        await expect(details.supportingInformationValue).toHaveText(
-          NO_SUPPORTING_INFORMATION
-        )
-        await expect(details.commentInput).toHaveCount(0)
-      })
-
-      // Ends with H5's comment cleared, so the test above holds whichever
-      // runs first.
-      test('shows an edited comment on the Retained habitat with its line breaks, and No data once cleared', async ({
-        baselineHabitatDetailsPage,
-        postInterventionHabitatDetailsPage: details,
-        page
-      }) => {
-        const comment = [
-          'Hedgerow retained along the northern boundary.',
-          'Gaps to be planted up in winter 2027.',
-          '',
-          'See the landscape plan, drawing LP-04.'
-        ].join('\n')
-        const rowBefore = await retainedPiRow(
-          page,
-          projectId,
-          'hedgerow',
-          RETAINED_HEDGEROW_REF
-        )
-        expect(rowBefore.Status).toBe(STATUS_COMPLETE)
-
-        await openFromGrid(page, 'hedgerow', RETAINED_HEDGEROW_REF)
-        await baselineHabitatDetailsPage.commentInput.fill(comment)
-        await baselineHabitatDetailsPage.saveButton.click()
-        await expect(page).toHaveURL(baselinePageUrl(projectId, 'hedgerow'))
-
-        await openRetainedPiDetails(
-          page,
-          projectId,
-          'hedgerow',
-          RETAINED_HEDGEROW_REF
-        )
-        // innerText follows the rendered white-space, so it holds the line
-        // breaks, blank line included, only if the page shows them.
-        expect(await details.supportingInformationValue.innerText()).toBe(
-          comment
-        )
-
-        await openFromGrid(page, 'hedgerow', RETAINED_HEDGEROW_REF)
-        await baselineHabitatDetailsPage.commentInput.fill('')
-        await baselineHabitatDetailsPage.saveButton.click()
-        await expect(page).toHaveURL(baselinePageUrl(projectId, 'hedgerow'))
-
-        // A comment, or its absence, leaves status and units alone.
-        expect(
-          await retainedPiRow(
-            page,
-            projectId,
-            'hedgerow',
-            RETAINED_HEDGEROW_REF
-          )
-        ).toEqual(rowBefore)
-        await openRetainedPiDetails(
-          page,
-          projectId,
-          'hedgerow',
-          RETAINED_HEDGEROW_REF
-        )
-        await expect(details.supportingInformationValue).toHaveText(
-          NO_SUPPORTING_INFORMATION
-        )
-      })
-
-      // BMD-1153 AC1 and AC2, and BMD-1190 AC1 and AC2. Sole real-data
-      // witness for a Created or Enhanced habitat's own comment box. The
-      // frontend controller tests (controller-supporting-information.test.js)
-      // mock the backend, and the backend integration test
-      // (comment-import.test.js) never renders. Without this, nothing proves
-      // that a Created or Enhanced row's imported comment reaches its edit
-      // form, or that a Lost area imported as Created gets the box too.
-      test("shows a Created or Enhanced habitat's own comment in an editable box, and an empty box without one", async ({
-        postInterventionHabitatDetailsPage: details,
-        page
-      }) => {
-        await openPiDetails(page, projectId, 'watercourse', 'R4', CREATED)
-        await expect(details.commentInput).toHaveValue(WATERCOURSE_R4_COMMENT)
-        await expect(details.commentHint).toHaveText(CREATED_COMMENT_HINT)
-        await expect(page.getByText(CHARACTER_COUNT_PATTERN)).toHaveCount(0)
-        // Below the units, above Save and Cancel.
-        const unitsBox = await details.habitatUnitsValue.boundingBox()
-        const commentBox = await details.commentInput.boundingBox()
-        const saveBox = await details.saveButton.boundingBox()
-        expect(commentBox.y).toBeGreaterThan(unitsBox.y)
-        expect(saveBox.y).toBeGreaterThan(commentBox.y)
-        await expect(details.cancelLink).toBeVisible()
-        await expect(details.uploadFileButton).toBeVisible()
-
-        // No comment: an empty box, and the units the list shows.
-        const row = await piRowUnits(
-          page,
-          projectId,
-          'hedgerow',
-          CREATED_HEDGEROW_REF
-        )
-        await openPiDetails(
-          page,
-          projectId,
-          'hedgerow',
-          CREATED_HEDGEROW_REF,
-          CREATED
-        )
-        await expect(details.commentInput).toHaveValue('')
-        await expect(details.commentHint).toHaveText(CREATED_COMMENT_HINT)
-        await expect(details.habitatUnitsValue).toHaveText(row.Units)
-
-        await openPiDetails(page, projectId, 'area', 'H2-1', CREATED)
-        await expect(details.commentInput).toHaveValue('')
-
-        // Enhanced: H3's imported comment is its own, so its baseline box is
-        // empty (the first test). H1 has none, which leaves its units alone.
-        await openPiDetails(page, projectId, 'area', 'H3', ENHANCED)
-        await expect(details.commentInput).toHaveValue(AREA_H3_COMMENT)
-        await expect(details.commentHint).toHaveText(CREATED_COMMENT_HINT)
-
-        const enhancedRow = await piRowUnits(
-          page,
-          projectId,
-          'hedgerow',
-          ENHANCED_HEDGEROW_REF
-        )
-        await openPiDetails(
-          page,
-          projectId,
-          'hedgerow',
-          ENHANCED_HEDGEROW_REF,
-          ENHANCED
-        )
-        await expect(details.commentInput).toHaveValue('')
-        await expect(details.habitatUnitsValue).toHaveText(enhancedRow.Units)
-      })
-
-      // BMD-1190 AC2 and AC4. Sole witness for an Enhanced area's comment
-      // saved through the areas route and shown again. The backend
-      // integration test (comment-import.test.js, "saves an Enhanced area,
-      // tree and hedgerow comment…") saves through the API and never renders,
-      // and the frontend controller tests post to a mocked backend. Without
-      // this, nothing proves the Enhanced form sends its comment, or that its
-      // baseline habitat's comment stays out of the Enhanced box. Ends with
-      // both comments cleared.
-      test("saves an Enhanced area's own comment trimmed, apart from its baseline habitat's comment", async ({
-        baselineHabitatDetailsPage,
-        postInterventionHabitatDetailsPage: details,
-        page
-      }) => {
-        const baselineComment = 'Grassland mown twice a year.'
-        const comment = [
-          'Enhancement agreed with the ecologist.',
-          '  Indented line kept as typed.',
-          '',
-          'Monitoring report due in year 5.'
-        ].join('\n')
-
-        await openFromGrid(page, 'area', ENHANCED_AREA_REF)
-        await baselineHabitatDetailsPage.commentInput.fill(baselineComment)
-        await baselineHabitatDetailsPage.saveButton.click()
-        await expect(page).toHaveURL(baselinePageUrl(projectId, 'area'))
-
-        const rowBefore = await piRowUnits(
-          page,
-          projectId,
-          'area',
-          ENHANCED_AREA_REF
-        )
-        await openPiDetails(
-          page,
-          projectId,
-          'area',
-          ENHANCED_AREA_REF,
-          ENHANCED
-        )
-        await expect(details.commentInput).toHaveValue('')
-        await details.commentInput.fill(`  \n ${comment}\n\n  `)
-        await details.saveButton.click()
-        await expect(page).toHaveURL(piPageUrl(projectId, 'area'))
-        expect(
-          await piRowUnits(page, projectId, 'area', ENHANCED_AREA_REF)
-        ).toEqual(rowBefore)
-
-        await openPiDetails(
-          page,
-          projectId,
-          'area',
-          ENHANCED_AREA_REF,
-          ENHANCED
-        )
-        await expect(details.commentInput).toHaveValue(comment)
-        await details.viewBaselineLink.click()
-        await expect(baselineHabitatDetailsPage.commentInput).toHaveValue(
-          baselineComment
-        )
-
-        // Whitespace alone saves as no comment.
-        await openPiDetails(
-          page,
-          projectId,
-          'area',
-          ENHANCED_AREA_REF,
-          ENHANCED
-        )
-        await details.commentInput.fill('  \n \n  ')
-        await details.saveButton.click()
-        await expect(page).toHaveURL(piPageUrl(projectId, 'area'))
-        await openPiDetails(
-          page,
-          projectId,
-          'area',
-          ENHANCED_AREA_REF,
-          ENHANCED
-        )
-        await expect(details.commentInput).toHaveValue('')
-
-        await openFromGrid(page, 'area', ENHANCED_AREA_REF)
-        await baselineHabitatDetailsPage.commentInput.fill('')
-        await baselineHabitatDetailsPage.saveButton.click()
-        await expect(page).toHaveURL(baselinePageUrl(projectId, 'area'))
-      })
-
-      // BMD-1190 AC4. Sole witness for an Enhanced hedgerow's comment saved
-      // through the hedgerows route, for the reasons given above. Ends with
-      // H1's comment cleared, so the read in the box test holds whichever
-      // runs first.
-      test("saves an Enhanced hedgerow's own comment, leaving units and status alone, and clears it when blank", async ({
-        postInterventionHabitatDetailsPage: details,
-        page
-      }) => {
-        const comment = 'Hedgerow laid in winter 2027; gaps planted with hazel.'
-        const rowBefore = await piRowUnits(
-          page,
-          projectId,
-          'hedgerow',
-          ENHANCED_HEDGEROW_REF
-        )
-
-        await openPiDetails(
-          page,
-          projectId,
-          'hedgerow',
-          ENHANCED_HEDGEROW_REF,
-          ENHANCED
-        )
-        await details.commentInput.fill(comment)
-        await details.saveButton.click()
-        await expect(page).toHaveURL(piPageUrl(projectId, 'hedgerow'))
-        expect(
-          await piRowUnits(page, projectId, 'hedgerow', ENHANCED_HEDGEROW_REF)
-        ).toEqual(rowBefore)
-
-        await openPiDetails(
-          page,
-          projectId,
-          'hedgerow',
-          ENHANCED_HEDGEROW_REF,
-          ENHANCED
-        )
-        await expect(details.commentInput).toHaveValue(comment)
-        await details.commentInput.fill('   ')
-        await details.saveButton.click()
-        await expect(page).toHaveURL(piPageUrl(projectId, 'hedgerow'))
-
-        await openPiDetails(
-          page,
-          projectId,
-          'hedgerow',
-          ENHANCED_HEDGEROW_REF,
-          ENHANCED
-        )
-        await expect(details.commentInput).toHaveValue('')
-      })
-
-      // BMD-1153 AC1 and AC4. Sole witness for a Created habitat's comment
-      // typed in a real browser and shown again. The backend integration test
-      // (comment-import.test.js) saves through the API, and the frontend
-      // controller tests post to a mocked backend, so neither shows the CRLF
-      // a browser submits being saved as typed, or the saved text filling the
-      // box. Ends with H3's comment cleared, so the test above holds
-      // whichever runs first.
-      test("saves a Created hedgerow's comment trimmed with its line breaks, leaving units and status alone, and clears it when blank", async ({
-        hedgerowsPostInterventionPage: hedgerowsPage,
-        postInterventionHabitatDetailsPage: details,
-        page
-      }) => {
-        const comment = [
-          ...Array.from(
-            { length: 8 },
-            (_, line) =>
-              `Line ${line + 1}: gaps planted up with hawthorn, blackthorn and hazel.`
-          ),
-          '',
-          'Café naïve façade – “quotes” £20 ½ °C'
-        ].join('\n')
-        const rowBefore = await piRowUnits(
-          page,
-          projectId,
-          'hedgerow',
-          CREATED_HEDGEROW_REF
-        )
-        const totalBefore = await hedgerowsPage.tileUnits(
-          POST_INTERVENTION_TILE
-        )
-
-        await openPiDetails(
-          page,
-          projectId,
-          'hedgerow',
-          CREATED_HEDGEROW_REF,
-          CREATED
-        )
-        await details.commentInput.fill(`  \n ${comment}\n\n  `)
-        await details.saveButton.click()
-        await expect(page).toHaveURL(piPageUrl(projectId, 'hedgerow'))
-        expect(
-          await piRowUnits(page, projectId, 'hedgerow', CREATED_HEDGEROW_REF)
-        ).toEqual(rowBefore)
-        expect(await hedgerowsPage.tileUnits(POST_INTERVENTION_TILE)).toBe(
-          totalBefore
-        )
-
-        await openPiDetails(
-          page,
-          projectId,
-          'hedgerow',
-          CREATED_HEDGEROW_REF,
-          CREATED
-        )
-        await expect(details.commentInput).toHaveValue(comment)
-        // AC1: taller than the box, so it scrolls within it.
-        const scroll = await details.commentInput.evaluate((element) => {
-          element.scrollTop = element.scrollHeight
-          return {
-            hidden: element.scrollHeight - element.clientHeight,
-            scrollTop: element.scrollTop
-          }
-        })
-        expect(scroll.hidden).toBeGreaterThan(0)
-        expect(scroll.scrollTop).toBeGreaterThan(0)
-
-        // Whitespace alone saves as no comment.
-        await details.commentInput.fill('  \n \n  ')
-        await details.saveButton.click()
-        await expect(page).toHaveURL(piPageUrl(projectId, 'hedgerow'))
-        await openPiDetails(
-          page,
-          projectId,
-          'hedgerow',
-          CREATED_HEDGEROW_REF,
-          CREATED
-        )
-        await expect(details.commentInput).toHaveValue('')
-      })
-    }
-  )
-
-  test.describe(
-    'Baseline habitat details — supporting information on a tree',
-    // Legacy only: these refs are TREES_COMMENT_FILE's.
-    { tag: ['@regression', LEGACY_ONLY] },
-    () => {
-      test.use({ storageState: STORAGE_STATE })
-      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
-      test.skip(runMode === 'e2e', E2E_UPLOAD_SKIP_REASON)
-      test.describe.configure({
-        mode: 'serial',
-        timeout: SHARED_PAIR_BUILD_TIMEOUT
-      })
-
-      let projectId
-
-      test.beforeAll(async ({ browser }) => {
-        ;({ id: projectId } = await buildPostInterventionOnlyProject(
-          browser,
-          TREES_COMMENT_FILE
-        ))
-      })
-
-      // The only journey save of a baseline tree. Until backend PR #629 the
-      // backend refused a tree edit as an unknown layer, which the frontend's
-      // mocked tests could not see.
-      // Also BMD-1187's only witness for the tree layer: backend integration
-      // reads a Retained row's comment from the habitats and hedgerows layers
-      // alone (features.test.js), and the frontend's tree page test mocks it.
-      test("saves an individual tree's comment trimmed, and shows it on the Retained tree", async ({
-        baselineHabitatDetailsPage,
-        postInterventionHabitatDetailsPage: details,
-        page
-      }) => {
-        const comment = 'Veteran features noted on the north side.'
-        const grid = await openBaselineGrid(page, projectId, 'area')
-        await grid.refLink('T001').click()
-        await baselineHabitatDetailsPage.commentInput.fill(`  ${comment}  `)
-        await baselineHabitatDetailsPage.saveButton.click()
-        await expect(page).toHaveURL(baselinePageUrl(projectId, 'area'))
-
-        await grid.refLink('T001').click()
-        await expect(baselineHabitatDetailsPage.commentInput).toHaveValue(
-          comment
-        )
-
-        await openRetainedPiDetails(page, projectId, 'area', 'T001')
-        await expect(details.supportingInformationValue).toHaveText(comment)
-        await expect(details.commentInput).toHaveCount(0)
-      })
-
-      // BMD-1187, the only witness for the watercourse layer (see above) and
-      // for the layout: a long comment wraps inside the content column,
-      // unbroken word included, with nothing cut off. Frontend tests check
-      // the text and the class, and cannot see the layout.
-      test('shows a long comment in full on a Retained watercourse, wrapping within the column, and No data without one', async ({
-        baselineHabitatDetailsPage,
-        postInterventionHabitatDetailsPage: details,
-        page
-      }) => {
-        const longWord = 'Supercalifragilisticexpialidocious'.repeat(4)
-        const comment = `${'The watercourse is retained in full and protected by a ten metre buffer throughout construction. '.repeat(8)}Reference ${longWord} ends here.`
-        expect(comment.length).toBeLessThanOrEqual(MAX_COMMENT_LENGTH)
-
-        const grid = await openBaselineGrid(page, projectId, 'watercourse')
-        await grid.refLink('R003').click()
-        await baselineHabitatDetailsPage.commentInput.fill(comment)
-        await baselineHabitatDetailsPage.saveButton.click()
-        await expect(page).toHaveURL(baselinePageUrl(projectId, 'watercourse'))
-
-        await openRetainedPiDetails(page, projectId, 'watercourse', 'R003')
-        await expect(details.supportingInformationValue).toHaveText(comment)
-        await expectWrapsWithinColumn(details.supportingInformationValue)
-
-        await openRetainedPiDetails(page, projectId, 'watercourse', 'R005')
-        await expect(details.supportingInformationValue).toHaveText(
-          NO_SUPPORTING_INFORMATION
-        )
-      })
-
-      // BMD-1190, for the Enhanced tree the developer added to the ticket's
-      // scope. Sole witness for an Enhanced tree's comment saved through the
-      // trees route: comment-import.test.js saves through the API, and the
-      // frontend tests mock the backend. Its baseline tree is read from the
-      // grid, though the form links to it with "View baseline details". T005 is
-      // Complete: saving an Incomplete Enhanced tree, comment or not, turns
-      // its blank units into 0.00, which would hide what the comment does.
-      test("saves an Enhanced tree's own comment trimmed, apart from its baseline tree", async ({
-        baselineHabitatDetailsPage,
-        postInterventionHabitatDetailsPage: details,
-        page
-      }) => {
-        const comment = 'Crown lifted and deadwood retained for habitat value.'
-        const rowBefore = await piRowUnits(
-          page,
-          projectId,
-          'area',
-          ENHANCED_TREE_REF
-        )
-
-        await openPiDetails(
-          page,
-          projectId,
-          'area',
-          ENHANCED_TREE_REF,
-          ENHANCED
-        )
-        await expect(details.commentInput).toHaveValue('')
-        await expect(details.viewBaselineLink).toBeVisible()
-        await details.commentInput.fill(`  ${comment}  `)
-        await details.saveButton.click()
-        await expect(page).toHaveURL(piPageUrl(projectId, 'area'))
-        expect(
-          await piRowUnits(page, projectId, 'area', ENHANCED_TREE_REF)
-        ).toEqual(rowBefore)
-
-        await openPiDetails(
-          page,
-          projectId,
-          'area',
-          ENHANCED_TREE_REF,
-          ENHANCED
-        )
-        await expect(details.commentInput).toHaveValue(comment)
-
-        const grid = await openBaselineGrid(page, projectId, 'area')
-        await grid.refLink(ENHANCED_TREE_REF).click()
-        await expect(baselineHabitatDetailsPage.commentInput).toHaveValue('')
-      })
     }
   )
 
   // ─── BNG Service template references and comments (BMD-1088) ─────────────────
   //
-  // What a BNG Service template project does where the legacy describes above
-  // are legacy only: the baseline comments its file carries, and a baseline
+  // The baseline comments a BNG Service template file carries, and a baseline
   // rename, which leaves the post-intervention features' own refs alone.
 
   test.describe(
     'Baseline habitat details — BNG Service template references and comments',
-    { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
+    { tag: '@regression' },
     () => {
       test.use({ storageState: STORAGE_STATE })
       test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
@@ -3476,7 +2626,6 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         )
       })
 
-      // A legacy project refuses this rename (the refusals describe above).
       // A BNG Service template project allows it: each post-intervention
       // feature names its baseline parent by id, so a repeated ref joins no
       // feature to another's parent. The rename is made on a baseline-stage
@@ -3526,7 +2675,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
   // its own tree and reads the totals before and after its own save.
   test.describe(
     'Baseline habitat details — BNG Service template tree size',
-    { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
+    { tag: '@regression' },
     () => {
       test.use({ storageState: STORAGE_STATE })
       test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
@@ -3733,8 +2882,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
     }
   )
 
-  // What the legacy supporting information describes check, on a BNG Service
-  // template project. Its files carry a Comment on every table, so a Created
+  // Supporting information on a BNG Service template project. Its files carry a Comment on every table, so a Created
   // or Enhanced feature's own comment is the file's, and a Retained feature
   // keeps a copy of its own that its page never shows: the page shows the
   // comment of the baseline parent it names.
@@ -3750,7 +2898,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
   // comment cleared, so the read holds whichever runs first.
   test.describe(
     'Baseline habitat details — BNG Service template supporting information',
-    { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
+    { tag: '@regression' },
     () => {
       test.use({ storageState: STORAGE_STATE })
       test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
@@ -4315,208 +3463,194 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
     await openBaselineDetailsFromGrid(page, projectId, 'area', ref)
   }
 
-  test.describe(
-    'Baseline habitat details — flags',
-    { tag: SERVICE_TEMPLATE_ONLY },
-    () => {
-      test.use({ storageState: STORAGE_STATE })
-      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
-      test.skip(runMode === 'e2e', E2E_UPLOAD_SKIP_REASON)
-      test.describe.configure({ timeout: SHARED_PAIR_BUILD_TIMEOUT })
+  test.describe('Baseline habitat details — flags', () => {
+    test.use({ storageState: STORAGE_STATE })
+    test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+    test.skip(runMode === 'e2e', E2E_UPLOAD_SKIP_REASON)
+    test.describe.configure({ timeout: SHARED_PAIR_BUILD_TIMEOUT })
 
-      // The panel sits below the <h1> and above "Baseline details".
-      async function expectPanelBetweenHeadingAndDetails(details) {
-        const heading = await details.heading.boundingBox()
-        const panel = await details.flagsPanel.boundingBox()
-        const section = await details.baselineDetailsHeading.boundingBox()
-        expect(panel.y).toBeGreaterThanOrEqual(heading.y + heading.height)
-        expect(section.y).toBeGreaterThanOrEqual(panel.y + panel.height)
-      }
-
-      async function expectNoFlagsPanel(details, ref) {
-        await expect(details.heading, ref).toHaveText(new RegExp(`${ref}$`))
-        await expect(details.flagsPanel, ref).toHaveCount(0)
-        await expect(details.baselineDetailsHeading, ref).toBeVisible()
-      }
-
-      test(
-        "shows a habitat's saved flag as plain text in a Flags panel between the heading and Baseline details",
-        { tag: '@smoke' },
-        async ({ browser, baselineHabitatDetailsPage, page }) => {
-          const { id: projectId } = await getRunAllUnitTypesProject(browser)
-          await openBaselineDetailsFromGrid(
-            page,
-            projectId,
-            'area',
-            FAIRLY_POOR_AREA
-          )
-
-          await expect(baselineHabitatDetailsPage.flagsHeading).toBeVisible()
-          await expect(baselineHabitatDetailsPage.flagItems).toHaveText([
-            FLAG7_TEXT
-          ])
-          await expect(
-            baselineHabitatDetailsPage.flagsPanelControls
-          ).toHaveCount(0)
-          await expectPanelBetweenHeadingAndDetails(baselineHabitatDetailsPage)
-        }
-      )
-
-      // AC5: the panel reads the saved habitat, so a value changed and not
-      // saved leaves it alone.
-      test(
-        'keeps the Flags panel as it was while a value is changed and not saved',
-        { tag: '@regression' },
-        async ({ browser, baselineHabitatDetailsPage, page }) => {
-          const { id: projectId } = await getRunAllUnitTypesProject(browser)
-          await openBaselineDetailsFromGrid(page, projectId, 'area', 'H002')
-          await expect(baselineHabitatDetailsPage.flagItems).toHaveText([
-            FLAG7_TEXT
-          ])
-
-          await baselineHabitatDetailsPage.conditionSelect.selectOption('Good')
-
-          await expect(baselineHabitatDetailsPage.conditionSelect).toHaveValue(
-            'Good'
-          )
-          await expect(baselineHabitatDetailsPage.flagItems).toHaveText([
-            FLAG7_TEXT
-          ])
-        }
-      )
-
-      // AC3: no saved flags, no panel — no heading and no empty list. A
-      // baseline hedgerow is never flagged.
-      test(
-        'shows no Flags panel on an area habitat, watercourse or hedgerow with no flags',
-        { tag: '@regression' },
-        async ({ browser, baselineHabitatDetailsPage, page }) => {
-          const { id: projectId } = await getRunAllUnitTypesProject(browser)
-          for (const [type, ref] of [
-            ['area', UNFLAGGED_AREA],
-            ['watercourse', 'R001'],
-            ['hedgerow', 'HG001']
-          ]) {
-            await openBaselineDetailsFromGrid(page, projectId, type, ref)
-            await expectNoFlagsPanel(baselineHabitatDetailsPage, ref)
-          }
-        }
-      )
-
-      // The real-data witness that a baseline save re-derives the habitat's
-      // flags, and that the details panel (BMD-1114 AC4) and the Flags page
-      // (BMD-1209 AC7) both show the new set. The rule, other habitats and
-      // refused saves are covered by the backend's
-      // integration-tests/baseline-edit-orange-flags.test.js (BMD-1209,
-      // PR #766) against seeded projects; the frontend's controller-flags and
-      // orange-flags tests mock the backend. Deleting this leaves no test that
-      // a real save reaches either page, and none that shows FLAG10 on the
-      // Flags page.
-      test(
-        'shows the flags worked out again after a save, on the details page and the Flags page: removed and added by condition, and by habitat type',
-        { tag: '@regression' },
-        async ({ browser, baselineHabitatDetailsPage, flagsPage, page }) => {
-          const { id: projectId } = await buildBaselineOnlyProject(
-            browser,
-            DEFAULT_SITE_BASELINE
-          )
-          const details = baselineHabitatDetailsPage
-
-          // Removed: Fairly Poor -> Poor drops FLAG7.
-          await openBaselineDetailsFromGrid(
-            page,
-            projectId,
-            'area',
-            FAIRLY_POOR_AREA
-          )
-          await expect(details.flagItems).toHaveText([FLAG7_TEXT])
-          await saveSelectionsAndReopen(
-            page,
-            details,
-            projectId,
-            FAIRLY_POOR_AREA,
-            { condition: 'Poor' }
-          )
-          await expect(details.conditionSelect).toHaveValue('Poor')
-          await expectNoFlagsPanel(details, FAIRLY_POOR_AREA)
-
-          // Added: Good -> Fairly Good raises FLAG7, in the same panel an
-          // imported flag gets.
-          await openBaselineDetailsFromGrid(
-            page,
-            projectId,
-            'area',
-            UNFLAGGED_AREA
-          )
-          await expect(details.flagsPanel).toHaveCount(0)
-          await saveSelectionsAndReopen(
-            page,
-            details,
-            projectId,
-            UNFLAGGED_AREA,
-            { condition: 'Fairly Good' }
-          )
-          await expect(details.conditionSelect).toHaveValue('Fairly Good')
-          await expect(details.flagsHeading).toBeVisible()
-          await expect(details.flagItems).toHaveText([FLAG7_TEXT])
-          await expectPanelBetweenHeadingAndDetails(details)
-
-          // BMD-1209 AC7: the Flags page drops H001 and lists H003 with only
-          // its new flag.
-          await flagsPage.open(projectId)
-          expect(
-            await flagsPage.row('Baseline', FAIRLY_POOR_AREA)
-          ).toBeUndefined()
-          expect(
-            (await flagsPage.row('Baseline', UNFLAGGED_AREA))?.Flag
-          ).toEqual([FLAG7_TEXT])
-
-          // FLAG10 follows the habitat type, not the condition: saving the
-          // edit form's Watercourse footprint raises it (so the type is
-          // stored in the shape the rule matches), and saving the habitat
-          // back to its imported type drops it again.
-          await openBaselineDetailsFromGrid(
-            page,
-            projectId,
-            'area',
-            RETYPED_AREA
-          )
-          await expect(details.flagsPanel).toHaveCount(0)
-          await saveSelectionsAndReopen(
-            page,
-            details,
-            projectId,
-            RETYPED_AREA,
-            WATERCOURSE_FOOTPRINT_SELECTIONS
-          )
-          await expect(details.habitatTypeSelect).toHaveValue(
-            WATERCOURSE_FOOTPRINT_SELECTIONS.habitatType
-          )
-          await expect(details.flagItems).toHaveText([FLAG10_TEXT])
-          await flagsPage.open(projectId)
-          expect((await flagsPage.row('Baseline', RETYPED_AREA))?.Flag).toEqual(
-            [FLAG10_TEXT]
-          )
-          await openBaselineDetailsFromGrid(
-            page,
-            projectId,
-            'area',
-            RETYPED_AREA
-          )
-
-          await saveSelectionsAndReopen(
-            page,
-            details,
-            projectId,
-            RETYPED_AREA,
-            RETYPED_AREA_IMPORTED_SELECTIONS
-          )
-          await expect(details.habitatTypeSelect).toHaveValue(
-            RETYPED_AREA_IMPORTED_SELECTIONS.habitatType
-          )
-          await expectNoFlagsPanel(details, RETYPED_AREA)
-        }
-      )
+    // The panel sits below the <h1> and above "Baseline details".
+    async function expectPanelBetweenHeadingAndDetails(details) {
+      const heading = await details.heading.boundingBox()
+      const panel = await details.flagsPanel.boundingBox()
+      const section = await details.baselineDetailsHeading.boundingBox()
+      expect(panel.y).toBeGreaterThanOrEqual(heading.y + heading.height)
+      expect(section.y).toBeGreaterThanOrEqual(panel.y + panel.height)
     }
-  )
+
+    async function expectNoFlagsPanel(details, ref) {
+      await expect(details.heading, ref).toHaveText(new RegExp(`${ref}$`))
+      await expect(details.flagsPanel, ref).toHaveCount(0)
+      await expect(details.baselineDetailsHeading, ref).toBeVisible()
+    }
+
+    test(
+      "shows a habitat's saved flag as plain text in a Flags panel between the heading and Baseline details",
+      { tag: '@smoke' },
+      async ({ browser, baselineHabitatDetailsPage, page }) => {
+        const { id: projectId } = await getRunAllUnitTypesProject(browser)
+        await openBaselineDetailsFromGrid(
+          page,
+          projectId,
+          'area',
+          FAIRLY_POOR_AREA
+        )
+
+        await expect(baselineHabitatDetailsPage.flagsHeading).toBeVisible()
+        await expect(baselineHabitatDetailsPage.flagItems).toHaveText([
+          FLAG7_TEXT
+        ])
+        await expect(baselineHabitatDetailsPage.flagsPanelControls).toHaveCount(
+          0
+        )
+        await expectPanelBetweenHeadingAndDetails(baselineHabitatDetailsPage)
+      }
+    )
+
+    // AC5: the panel reads the saved habitat, so a value changed and not
+    // saved leaves it alone.
+    test(
+      'keeps the Flags panel as it was while a value is changed and not saved',
+      { tag: '@regression' },
+      async ({ browser, baselineHabitatDetailsPage, page }) => {
+        const { id: projectId } = await getRunAllUnitTypesProject(browser)
+        await openBaselineDetailsFromGrid(page, projectId, 'area', 'H002')
+        await expect(baselineHabitatDetailsPage.flagItems).toHaveText([
+          FLAG7_TEXT
+        ])
+
+        await baselineHabitatDetailsPage.conditionSelect.selectOption('Good')
+
+        await expect(baselineHabitatDetailsPage.conditionSelect).toHaveValue(
+          'Good'
+        )
+        await expect(baselineHabitatDetailsPage.flagItems).toHaveText([
+          FLAG7_TEXT
+        ])
+      }
+    )
+
+    // AC3: no saved flags, no panel — no heading and no empty list. A
+    // baseline hedgerow is never flagged.
+    test(
+      'shows no Flags panel on an area habitat, watercourse or hedgerow with no flags',
+      { tag: '@regression' },
+      async ({ browser, baselineHabitatDetailsPage, page }) => {
+        const { id: projectId } = await getRunAllUnitTypesProject(browser)
+        for (const [type, ref] of [
+          ['area', UNFLAGGED_AREA],
+          ['watercourse', 'R001'],
+          ['hedgerow', 'HG001']
+        ]) {
+          await openBaselineDetailsFromGrid(page, projectId, type, ref)
+          await expectNoFlagsPanel(baselineHabitatDetailsPage, ref)
+        }
+      }
+    )
+
+    // The real-data witness that a baseline save re-derives the habitat's
+    // flags, and that the details panel (BMD-1114 AC4) and the Flags page
+    // (BMD-1209 AC7) both show the new set. The rule, other habitats and
+    // refused saves are covered by the backend's
+    // integration-tests/baseline-edit-orange-flags.test.js (BMD-1209,
+    // PR #766) against seeded projects; the frontend's controller-flags and
+    // orange-flags tests mock the backend. Deleting this leaves no test that
+    // a real save reaches either page, and none that shows FLAG10 on the
+    // Flags page.
+    test(
+      'shows the flags worked out again after a save, on the details page and the Flags page: removed and added by condition, and by habitat type',
+      { tag: '@regression' },
+      async ({ browser, baselineHabitatDetailsPage, flagsPage, page }) => {
+        const { id: projectId } = await buildBaselineOnlyProject(
+          browser,
+          DEFAULT_SITE_BASELINE
+        )
+        const details = baselineHabitatDetailsPage
+
+        // Removed: Fairly Poor -> Poor drops FLAG7.
+        await openBaselineDetailsFromGrid(
+          page,
+          projectId,
+          'area',
+          FAIRLY_POOR_AREA
+        )
+        await expect(details.flagItems).toHaveText([FLAG7_TEXT])
+        await saveSelectionsAndReopen(
+          page,
+          details,
+          projectId,
+          FAIRLY_POOR_AREA,
+          { condition: 'Poor' }
+        )
+        await expect(details.conditionSelect).toHaveValue('Poor')
+        await expectNoFlagsPanel(details, FAIRLY_POOR_AREA)
+
+        // Added: Good -> Fairly Good raises FLAG7, in the same panel an
+        // imported flag gets.
+        await openBaselineDetailsFromGrid(
+          page,
+          projectId,
+          'area',
+          UNFLAGGED_AREA
+        )
+        await expect(details.flagsPanel).toHaveCount(0)
+        await saveSelectionsAndReopen(
+          page,
+          details,
+          projectId,
+          UNFLAGGED_AREA,
+          { condition: 'Fairly Good' }
+        )
+        await expect(details.conditionSelect).toHaveValue('Fairly Good')
+        await expect(details.flagsHeading).toBeVisible()
+        await expect(details.flagItems).toHaveText([FLAG7_TEXT])
+        await expectPanelBetweenHeadingAndDetails(details)
+
+        // BMD-1209 AC7: the Flags page drops H001 and lists H003 with only
+        // its new flag.
+        await flagsPage.open(projectId)
+        expect(
+          await flagsPage.row('Baseline', FAIRLY_POOR_AREA)
+        ).toBeUndefined()
+        expect((await flagsPage.row('Baseline', UNFLAGGED_AREA))?.Flag).toEqual(
+          [FLAG7_TEXT]
+        )
+
+        // FLAG10 follows the habitat type, not the condition: saving the
+        // edit form's Watercourse footprint raises it (so the type is
+        // stored in the shape the rule matches), and saving the habitat
+        // back to its imported type drops it again.
+        await openBaselineDetailsFromGrid(page, projectId, 'area', RETYPED_AREA)
+        await expect(details.flagsPanel).toHaveCount(0)
+        await saveSelectionsAndReopen(
+          page,
+          details,
+          projectId,
+          RETYPED_AREA,
+          WATERCOURSE_FOOTPRINT_SELECTIONS
+        )
+        await expect(details.habitatTypeSelect).toHaveValue(
+          WATERCOURSE_FOOTPRINT_SELECTIONS.habitatType
+        )
+        await expect(details.flagItems).toHaveText([FLAG10_TEXT])
+        await flagsPage.open(projectId)
+        expect((await flagsPage.row('Baseline', RETYPED_AREA))?.Flag).toEqual([
+          FLAG10_TEXT
+        ])
+        await openBaselineDetailsFromGrid(page, projectId, 'area', RETYPED_AREA)
+
+        await saveSelectionsAndReopen(
+          page,
+          details,
+          projectId,
+          RETYPED_AREA,
+          RETYPED_AREA_IMPORTED_SELECTIONS
+        )
+        await expect(details.habitatTypeSelect).toHaveValue(
+          RETYPED_AREA_IMPORTED_SELECTIONS.habitatType
+        )
+        await expectNoFlagsPanel(details, RETYPED_AREA)
+      }
+    )
+  })
 })

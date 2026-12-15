@@ -19,12 +19,11 @@ Once the project has post-intervention data, its baseline is locked (BMD-1194, f
 PR#556): the page shows every value as text under its usual label, the supporting
 information in full with its line breaks (or "No data"), and no form or Save button;
 Back and Cancel stay. A save from a page opened before the upload, or a direct POST,
-saves nothing and renders the locked page. The BNG Service template run edits baselines on
+saves nothing and renders the locked page. The suite edits baselines on
 baseline-stage projects, and checks the lock on the default site, including a save from a
 tab opened before its post-intervention upload, and the locked page of an area (H003),
 individual tree (T010, its size class as text), hedgerow (HG010) and watercourse (R006, with its encroachments): no input, dropdown, hint
-or message, and Back and Cancel returning to the grid. The legacy run's baseline edits are still
-made on projects with both stages, so they meet the lock until that run is brought back.
+or message, and Back and Cancel returning to the grid.
 
 ## Steps
 

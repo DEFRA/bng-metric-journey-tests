@@ -7,10 +7,11 @@ import {
   assertRecovers,
   TOXIPROXY_SKIP_REASON
 } from '@utils/resilience-checks.js'
+import { SMALL_SITE_BASELINE } from '@utils/service-template-files.js'
 
 const POSTGRES = 'postgres'
 const PROJECT_LABEL = 'Resilience Postgres'
-const BASELINE_FILE = 'Baseline - complete with area refs.gpkg'
+const BASELINE_FILE = SMALL_SITE_BASELINE
 
 // The frontend gives up on a backend call at 10s, but the error arrives on a
 // form post here rather than on page.goto, so navigationTimeout doesn't bound it.

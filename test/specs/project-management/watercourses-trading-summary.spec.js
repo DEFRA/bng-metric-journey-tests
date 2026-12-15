@@ -8,7 +8,6 @@ import {
 } from '@pages/watercourses-trading-summary.page.js'
 import { STORAGE_STATE, skipInE2e } from '@utils/env.js'
 import { uploadFileHref } from '@utils/upload-file-navigation.js'
-import { getAllUnitTypesPostInterventionProject } from '@utils/summary-projects.js'
 import {
   getRunAllUnitTypesPostInterventionProject,
   getRunBaselineProject,
@@ -16,11 +15,6 @@ import {
   getRunWatercourseGainProject,
   getServiceTemplateWatercourseLowDeficitProject
 } from '@utils/run-projects.js'
-import {
-  LEGACY_ONLY,
-  SERVICE_TEMPLATE_ONLY,
-  isServiceTemplateRun
-} from '@utils/template-run.js'
 import {
   expectStatusTag,
   STATUS_MET,
@@ -36,16 +30,12 @@ const E2E_SKIP_REASON = 'Requires stub auth — not available in e2e mode'
 
 const UNIT_CHANGE_COLUMNS = ['Habitat type', 'Unit change']
 
-// The Medium band's rows where it has no deficit. Legacy: `linear net gain
-// met`, whose only watercourse type, Canals, gains 0.47 units. BNG Service
-// template: trading-all-met.gpkg, whose Canals hold their units and Ditches
+// The Medium band's rows where it has no deficit: trading-all-met.gpkg, whose Canals hold their units and Ditches
 // gain 1.31.
-const MEDIUM_MET_ROWS = isServiceTemplateRun()
-  ? [
-      ['Canals', '0.00'],
-      ['Ditches', '1.31']
-    ]
-  : [['Canals', '0.47']]
+const MEDIUM_MET_ROWS = [
+  ['Canals', '0.00'],
+  ['Ditches', '1.31']
+]
 
 const tradingSummaryUrl = (id) =>
   new RegExp(`/projects/${id}/${WATERCOURSES_TRADING_SUMMARY_PATH}$`)
@@ -115,244 +105,144 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         ).toHaveCount(0)
       })
 
-      // `all unit and intervention types`: Canals lose 4.52 units (Medium
-      // deficit) and the three Culverts lose 1.94 (R001 0.69, R006 0.32, R008
-      // 0.93) with no Medium surplus to carry down. R001 and R008 count since
-      // their Poor recut for BMD-1195; before it they had no units and the
-      // figure was 0.32. SOLE witness on this page for the Low band, for its
-      // tag on the cumulative tile (PR#387), and for
-      // `showLowTotals: false` — neither grid has a totals row, unlike the
-      // area page. Legacy only: no BNG Service template file in the harness
-      // corpus has a Medium deficit and a Low watercourse band below zero
-      // together. That run reads each on its own project, below.
-      test(
-        'a Medium deficit and a Low running total below zero both read "Not met"',
-        {
-          tag: LEGACY_ONLY
-        },
-        async ({ browser, watercoursesTradingSummaryPage }) => {
-          const project = await getAllUnitTypesPostInterventionProject(browser)
-          await watercoursesTradingSummaryPage.open(project.id)
-
-          expect(await watercoursesTradingSummaryPage.bandNames()).toEqual([
-            MEDIUM,
-            LOW
-          ])
-          await expectStatusTag(
-            watercoursesTradingSummaryPage.statusTag(MEDIUM),
-            STATUS_NOT_MET
-          )
-          await expectStatusTag(
-            watercoursesTradingSummaryPage.statusTag(LOW),
-            STATUS_NOT_MET
-          )
-
-          expect(
-            await watercoursesTradingSummaryPage.bandTileValue(
-              MEDIUM,
-              MEDIUM_DEFICIT_TILE
-            )
-          ).toBe('-4.52 units')
-          await expectStatusTag(
-            watercoursesTradingSummaryPage.bandTileTag(
-              MEDIUM,
-              MEDIUM_DEFICIT_TILE
-            ),
-            STATUS_NOT_MET
-          )
-          expect(
-            await watercoursesTradingSummaryPage.readBandGrid(MEDIUM)
-          ).toEqual({
-            headers: UNIT_CHANGE_COLUMNS,
-            rows: [
-              ['Canals', '-4.52'],
-              ['Ditches', '0.00']
-            ]
-          })
-
-          expect(
-            await watercoursesTradingSummaryPage.bandTileValue(
-              LOW,
-              LOW_TILES.netChange
-            )
-          ).toBe('-1.94 units')
-          // A Medium deficit never carries down: available reads 0.00, not -4.52.
-          expect(
-            await watercoursesTradingSummaryPage.bandTileValue(
-              LOW,
-              LOW_TILES.mediumSurplus
-            )
-          ).toBe('0.00 units')
-          expect(
-            await watercoursesTradingSummaryPage.bandTileValue(
-              LOW,
-              LOW_TILES.cumulativeSurplus
-            )
-          ).toBe('-1.94 units')
-          await expectStatusTag(
-            watercoursesTradingSummaryPage.bandTileTag(
-              LOW,
-              LOW_TILES.cumulativeSurplus
-            ),
-            STATUS_NOT_MET
-          )
-          await expect(
-            watercoursesTradingSummaryPage.bandTileTag(LOW, LOW_TILES.netChange)
-          ).toHaveCount(0)
-          expect(
-            await watercoursesTradingSummaryPage.readBandGrid(LOW)
-          ).toEqual({
-            headers: UNIT_CHANGE_COLUMNS,
-            rows: [['Culvert', '-1.94']]
-          })
-        }
-      )
-
       // The default site: Ditches lose 5.52 units, a Medium deficit the Canals'
       // 0.35 gain cannot cover, while the one Low type, Culvert, gains 0.14.
       // The Medium surplus is offered to the Low band even though the Medium
       // band fails, so the Low band's cumulative surplus is 0.49 and Met: the
       // site-wide verdict is still Not met.
-      test(
-        'a Medium deficit reads "Not met" while the Low band above zero reads "Met"',
-        { tag: SERVICE_TEMPLATE_ONLY },
-        async ({ browser, watercoursesTradingSummaryPage }) => {
-          const project =
-            await getRunAllUnitTypesPostInterventionProject(browser)
-          await watercoursesTradingSummaryPage.open(project.id)
+      test('a Medium deficit reads "Not met" while the Low band above zero reads "Met"', async ({
+        browser,
+        watercoursesTradingSummaryPage
+      }) => {
+        const project = await getRunAllUnitTypesPostInterventionProject(browser)
+        await watercoursesTradingSummaryPage.open(project.id)
 
-          expect(await watercoursesTradingSummaryPage.bandNames()).toEqual([
+        expect(await watercoursesTradingSummaryPage.bandNames()).toEqual([
+          MEDIUM,
+          LOW
+        ])
+        await expectStatusTag(
+          watercoursesTradingSummaryPage.statusTag(MEDIUM),
+          STATUS_NOT_MET
+        )
+        await expectStatusTag(
+          watercoursesTradingSummaryPage.statusTag(LOW),
+          STATUS_MET
+        )
+
+        expect(
+          await watercoursesTradingSummaryPage.bandTileValue(
             MEDIUM,
-            LOW
-          ])
-          await expectStatusTag(
-            watercoursesTradingSummaryPage.statusTag(MEDIUM),
-            STATUS_NOT_MET
+            MEDIUM_DEFICIT_TILE
           )
-          await expectStatusTag(
-            watercoursesTradingSummaryPage.statusTag(LOW),
-            STATUS_MET
-          )
+        ).toBe('-5.52 units')
+        expect(
+          await watercoursesTradingSummaryPage.readBandGrid(MEDIUM)
+        ).toEqual({
+          headers: UNIT_CHANGE_COLUMNS,
+          rows: [
+            ['Canals', '0.35'],
+            ['Ditches', '-5.52']
+          ]
+        })
 
-          expect(
-            await watercoursesTradingSummaryPage.bandTileValue(
-              MEDIUM,
-              MEDIUM_DEFICIT_TILE
-            )
-          ).toBe('-5.52 units')
-          expect(
-            await watercoursesTradingSummaryPage.readBandGrid(MEDIUM)
-          ).toEqual({
-            headers: UNIT_CHANGE_COLUMNS,
-            rows: [
-              ['Canals', '0.35'],
-              ['Ditches', '-5.52']
-            ]
-          })
-
-          expect(
-            await watercoursesTradingSummaryPage.bandTileValue(
-              LOW,
-              LOW_TILES.netChange
-            )
-          ).toBe('0.14 units')
-          expect(
-            await watercoursesTradingSummaryPage.bandTileValue(
-              LOW,
-              LOW_TILES.mediumSurplus
-            )
-          ).toBe('0.35 units')
-          expect(
-            await watercoursesTradingSummaryPage.bandTileValue(
-              LOW,
-              LOW_TILES.cumulativeSurplus
-            )
-          ).toBe('0.49 units')
-          await expectStatusTag(
-            watercoursesTradingSummaryPage.bandTileTag(
-              LOW,
-              LOW_TILES.cumulativeSurplus
-            ),
-            STATUS_MET
+        expect(
+          await watercoursesTradingSummaryPage.bandTileValue(
+            LOW,
+            LOW_TILES.netChange
           )
-          expect(
-            await watercoursesTradingSummaryPage.readBandGrid(LOW)
-          ).toEqual({
-            headers: UNIT_CHANGE_COLUMNS,
-            rows: [['Culvert', '0.14']]
-          })
-        }
-      )
+        ).toBe('0.14 units')
+        expect(
+          await watercoursesTradingSummaryPage.bandTileValue(
+            LOW,
+            LOW_TILES.mediumSurplus
+          )
+        ).toBe('0.35 units')
+        expect(
+          await watercoursesTradingSummaryPage.bandTileValue(
+            LOW,
+            LOW_TILES.cumulativeSurplus
+          )
+        ).toBe('0.49 units')
+        await expectStatusTag(
+          watercoursesTradingSummaryPage.bandTileTag(
+            LOW,
+            LOW_TILES.cumulativeSurplus
+          ),
+          STATUS_MET
+        )
+        expect(await watercoursesTradingSummaryPage.readBandGrid(LOW)).toEqual({
+          headers: UNIT_CHANGE_COLUMNS,
+          rows: [['Culvert', '0.14']]
+        })
+      })
 
       // invalid-watercourse-culvert-enhanced.gpkg: R001, a culvert Enhanced in
       // place, which the metric does not offer, is saved Incomplete with no
       // units, so the one Low type, Culvert, loses its 0.63. The Ditch is
       // Retained, so the Medium band has neither deficit nor surplus to carry
       // down, and the Low band's running total is the loss alone.
-      test(
-        'a Low running total below zero reads "Not met" with no Medium surplus to cover it',
-        { tag: SERVICE_TEMPLATE_ONLY },
-        async ({ browser, watercoursesTradingSummaryPage }) => {
-          const project =
-            await getServiceTemplateWatercourseLowDeficitProject(browser)
-          await watercoursesTradingSummaryPage.open(project.id)
+      test('a Low running total below zero reads "Not met" with no Medium surplus to cover it', async ({
+        browser,
+        watercoursesTradingSummaryPage
+      }) => {
+        const project =
+          await getServiceTemplateWatercourseLowDeficitProject(browser)
+        await watercoursesTradingSummaryPage.open(project.id)
 
-          expect(await watercoursesTradingSummaryPage.bandNames()).toEqual([
-            MEDIUM,
-            LOW
-          ])
-          await expectStatusTag(
-            watercoursesTradingSummaryPage.statusTag(MEDIUM),
-            STATUS_MET
-          )
-          await expectStatusTag(
-            watercoursesTradingSummaryPage.statusTag(LOW),
-            STATUS_NOT_MET
-          )
+        expect(await watercoursesTradingSummaryPage.bandNames()).toEqual([
+          MEDIUM,
+          LOW
+        ])
+        await expectStatusTag(
+          watercoursesTradingSummaryPage.statusTag(MEDIUM),
+          STATUS_MET
+        )
+        await expectStatusTag(
+          watercoursesTradingSummaryPage.statusTag(LOW),
+          STATUS_NOT_MET
+        )
 
-          expect(
-            await watercoursesTradingSummaryPage.bandTileValue(
-              LOW,
-              LOW_TILES.netChange
-            )
-          ).toBe('-0.63 units')
-          expect(
-            await watercoursesTradingSummaryPage.bandTileValue(
-              LOW,
-              LOW_TILES.mediumSurplus
-            )
-          ).toBe('0.00 units')
-          expect(
-            await watercoursesTradingSummaryPage.bandTileValue(
-              LOW,
-              LOW_TILES.cumulativeSurplus
-            )
-          ).toBe('-0.63 units')
-          await expectStatusTag(
-            watercoursesTradingSummaryPage.bandTileTag(
-              LOW,
-              LOW_TILES.cumulativeSurplus
-            ),
-            STATUS_NOT_MET
+        expect(
+          await watercoursesTradingSummaryPage.bandTileValue(
+            LOW,
+            LOW_TILES.netChange
           )
-          await expect(
-            watercoursesTradingSummaryPage.bandTileTag(LOW, LOW_TILES.netChange)
-          ).toHaveCount(0)
-          expect(
-            await watercoursesTradingSummaryPage.readBandGrid(LOW)
-          ).toEqual({
-            headers: UNIT_CHANGE_COLUMNS,
-            rows: [['Culvert', '-0.63']]
-          })
-        }
-      )
+        ).toBe('-0.63 units')
+        expect(
+          await watercoursesTradingSummaryPage.bandTileValue(
+            LOW,
+            LOW_TILES.mediumSurplus
+          )
+        ).toBe('0.00 units')
+        expect(
+          await watercoursesTradingSummaryPage.bandTileValue(
+            LOW,
+            LOW_TILES.cumulativeSurplus
+          )
+        ).toBe('-0.63 units')
+        await expectStatusTag(
+          watercoursesTradingSummaryPage.bandTileTag(
+            LOW,
+            LOW_TILES.cumulativeSurplus
+          ),
+          STATUS_NOT_MET
+        )
+        await expect(
+          watercoursesTradingSummaryPage.bandTileTag(LOW, LOW_TILES.netChange)
+        ).toHaveCount(0)
+        expect(await watercoursesTradingSummaryPage.readBandGrid(LOW)).toEqual({
+          headers: UNIT_CHANGE_COLUMNS,
+          rows: [['Culvert', '-0.63']]
+        })
+      })
 
       // `created watercourses`: every watercourse is Created, so the derived
       // baseline has none and trading rules do not apply. The backend returns
       // null band statuses (watercourse-trading-rule-statuses.test.js:62) and
       // the page shows the band with NO tag rather than a red one — unknown is
-      // not failed. SOLE real-data witness for that null-verdict path. The BNG
-      // Service template run's project is watercourses-created-only.gpkg,
+      // not failed. SOLE real-data witness for that null-verdict path. The
+      // project is watercourses-created-only.gpkg,
       // whose one watercourse, a ditch, is Created.
       test('watercourses that exist only post intervention get no verdict and no tag', async ({
         browser,

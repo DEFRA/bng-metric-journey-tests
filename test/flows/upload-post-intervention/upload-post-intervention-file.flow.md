@@ -286,13 +286,13 @@ upload — in the same project — must expect the post-intervention side to be 
 
 ---
 
-### The BNG Service template run — BMD-1088 `[IMPLEMENTED]`
+### The BNG Service template — BMD-1088 `[IMPLEMENTED]`
 
-With `SERVICE_TEMPLATE_ENABLED=true` the service takes only BNG Service template files, which hold both stages, and the post-intervention upload is a **baseline + post-intervention** upload: it writes both documents from the one file, with or without a baseline already stored. The run uploads the copies in `test/example-files/service-template/` (named in `@utils/service-template-files.js`).
+The service takes only BNG Service template files, which hold both stages, and the post-intervention upload is a **baseline + post-intervention** upload: it writes both documents from the one file, with or without a baseline already stored. The suite uploads the copies in `test/example-files/service-template/` (named in `@utils/service-template-files.js`).
 
-- **Same in both runs, with the run's files:** the happy path (the small site's baseline-stage file, then `small-site.gpkg` over it; H002 listed), replacing an upload (`default-site.gpkg`, then `small-site.gpkg`: HG010 gone from both documents), cross-user access, no pending upload, the format error and CDP Uploader rejection. The upload timeout is a skipped placeholder in both runs.
-- **Legacy only (`@legacy-only`):** the Lost/Created split, the failed replacement, the content validation errors, conflicting timing, distinctiveness, unenhanceable and incomplete baselines. Each uploads a legacy file to show a legacy rule or check; the BNG Service template's checks are held by the harness corpus.
-- **BNG Service template only (`@service-template-only`, "BNG Service template file checks"):**
+- **The journey:** the happy path (the small site's baseline-stage file, then `small-site.gpkg` over it; H002 listed), replacing an upload (`default-site.gpkg`, then `small-site.gpkg`: HG010 gone from both documents), cross-user access, no pending upload, the format error and CDP Uploader rejection. The upload timeout is a skipped placeholder.
+- **"BNG Service template file checks":**
+  - a file in the legacy Natural England template (`legacy-template/post-intervention.gpkg`) → `/error-file`, `LEGACY_TEMPLATE_NOT_ACCEPTED` under "Template": the service takes only the BNG Service template, and its QGIS plugin converts the file; nothing is saved;
   - a baseline-stage file (`small-site-baseline.gpkg`) → `/error-file`, `POST_INTERVENTION_TABLES_EMPTY`: "Your file does not contain any post-intervention habitats.";
   - a changed parent shape (`lineage-parent-geom-mismatch.gpkg`), over a stored small site → `/error-file`, `STAGED_BASELINE_DRIFTED`: "H001 has been changed since its post-intervention habitats were created from it."; the stored project keeps HG005a;
   - a hedgerow that gets worse with no years in advance (`degrade-hedgerow-advance-missing.gpkg`) → `/error-file`, `STAGED_HABITAT_DEGRADE_NOT_VALID`: "HG017 is recorded as created, in the same habitat type as its baseline habitat. …";

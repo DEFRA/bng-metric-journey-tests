@@ -19,9 +19,7 @@
 //
 // It reads Playwright's own resolved e2e test list (authoritative for both the
 // describe hierarchy and the runMode==='e2e' skips), needs no browsers, and no
-// CDP credentials (--list never connects). It lists both template runs (see
-// test/utils/template-run.js), since each leaves out tests the other runs, and
-// checks every test either one would run on CDP.
+// CDP credentials (--list never connects).
 
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
@@ -44,9 +42,6 @@ const PLAYWRIGHT_CLI = path.join(
   'cli.js'
 )
 
-// SERVICE_TEMPLATE_ENABLED values for the legacy and BNG Service template runs.
-const TEMPLATE_RUN_FLAGS = ['false', 'true']
-
 // Describe titles (any ancestor) that mark a scenario as unhappy.
 const UNHAPPY_DESCRIBE_PATTERNS = [
   /—\s*validation\b/i,
@@ -61,7 +56,7 @@ const UNHAPPY_DESCRIBE_PATTERNS = [
   /\bempty state\b/i
 ]
 
-function listE2eTests(serviceTemplateEnabled) {
+function listE2eTests() {
   let raw
   try {
     raw = execFileSync(
@@ -74,8 +69,7 @@ function listE2eTests(serviceTemplateEnabled) {
         env: {
           ...process.env,
           RUN_MODE: 'e2e',
-          ENVIRONMENT: process.env.ENVIRONMENT || 'dev',
-          SERVICE_TEMPLATE_ENABLED: serviceTemplateEnabled
+          ENVIRONMENT: process.env.ENVIRONMENT || 'dev'
         }
       }
     )
@@ -106,15 +100,11 @@ function collectSpecs(suite, ancestors, out) {
 
 function main() {
   const specs = []
-  for (const flag of TEMPLATE_RUN_FLAGS) {
-    const report = listE2eTests(flag)
-    for (const suite of report.suites ?? []) {
-      collectSpecs(suite, [], specs)
-    }
+  const report = listE2eTests()
+  for (const suite of report.suites ?? []) {
+    collectSpecs(suite, [], specs)
   }
 
-  // A violation found in both runs is reported once, and a test both runs
-  // select is counted once.
   const violations = new Set()
   const happyTests = new Set()
 
@@ -156,7 +146,7 @@ function main() {
   }
 
   console.log(
-    `✓ @happy-path tag check passed — ${happyTests.size} happy-path tests across both template runs, all run on CDP and outside unhappy describes.`
+    `✓ @happy-path tag check passed — ${happyTests.size} happy-path tests, all run on CDP and outside unhappy describes.`
   )
 }
 

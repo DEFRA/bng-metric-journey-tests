@@ -2,11 +2,6 @@ import { test, expect } from '@fixtures'
 import { score, unitsTolerance } from '@utils/grid-values.js'
 import { STORAGE_STATE, skipInE2e } from '@utils/env.js'
 import {
-  getAllUnitTypesPostInterventionProject,
-  getLongPaddedRefsProject,
-  LONG_PADDED_REFS
-} from '@utils/summary-projects.js'
-import {
   getRunAllUnitTypesPostInterventionProject,
   getRunAreaInterventionTypesProject,
   getRunNoRetainedAreaProject,
@@ -19,11 +14,6 @@ import {
   getServiceTemplateIncompleteEnhancementsProject,
   getServiceTemplateLongRefsProject
 } from '@utils/run-projects.js'
-import {
-  LEGACY_ONLY,
-  SERVICE_TEMPLATE_ONLY,
-  isServiceTemplateRun
-} from '@utils/template-run.js'
 import { openPiTabFor } from '@utils/post-intervention-grid.js'
 import {
   expectRefCut,
@@ -113,14 +103,8 @@ const YEARS_AND_SCORE = /^\d+\+? years? \(-?\d+(\.\d+)?\)$/
 // Low (1) for MVS (BMD-315 AC9).
 const FIXED_STRATEGIC_SIGNIFICANCE = 'Low (1)'
 // BMD-1051. On-site Retained parcels whose file gives a strategic
-// significance above Low: in the legacy all-unit-types PI file H046 (High) and
-// H002 (Medium); in the BNG Service template's baseline-significance-high.gpkg,
-// H002 (High). An Enhanced parcel whose value is Medium (H086, Fairly Good →
-// Fairly Good), which only the legacy template offers.
-const RETAINED_ON_SITE_NON_LOW_REFS = isServiceTemplateRun()
-  ? ['H002']
-  : ['H046', 'H002']
-const ENHANCED_REJECTED_REF = 'H086'
+// significance above Low: in baseline-significance-high.gpkg, H002 (High).
+const RETAINED_ON_SITE_NON_LOW_REFS = ['H002']
 
 // Column sets from `buildColumns` in post-intervention-habitat-grid.js, with
 // the area page's Broad habitat column inserted after Size. Headings render in
@@ -154,153 +138,112 @@ const TARGET_COLUMNS = [
   'Standard difficulty'
 ]
 
-// Each run's three-tab project, its rows per tab in the ascending order AC7
+// The three-tab project, its rows per tab in the ascending order AC7
 // requires, and a row on each tab with the broad habitat and type it shows.
 // Pinned rather than counted loosely: a partial render is exactly the failure
 // a `> 0` check would wave through.
 //
-// Legacy, `Post-intervention - created area habitat.gpkg`. The Created tab
-// holds the one real Created parcel (H2-7) plus seven parcels the GeoPackage
-// marks Lost — a Lost AREA habitat is persisted as Created (BMD-534 PO
-// ruling). Its numeric ordering also puts H2-10 after H2-9, not after H2-1.
-// Its many-row project is the all-unit-types pair: parcels plus urban trees
-// per tab (33 + 19 Retained, 25 + 24 Enhanced); its 62 Lost parcels become
-// Created, and its 17 Lost trees are dropped at import.
-//
-// BNG Service template, `default-site.gpkg`, for both: each tab lists its
+// `default-site.gpkg`, for the three-tab and the many-row project: each tab lists its
 // area habitats, vertical area habitats (V001 Retained, V002 Enhanced, V003
 // and V005 Created) and trees together (AC7). H003 is a parcel kept in two
 // Retained parts, so its ref appears twice. A habitat the template removes has
 // no post-intervention row at all, so nothing reaches the grids as Lost.
-const GRID = isServiceTemplateRun()
-  ? {
-      retainedRefs: [
-        'H002',
-        'H003',
-        'H003',
-        'H012',
-        'H022',
-        'H026',
-        'H029',
-        'H034',
-        'H039',
-        'H044',
-        'H047',
-        'H049',
-        'H050',
-        'T004',
-        'T008',
-        'T010',
-        'T012',
-        'T014',
-        'T021',
-        'T025',
-        'V001'
-      ],
-      enhancedRefs: [
-        'H001',
-        'H004',
-        'H006',
-        'H008',
-        'H024',
-        'H030',
-        'H031',
-        'H037',
-        'H040',
-        'T001',
-        'T006',
-        'T011',
-        'T013',
-        'T015',
-        'T017',
-        'T019',
-        'T020',
-        'T024',
-        'V002'
-      ],
-      createdRefs: [
-        'H005',
-        'H007',
-        'H009',
-        'H010',
-        'H011',
-        'H013',
-        'H014',
-        'H015',
-        'H016',
-        'H017',
-        'H018',
-        'H019',
-        'H020',
-        'H021',
-        'H023',
-        'H025',
-        'H027',
-        'H028',
-        'H032',
-        'H033',
-        'H035',
-        'H036',
-        'H038',
-        'H041',
-        'H042',
-        'H043',
-        'H045',
-        'H046',
-        'H048',
-        'T005',
-        'V003',
-        'V005'
-      ],
-      retained: {
-        ref: 'H002',
-        broadHabitat: 'Woodland and forest',
-        habitatType: 'Other woodland; broadleaved'
-      },
-      enhanced: {
-        ref: 'H001',
-        broadHabitat: 'Grassland',
-        habitatType: 'Other lowland acid grassland'
-      },
-      created: {
-        ref: 'H005',
-        broadHabitat: 'Urban',
-        habitatType: 'Allotments'
-      },
-      lostAsCreatedRef: null,
-      manyRowCounts: { [RETAINED]: 21, [ENHANCED]: 19, [CREATED]: 32 }
-    }
-  : {
-      retainedRefs: ['H1', 'H2-2'],
-      enhancedRefs: ['H2-3', 'H3'],
-      createdRefs: [
-        'H2-1',
-        'H2-4',
-        'H2-5',
-        'H2-6',
-        'H2-7',
-        'H2-8',
-        'H2-9',
-        'H2-10'
-      ],
-      retained: {
-        ref: 'H1',
-        broadHabitat: 'Urban',
-        habitatType: 'Developed land; sealed surface'
-      },
-      enhanced: {
-        ref: 'H2-3',
-        broadHabitat: 'Grassland',
-        habitatType: 'Other neutral grassland'
-      },
-      created: {
-        ref: 'H2-7',
-        broadHabitat: 'Lakes',
-        habitatType: 'Ponds (non-priority habitat)'
-      },
-      lostAsCreatedRef: 'H2-1',
-      manyRowCounts: { [RETAINED]: 52, [ENHANCED]: 49, [CREATED]: 62 }
-    }
+const GRID = {
+  retainedRefs: [
+    'H002',
+    'H003',
+    'H003',
+    'H012',
+    'H022',
+    'H026',
+    'H029',
+    'H034',
+    'H039',
+    'H044',
+    'H047',
+    'H049',
+    'H050',
+    'T004',
+    'T008',
+    'T010',
+    'T012',
+    'T014',
+    'T021',
+    'T025',
+    'V001'
+  ],
+  enhancedRefs: [
+    'H001',
+    'H004',
+    'H006',
+    'H008',
+    'H024',
+    'H030',
+    'H031',
+    'H037',
+    'H040',
+    'T001',
+    'T006',
+    'T011',
+    'T013',
+    'T015',
+    'T017',
+    'T019',
+    'T020',
+    'T024',
+    'V002'
+  ],
+  createdRefs: [
+    'H005',
+    'H007',
+    'H009',
+    'H010',
+    'H011',
+    'H013',
+    'H014',
+    'H015',
+    'H016',
+    'H017',
+    'H018',
+    'H019',
+    'H020',
+    'H021',
+    'H023',
+    'H025',
+    'H027',
+    'H028',
+    'H032',
+    'H033',
+    'H035',
+    'H036',
+    'H038',
+    'H041',
+    'H042',
+    'H043',
+    'H045',
+    'H046',
+    'H048',
+    'T005',
+    'V003',
+    'V005'
+  ],
+  retained: {
+    ref: 'H002',
+    broadHabitat: 'Woodland and forest',
+    habitatType: 'Other woodland; broadleaved'
+  },
+  enhanced: {
+    ref: 'H001',
+    broadHabitat: 'Grassland',
+    habitatType: 'Other lowland acid grassland'
+  },
+  created: {
+    ref: 'H005',
+    broadHabitat: 'Urban',
+    habitatType: 'Allotments'
+  },
+  manyRowCounts: { [RETAINED]: 21, [ENHANCED]: 19, [CREATED]: 32 }
+}
 // The BNG Service template's default site (AC5): the two strategic
 // significances its Enhanced and Created rows carry, its Enhanced trees, and
 // the baseline features it removes. A removed habitat or tree has a baseline
@@ -348,59 +291,21 @@ const hectares = (values) =>
   values.map((value) => Number(value.replace('ha', '')))
 const sum = (values) => values.reduce((total, value) => total + value, 0)
 // BNG-587 AC1: the fixed area of each individual-tree size band, in hectares,
-// on a tree of each band, and how many trees the run's tree project has.
-const TREES = isServiceTemplateRun()
-  ? {
-      // size-and-setting.gpkg: 16 trees, two of each band and setting.
-      bands: [
-        ['T001', '0.0041'], // Small
-        ['T003', '0.0163'], // Medium
-        ['T005', '0.0366'], // Large
-        ['T007', '0.0765'] // Very large
-      ],
-      count: 16
-    }
-  : {
-      bands: [
-        ['T001', '0.0041'], // Small
-        ['T002', '0.0163'], // Medium
-        ['T003', '0.0366'], // Large
-        ['T004', '0.0765'] // Very large
-      ],
-      count: 4
-    }
+// on a tree of each band, and how many trees the tree project has.
+const TREES = {
+  // size-and-setting.gpkg: 16 trees, two of each band and setting.
+  bands: [
+    ['T001', '0.0041'], // Small
+    ['T003', '0.0163'], // Medium
+    ['T005', '0.0366'], // Large
+    ['T007', '0.0765'] // Very large
+  ],
+  count: 16
+}
 // The area-size tiles round to 2dp, so a sum of 4dp grid sizes can differ from
 // them by up to one rounding step.
 const AREA_TILE_TOLERANCE_HA = 0.01
 const STATUS_HEADING = 'Status'
-
-// BMD-1102: the all-unit-types pair's Enhanced rows, one Complete and one
-// Incomplete per unit type. The hedgerow grid holds one Complete row (HG018)
-// among eight Incomplete ones, so a Status sort that broke ties by reversing
-// the ascending order would move the Incomplete refs, not just HG018.
-const STATUS_ROWS = {
-  area: { complete: 'H004', incomplete: 'H005' },
-  hedgerows: { complete: 'HG018', incomplete: 'HG011' },
-  watercourses: { complete: 'R007', incomplete: 'R008' }
-}
-const HEDGEROW_INCOMPLETE_REFS = [
-  'HG011',
-  'HG012',
-  'HG026',
-  'HG030',
-  'HG031',
-  'HG032',
-  'HG034',
-  'HG040'
-]
-const HEDGEROW_STATUS_ASCENDING = [
-  STATUS_ROWS.hedgerows.complete,
-  ...HEDGEROW_INCOMPLETE_REFS
-]
-const HEDGEROW_STATUS_DESCENDING = [
-  ...HEDGEROW_INCOMPLETE_REFS,
-  STATUS_ROWS.hedgerows.complete
-]
 
 // The BNG Service template's Status rows: a Complete and an Incomplete row on
 // one tab of each unit type's grid, each from the project that has them. The
@@ -677,8 +582,6 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       // AC7b. `visibleInterventionTabs` runs on this page's own area features,
       // so the hedgerow and watercourse pages' tab tests witness none of it.
-      // The legacy area gain project has six Enhanced parcels and a Created
-      // tree but no Retained area habitat, and the BNG Service template's
       // thirty-plus.gpkg has Enhanced and Created habitats and trees only — the
       // tab set skips Retained AND the default falls to the first VISIBLE tab,
       // which a Retained-led project cannot show.
@@ -727,11 +630,10 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       test.use({ storageState: STORAGE_STATE })
       test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
 
-      // Two projects. The three-tab pairing is the only one with a real
-      // Created area habitat and calculated Enhanced rows; the all-unit-types
-      // pairing is free — `project-summary.spec.js` builds it in the same
-      // module-scope cache — and is here for its 50+ rows per tab and its
-      // urban trees.
+      // The three-tab project, with Created area habitats and calculated
+      // Enhanced rows, and the many-row project, here for its rows per tab and
+      // its trees. Both are the default site, built once in the module-scope
+      // cache.
       let project
       let manyRowProject
       let retainedSignificanceProject
@@ -849,11 +751,9 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         await expectTotalsRow(grid, ENHANCED)
       })
 
-      // AC3, AC4c, AC5. In the legacy run the Created tab is reached two ways
-      // at once: a real Created parcel (H2-7) and Lost parcels the backend
-      // persists as Created. A BNG Service template habitat is only ever
-      // Created as such. The unit test hands the tab a literal 'Created'.
-      test(`the Created grid carries the same columns${GRID.lostAsCreatedRef ? ', including Lost parcels imported as Created' : ''}`, async ({
+      // AC3, AC4c, AC5. A habitat is only ever Created as such; the file
+      // removes a lost one. The unit test hands the tab a literal 'Created'.
+      test('the Created grid carries the same columns', async ({
         areaPostInterventionPage
       }) => {
         const grid = areaPostInterventionPage
@@ -871,14 +771,6 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         expect(created['Broad habitat']).toBe(GRID.created.broadHabitat)
         expect(created['Habitat type']).toBe(GRID.created.habitatType)
 
-        // A Lost parcel still renders a full row — the shape BMD-534 settled.
-        if (GRID.lostAsCreatedRef) {
-          const lost = await grid.rowByRef(CREATED, GRID.lostAsCreatedRef)
-          expect(lost.Units).toMatch(GRID_UNITS_2DP)
-          expect(lost.Size).toMatch(HECTARES)
-          expect(lost['Habitat type']).not.toBe('')
-        }
-
         await expectTotalsRow(grid, CREATED)
       })
 
@@ -886,10 +778,9 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       // is ignored and it is priced at Low (×1). The column's "Low (1)" is a
       // frontend constant for Retained rows, so the witness is the arithmetic
       // on ON-SITE parcels (so it holds once spatial risk — stored on import,
-      // not yet priced — is applied to off-site ones): H046 carries High and
-      // H002 Medium in the legacy all-unit-types file, and H002 High in the
-      // BNG Service template's baseline-significance-high.gpkg, which would
-      // put their units 15% / 10% above size × distinctiveness × condition.
+      // not yet priced — is applied to off-site ones): H002 carries High in
+      // baseline-significance-high.gpkg, which would put its units 15% above
+      // size × distinctiveness × condition.
       //
       // Sole real-data witness: the backend proves it only on built test data
       // (enrich-post-intervention-strategic-significance.test.js:249).
@@ -912,29 +803,6 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           ).toBeLessThanOrEqual(unitsTolerance(product))
         }
       })
-
-      // BMD-1051 AC4, backend PR #465: an Enhanced parcel whose Proposed
-      // Strategic Significance is Medium is nulled on import. Since BMD-1070
-      // (backend PR #498) it is saved with null units and status Incomplete
-      // instead of being priced at zero. Since BMD-1046 (frontend PR #532) its
-      // Units cell shows 0.00, display only. The hedgerow grid has its own
-      // witness; this is the area pricing path's.
-      // Legacy only: the BNG Service template offers no Medium.
-      test(
-        'an Enhanced parcel with a rejected strategic significance is left unpriced',
-        { tag: LEGACY_ONLY },
-        async ({ areaPostInterventionPage }) => {
-          const grid = areaPostInterventionPage
-          await grid.open(manyRowProject.id)
-          await grid.tab(ENHANCED).click()
-
-          const row = await grid.rowByRef(ENHANCED, ENHANCED_REJECTED_REF)
-          expect(row.Units).toBe('0.00')
-          expect(row.Distinctiveness).toBe('')
-          expect(row['Strategic significance']).toBe('')
-          expect(row['Standard difficulty']).toBe('')
-        }
-      )
 
       // AC5, AC7 over 50+ rows per tab, and the area-only rule that urban trees
       // join the parcels in the same grid (`collectAreaFeatures`).
@@ -1069,14 +937,13 @@ test.describe('project-management', { tag: '@project-management' }, () => {
   // ─── BNG Service template values (BMD-1088 AC5) ───────────────────────────────
   //
   // What only a BNG Service template project shows on these grids. Its
-  // strategic significance is Low or High, the two the template offers (a
-  // legacy file could give Medium, which the service rejects, tested above);
+  // strategic significance is Low or High, the two the template offers;
   // a tree can be Enhanced; and a habitat the file removes has no
   // post-intervention row at all, rather than a row marked Lost.
 
   test.describe(
     'Area post-intervention — BNG Service template values',
-    { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
+    { tag: '@regression' },
     () => {
       test.use({ storageState: STORAGE_STATE })
       test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
@@ -1228,95 +1095,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
     }
   )
 
-  // BMD-1102. The Status column on real uploaded data. The frontend renders it
-  // only from hand-built features (post-intervention-habitat-grid.test.js:246,
-  // area-post-intervention/controller.test.js:663) and sorts it in jsdom
-  // (habitat-details-sortable-table.test.js:58,66). The backend stores the
-  // status on upload (import-combinations.test.js:154,168) but never renders
-  // it. The heading order and the unhighlighted default are asserted by the
-  // grid tests above and in the hedgerow and watercourse specs.
-  test.describe(
-    'Post-intervention grids — Status column',
-    // The BNG Service template run reads its own files' rows, below.
-    { tag: ['@regression', LEGACY_ONLY] },
-    () => {
-      test.use({ storageState: STORAGE_STATE })
-      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
-
-      let project
-      test.beforeAll(async ({ browser }) => {
-        project = await getAllUnitTypesPostInterventionProject(browser)
-      })
-
-      // AC2, AC3 and AC4. Sole witness that the status saved on upload
-      // reaches a post-intervention grid as its tag, for each unit type.
-      // Deleting it leaves the tags proven only against made-up features.
-      test('each grid tags a Complete row grey and an Incomplete row blue, with no status in the totals', async ({
-        areaPostInterventionPage,
-        hedgerowsPostInterventionPage,
-        watercoursesPostInterventionPage
-      }) => {
-        const grids = [
-          [areaPostInterventionPage, STATUS_ROWS.area],
-          [hedgerowsPostInterventionPage, STATUS_ROWS.hedgerows],
-          [watercoursesPostInterventionPage, STATUS_ROWS.watercourses]
-        ]
-        for (const [grid, refs] of grids) {
-          await grid.open(project.id)
-          await grid.tab(ENHANCED).click()
-
-          await expect(
-            statusTag(grid, ENHANCED, refs.complete, STATUS_COMPLETE)
-          ).toHaveClass(/govuk-tag--grey/)
-          await expect(
-            statusTag(grid, ENHANCED, refs.incomplete, STATUS_INCOMPLETE)
-          ).toHaveClass(/govuk-tag--blue/)
-          await expect(
-            await grid.totalsCell(ENHANCED, STATUS_HEADING)
-          ).toHaveText('')
-        }
-      })
-
-      // AC5 and AC6. Sole witness that a post-intervention grid, sitting in a
-      // tab panel, is bound to the tie-by-Ref Status sort: the jsdom tests
-      // drive the class on a hand-built table, and area-baseline.spec.js only
-      // sorts the baseline grids.
-      test('clicking Status sorts Complete first, then Incomplete first, with ties in Ref order', async ({
-        hedgerowsPostInterventionPage
-      }) => {
-        const grid = hedgerowsPostInterventionPage
-        await grid.open(project.id)
-        const retainedRefs = await grid.columnValues(RETAINED, 'Ref')
-        await grid.tab(ENHANCED).click()
-
-        const statusHeader = grid
-          .columnHeaders(ENHANCED)
-          .nth(await grid.columnIndex(ENHANCED, STATUS_HEADING))
-        const sortButton = grid.sortButton(ENHANCED, STATUS_HEADING)
-
-        await sortButton.click()
-        await expect(statusHeader).toHaveAttribute('aria-sort', 'ascending')
-        expect(await grid.columnValues(ENHANCED, 'Ref')).toEqual(
-          HEDGEROW_STATUS_ASCENDING
-        )
-
-        await sortButton.click()
-        await expect(statusHeader).toHaveAttribute('aria-sort', 'descending')
-        expect(await grid.columnValues(ENHANCED, 'Ref')).toEqual(
-          HEDGEROW_STATUS_DESCENDING
-        )
-        await expect(
-          grid.table(ENHANCED).getByRole('row').last()
-        ).toContainText('Total')
-
-        // The other tabs' grids are not re-sorted.
-        await grid.tab(RETAINED).click()
-        expect(await grid.columnValues(RETAINED, 'Ref')).toEqual(retainedRefs)
-      })
-    }
-  )
-
-  // The Status column in the BNG Service template run. Its corpus has no
+  // The Status column. The corpus has no
   // project with a Complete and an Incomplete row on one tab of every grid, so
   // each grid is read on the project that has them: an Enhanced parcel or
   // hedgerow the import left unpriced, and a Created watercourse whose advance
@@ -1324,7 +1103,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
   // beside R005, whose blank timing BMD-1207 saves as 0 and prices.
   test.describe(
     'Post-intervention grids — BNG Service template Status column',
-    { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
+    { tag: '@regression' },
     () => {
       test.use({ storageState: STORAGE_STATE })
       test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
@@ -1475,48 +1254,9 @@ test.describe('project-management', { tag: '@project-management' }, () => {
     }
   )
 
-  // BMD-1058 AC6. Post-intervention refs reach this grid from their own backend
-  // path (extract-post-intervention.js), and no frontend unit test covers the
-  // cut on the post-intervention grids. ' Café–Ω H003' in the file is 11
-  // characters once trimmed, so the grid shows 'Café–Ω H00…'.
-  test.describe(
-    'Area post-intervention — long references',
-    // The long and padded refs are cut into a legacy file by
-    // fixture-mutations.py; the BNG Service template corpus has none yet.
-    { tag: ['@regression', LEGACY_ONLY] },
-    () => {
-      test.use({ storageState: STORAGE_STATE })
-      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
-
-      let project
-      test.beforeAll(async ({ browser }) => {
-        project = await getLongPaddedRefsProject(browser)
-      })
-
-      test('shows only the first 10 characters of a longer ref', async ({
-        areaPostInterventionPage
-      }) => {
-        await areaPostInterventionPage.open(project.id)
-        await areaPostInterventionPage.tab(RETAINED).click()
-
-        await expectRefCut(
-          areaPostInterventionPage.refLink(
-            RETAINED,
-            gridRefName(LONG_PADDED_REFS.nonAscii)
-          ),
-          LONG_PADDED_REFS.nonAscii
-        )
-        await expectRefWhole(
-          areaPostInterventionPage.refLink(RETAINED, LONG_PADDED_REFS.padded),
-          LONG_PADDED_REFS.padded
-        )
-      })
-    }
-  )
-
   test.describe(
     'Area post-intervention — BNG Service template long references',
-    { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
+    { tag: '@regression' },
     () => {
       test.use({ storageState: STORAGE_STATE })
       test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)

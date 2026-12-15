@@ -41,13 +41,13 @@ export class BaselineHabitatDetailsPage extends BasePage {
     this.riparianEncroachmentSelect = page.getByLabel('Riparian encroachment')
     // An individual tree's size class (BMD-1117): a select on a BNG Service
     // template tree's editable page, between the reference and the size.
-    // Locked, or on a legacy tree, it is text under the "Tree size" heading.
+    // Locked, it is text under the "Tree size" heading.
     this.treeSizeSelect = page.getByRole('combobox', { name: 'Tree size' })
     this.treeSizeKey = page.getByRole('heading', {
       name: 'Tree size',
       exact: true
     })
-    // A legacy tree's Count; a BNG Service template tree has none.
+    // A tree's Count, which a BNG Service template tree never shows.
     this.numberOfTreesKey = page.getByRole('heading', {
       name: 'Number of trees',
       exact: true

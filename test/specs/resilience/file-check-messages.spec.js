@@ -2,9 +2,10 @@ import { test, expect } from '@fixtures'
 import { STORAGE_STATE, runMode } from '@utils/env.js'
 import { TOXIPROXY_SKIP_REASON } from '@utils/resilience-checks.js'
 import { setupProject } from '@utils/project-helpers.js'
+import { SMALL_SITE_BASELINE } from '@utils/service-template-files.js'
 
 const PROJECT_LABEL = 'Resilience file check'
-const BASELINE_FILE = 'Baseline - complete with area refs.gpkg'
+const BASELINE_FILE = SMALL_SITE_BASELINE
 const TIMED_OUT_MESSAGE = 'The file check timed out. Please try again.'
 const BUSY_MESSAGE =
   'The service is busy checking other files. Please try again in a few moments.'

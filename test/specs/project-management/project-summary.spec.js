@@ -15,8 +15,6 @@ import {
   describeUnauthenticatedAccess
 } from '@utils/access-checks.js'
 import { setupProject } from '@utils/project-helpers.js'
-import { createProjectCache } from '@utils/shared-project.js'
-import { buildPostInterventionProject } from '@utils/summary-projects.js'
 import {
   getRunAllUnitTypesPostInterventionProject,
   getRunAllUnitTypesProject,
@@ -47,10 +45,6 @@ import {
 } from '@utils/habitat-error-texts.js'
 import { SMALL_SITE_BASELINE } from '@utils/service-template-files.js'
 import {
-  SERVICE_TEMPLATE_ONLY,
-  isServiceTemplateRun
-} from '@utils/template-run.js'
-import {
   noBaselineSummaryRedirectHref,
   uploadFileHref
 } from '@utils/upload-file-navigation.js'
@@ -79,19 +73,16 @@ const WATERCOURSES = 'Watercourses'
 const UNIT_TYPES = [AREA_HABITATS, HEDGEROWS, WATERCOURSES]
 
 // BMD-854 made the unit-type sections conditional on the project having data
-// for that type. `Baseline - no hedgerows.gpkg` has 50 habitats, 25 urban trees
-// and 3 rivers but an EMPTY Hedgerows layer, so every describe built on
-// `getRunNoHedgerowsBaselineProject` sees these two sections and no Hedgerows
-// one. In the BNG Service template run it is the degraded watercourse's
-// baseline-stage file: one area habitat and four watercourses, no hedgerows.
+// for that type. Every describe built on `getRunNoHedgerowsBaselineProject`
+// sees these two sections and no Hedgerows one: it is the degraded
+// watercourse's baseline-stage file, one area habitat and four watercourses,
+// no hedgerows.
 const BASELINE_ONLY_UNIT_TYPES = [AREA_HABITATS, WATERCOURSES]
 
 // The unit types whose units fall in the post-intervention variant's project.
-// Legacy: all three. The default site's hedgerows gain 13.95%, so in the BNG
-// Service template run only area habitats and watercourses lose units.
-const NET_LOSS_UNIT_TYPES = isServiceTemplateRun()
-  ? [AREA_HABITATS, WATERCOURSES]
-  : UNIT_TYPES
+// The default site's hedgerows gain 13.95%, so only area habitats and
+// watercourses lose units.
+const NET_LOSS_UNIT_TYPES = [AREA_HABITATS, WATERCOURSES]
 
 // BMD-854 also removed the old casing mismatch: the navigation used to label
 // its area entry "Area Habitats" while the section heading read "Area
@@ -233,68 +224,14 @@ const GREEN_TAG_CLASS = /govuk-tag--green/
 // section holds two of them, which is why every tag locator is tile-scoped.
 const TAG_TEXT = /^(Met|Not met)$/
 
-// 'Baseline - no hedgerows.gpkg' carries area habitats (including individual
-// trees, which is what makes the treesTotal assertion below possible) and
-// watercourses, but no hedgerow features. One upload therefore covers both the
-// populated-section and the zero-unit-section rendering.
-// NO_HEDGEROWS_FILE and its builder now live in @utils/summary-projects.js so
-// the unit-type drill-down specs share this project rather than each paying for
-// their own upload.
-
-// The counterpart fixture: the only shipped baseline that populates all three
-// unit types at once (120 Habitats, 60 Urban Trees, 40 Hedgerows, 8 Rivers).
-// It is what gives the *populated* Hedgerows section a real-data witness, which
-// NO_HEDGEROWS_FILE by definition cannot.
-
-// BMD-852 post-intervention pairs. The all-types pair is the ticket's stated
-// scenario — baseline *and* post-intervention data for every habitat type — and
-// each of its six tiles carries a distinct non-round value, so a renamed or
-// mixed-up backend field cannot pass unnoticed. It and the linear net-gain pair
-// are built by @utils/summary-projects.js, which the unit-type drill-downs
-// share: the same two uploads back both this file and hedgerows-summary.spec.js.
-//
-// The only shipped pair that yields a real net *gain*: the baseline has no
-// hedgerows at all, the post-intervention file does. Because the baseline is
-// zero the backend's percentage is non-finite, which is what drives the "N/A"
-// branch — see the zero-baseline describe below.
-
-// BMD-852 net-gain pairs, copied from bng-metric-harness
-// example-files/permutations/. The harness generator prices each pair through
-// the real bng-metric-engine and fails if it lands on the wrong side of the
-// 10% target, so these labels cannot drift from the arithmetic.
-//
-// The area-gain pair used to be cached here too. BMD-854 moved it into
-// @utils/summary-projects.js as `getAreaGainProject` so the area summary's
-// zero-deficit test shares this file's build instead of uploading it twice.
-//
-// harness intervention/watercourse-enhanced-* — watercourses gain a little
-// under 10%: a real gain that is still under the target, so the tag must stay
-// red. This is the only fixture that pins the threshold at 10 rather than at
-// 0. The PI file is recut by fixture-mutations.py for BMD-1182 (R002 off a
-// Good Medium baseline, which lifted the gain from ~3.8%), so do not re-copy
-// it from the harness.
-const BELOW_TARGET_BASELINE_FILE =
-  'Baseline - watercourse gain below target.gpkg'
-const BELOW_TARGET_PI_FILE =
-  'Post-intervention - watercourse gain below target.gpkg'
+// The shared projects come from @utils/run-projects.js, so the unit-type
+// drill-down specs share them rather than each paying for their own upload.
+// The baseline-only project has area habitats and watercourses but no
+// hedgerows, so one upload covers both the populated-section and the absent-
+// section rendering; the all-unit-types project gives the populated Hedgerows
+// section a real-data witness.
 
 const NET_GAIN_TARGET_PERCENTAGE = 10
-
-// One real upload backs every read-only describe in this file. Uploading is the
-// slowest and flakiest step we have, and concurrent uploads clobber the single
-// pendingUploadId yar key, so the project is built once per worker and the file
-// runs serially. See "Sharing uploads in read-only specs" in AGENTS.md.
-const getOrBuildProject = createProjectCache()
-
-function getBelowTargetProject(browser) {
-  return getOrBuildProject(BELOW_TARGET_PI_FILE, () =>
-    buildPostInterventionProject(
-      browser,
-      BELOW_TARGET_BASELINE_FILE,
-      BELOW_TARGET_PI_FILE
-    )
-  )
-}
 
 // Asserts the status tag matches the percentage the page actually rendered, so
 // one helper proves both branches of the BMD-852 threshold rule.
@@ -487,9 +424,9 @@ test.describe('project-management', { tag: '@project-management' }, () => {
     // baseline or the post-intervention document. The same condition drives
     // the left-hand navigation, so the nav is two to four items, not four.
     //
-    // This fixture (`Baseline - no hedgerows.gpkg`) carries 50 habitats,
-    // 25 urban trees and 3 rivers but an EMPTY Hedgerows layer, so it is the
-    // witness for both branches at once — two sections present, one absent.
+    // This project has area habitats and watercourses but no hedgerows, so it
+    // is the witness for both branches at once — two sections present, one
+    // absent.
     // Before BMD-854 all three rendered unconditionally and the absent one
     // showed N/A / 0.00 units, which is why this test used to loop over all
     // three; that state is no longer reachable this way.
@@ -532,8 +469,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
   // Every other post-intervention project in this file drives that OR *true*:
   // they pair a linear-free baseline with a PI file that HAS the type, which
   // renders BMD-897's post-intervention-only variant rather than nothing. The
-  // both-empty branch needs `Post-intervention - complete.gpkg`, the only
-  // shipped PI fixture with neither a Hedgerows nor a Rivers layer.
+  // both-empty branch needs a file with no features of the type in either
+  // stage.
   //
   // AC1 (baseline only, no hedgerows) is asserted in "page content" above,
   // which already owns that fixture. These three complete the set.
@@ -705,8 +642,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       // page can reach it now, because a section needs features to render and
       // features carry units.
 
-      // The degraded watercourse's baseline has no trees, so the BNG Service
-      // template run uses the default site's baseline-stage file here.
+      // The degraded watercourse's baseline has no trees, so this uses the
+      // default site's baseline-stage file.
       test('the area habitats figure includes individual tree units, matching the area habitats baseline', async ({
         browser,
         projectSummaryPage,
@@ -766,7 +703,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       })
 
       // Sole witness that `hedgerowsTotal` reaches the page from a real upload.
-      // Every other test in this file runs on NO_HEDGEROWS_FILE, where the
+      // Most tests in this file run on a project with no hedgerows, where the
       // hedgerow tiles legitimately read 0.00 units — so renaming the field
       // backend-side would render 0.00 with all of them still green. Backend
       // integration (baseline-persistence.test.js:82) pins the stored total but
@@ -1140,12 +1077,10 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         projectSummaryPage,
         browser
       }) => {
-        // Legacy: 'Baseline - no watercourses.gpkg' + 'Post-intervention -
-        // complete with watercourses.gpkg'. BNG Service template:
         // watercourses-created-only.gpkg. watercourses-summary.spec.js needs
         // the same project, and the cache keeps it per worker, so whichever
-        // of the two runs first pays for the uploads and the other reuses
-        // them — the suite spends one build either way, not two.
+        // of the two runs first pays for the upload and the other reuses it —
+        // the suite spends one build either way, not two.
         const watercourseProject = await getRunWatercourseGainProject(browser)
         await projectSummaryPage.open(watercourseProject.id)
 
@@ -1217,16 +1152,14 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       // The threshold is 10%, not 0. Every other "Not met" case in this file is
       // a net *loss*, so without this one an implementation that flipped the
-      // tag on any positive change would pass the whole suite. The BNG Service
-      // template run uses watercourse-enhanced-shorter.gpkg, whose
-      // watercourses gain 2.7%.
+      // tag on any positive change would pass the whole suite.
+      // watercourse-enhanced-shorter.gpkg's watercourses gain 2.7%.
       test('a positive gain below the target still shows a red "Not met" tag', async ({
         projectSummaryPage,
         browser
       }) => {
-        const project = isServiceTemplateRun()
-          ? await getServiceTemplateWatercourseBelowTargetProject(browser)
-          : await getBelowTargetProject(browser)
+        const project =
+          await getServiceTemplateWatercourseBelowTargetProject(browser)
         await projectSummaryPage.open(project.id)
 
         const percentage = await expectStatusMatchesPercentage(
@@ -1325,24 +1258,23 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       // a file that separates the two verdicts. net-gain-met.gpkg's area
       // habitats gain 290.4%, so the net-gain tag reads Met, while their
       // trading rules are not met.
-      test(
-        'area habitats can clear the net gain target and still break the trading rules',
-        { tag: SERVICE_TEMPLATE_ONLY },
-        async ({ projectSummaryPage, browser }) => {
-          const project = await getServiceTemplateNetGainMetProject(browser)
-          await projectSummaryPage.open(project.id)
+      test('area habitats can clear the net gain target and still break the trading rules', async ({
+        projectSummaryPage,
+        browser
+      }) => {
+        const project = await getServiceTemplateNetGainMetProject(browser)
+        await projectSummaryPage.open(project.id)
 
-          const percentage = await expectStatusMatchesPercentage(
-            projectSummaryPage,
-            AREA_HABITATS
-          )
-          expect(percentage).toBeGreaterThanOrEqual(NET_GAIN_TARGET_PERCENTAGE)
-          await expectStatusTag(
-            projectSummaryPage.tradingRulesTag(AREA_HABITATS),
-            STATUS_NOT_MET
-          )
-        }
-      )
+        const percentage = await expectStatusMatchesPercentage(
+          projectSummaryPage,
+          AREA_HABITATS
+        )
+        expect(percentage).toBeGreaterThanOrEqual(NET_GAIN_TARGET_PERCENTAGE)
+        await expectStatusTag(
+          projectSummaryPage.tradingRulesTag(AREA_HABITATS),
+          STATUS_NOT_MET
+        )
+      })
 
       // BMD-1008 AC4. A project with no post-intervention document is a
       // verdict, not an unknown: nothing has been delivered to trade against,
@@ -1479,14 +1411,10 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         )
       })
 
-      // AC4's OR: the Medium band is Met here and only Low and Very low fail
-      // (in the BNG Service template run, trading-lost-to-development.gpkg:
-      // only Very low), so a verdict built from the Medium band alone would
-      // read Met. A tile
-      // mis-wired to the watercourse function is caught by the "Met" test
-      // above, whose legacy project has no watercourses. This project's
-      // watercourses read Not met since the BMD-1195 culvert recut, so they
-      // cannot; the BNG Service template one has none.
+      // AC4's OR: the Medium band is Met here and only Very low fails
+      // (trading-lost-to-development.gpkg), so a verdict built from the Medium
+      // band alone would read Met. This project has no watercourses, so a tile
+      // mis-wired to the watercourse function would not read Not met.
       test('one failing hedgerow band is enough to show a red "Not met" tag', async ({
         projectSummaryPage,
         browser
@@ -1501,9 +1429,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       })
 
       // The area-function mis-wiring guard: area habitats Met, hedgerows Not
-      // met (in the BNG Service template run, data-complete.gpkg). No legacy
-      // pairing gives the reverse (hedgerows Met, area Not met), so the Met
-      // test above cannot tell the two functions apart.
+      // met (data-complete.gpkg). The Met test above cannot tell the two
+      // functions apart.
       test('hedgerows show "Not met" while area habitats show "Met"', async ({
         projectSummaryPage,
         browser
@@ -1867,8 +1794,6 @@ test.describe('project-management', { tag: '@project-management' }, () => {
     }
   )
 
-  // ─── Route parameter validation ──────────────────────────────────────────────
-
   // ─── Actions still to do (BMD-1111) ──────────────────────────────────────────
   //
   // SOLE WITNESS that the Actions rows count what the backend really saves.
@@ -1884,8 +1809,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
   // a project other specs build, so costs no upload of its own; the
   // post-intervention test's project is built for it alone (one upload), as no
   // other file gives a row of every intervention and unit type; the project
-  // details test saves, so it builds and uploads its own. BNG Service template
-  // only: the legacy template is being retired.
+  // details test saves, so it builds and uploads its own.
   //
   // Not witnessed here: an Incomplete tree or vertical habitat counted in the
   // area habitat rows. The count shares collectAreaFeatures with the area
@@ -1894,7 +1818,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
   test.describe(
     'Project summary — actions still to do',
-    { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
+    { tag: '@regression' },
     () => {
       test.use({ storageState: STORAGE_STATE })
       test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
@@ -2149,56 +2073,52 @@ test.describe('project-management', { tag: '@project-management' }, () => {
   // content-disposition and names the file itself. Do not delete without a
   // frontend-side download test against a real backend.
 
-  test.describe(
-    'Project summary — metric spreadsheet download',
-    { tag: SERVICE_TEMPLATE_ONLY },
-    () => {
-      test.use({ storageState: STORAGE_STATE })
-      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+  test.describe('Project summary — metric spreadsheet download', () => {
+    test.use({ storageState: STORAGE_STATE })
+    test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
 
-      let project
-      test.beforeAll(async ({ browser }) => {
-        project = await getRunNoHedgerowsBaselineProject(browser)
-      })
+    let project
+    test.beforeAll(async ({ browser }) => {
+      project = await getRunNoHedgerowsBaselineProject(browser)
+    })
 
-      test(
-        'each format downloads a real workbook named after the project and the date',
-        { tag: ['@smoke', '@happy-path'] },
-        async ({ projectSummaryPage }) => {
-          // Two downloads, each allowed 45 s by the page object, so a slow
-          // first build cannot leave the second to the test timeout instead
-          // of its own "no download" message.
-          test.slow()
-          await projectSummaryPage.open(project.id)
+    test(
+      'each format downloads a real workbook named after the project and the date',
+      { tag: ['@smoke', '@happy-path'] },
+      async ({ projectSummaryPage }) => {
+        // Two downloads, each allowed 45 s by the page object, so a slow
+        // first build cannot leave the second to the test timeout instead
+        // of its own "no download" message.
+        test.slow()
+        await projectSummaryPage.open(project.id)
 
-          for (const { format, hasMacros, linkText } of METRIC_FORMATS) {
-            // AC1: the link the user picks names its format. The download
-            // below finds it by test id, so its wording is checked here.
-            await expect(
-              projectSummaryPage.metricLink(format),
-              format
-            ).toHaveAccessibleName(`${linkText}${METRIC_LINK_SUFFIX}`)
+        for (const { format, hasMacros, linkText } of METRIC_FORMATS) {
+          // AC1: the link the user picks names its format. The download
+          // below finds it by test id, so its wording is checked here.
+          await expect(
+            projectSummaryPage.metricLink(format),
+            format
+          ).toHaveAccessibleName(`${linkText}${METRIC_LINK_SUFFIX}`)
 
-            const download = await projectSummaryPage.downloadMetric(format)
+          const download = await projectSummaryPage.downloadMetric(format)
 
-            // AC7: "{project name}-metric-{YYYY-MM-DD}.{format}". The shared
-            // project's name has only safe characters, so it is kept whole.
-            expect(download.suggestedFilename(), format).toBe(
-              `${project.name}-metric-${LONDON_DATE.format(new Date())}.${format}`
-            )
-            expect(await download.failure(), format).toBeNull()
+          // AC7: "{project name}-metric-{YYYY-MM-DD}.{format}". The shared
+          // project's name has only safe characters, so it is kept whole.
+          expect(download.suggestedFilename(), format).toBe(
+            `${project.name}-metric-${LONDON_DATE.format(new Date())}.${format}`
+          )
+          expect(await download.failure(), format).toBeNull()
 
-            // Real bytes, not an error page: a zip, with macros only in xlsm.
-            const bytes = await readFile(await download.path())
-            expect(bytes.subarray(0, 2).toString('latin1'), format).toBe(
-              ZIP_MAGIC
-            )
-            expect(bytes.includes(MACROS_PART), format).toBe(hasMacros)
-          }
+          // Real bytes, not an error page: a zip, with macros only in xlsm.
+          const bytes = await readFile(await download.path())
+          expect(bytes.subarray(0, 2).toString('latin1'), format).toBe(
+            ZIP_MAGIC
+          )
+          expect(bytes.includes(MACROS_PART), format).toBe(hasMacros)
         }
-      )
-    }
-  )
+      }
+    )
+  })
 
   test.describe(
     'Project summary — metric spreadsheet errors',
