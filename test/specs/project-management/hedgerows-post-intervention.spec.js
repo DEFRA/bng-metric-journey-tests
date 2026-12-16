@@ -516,8 +516,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       test.use({ storageState: STORAGE_STATE })
       test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
 
-      // Hedgerows are Retained, Enhanced and Lost — the backend drops Lost at
-      // import (BMD-531/534), so the page renders exactly two tabs. The cache
+      // Hedgerows are Retained and Enhanced only — a lost hedgerow has no
+      // post-intervention row — so the page renders exactly two tabs. The cache
       // in @utils/summary-projects.js is module state, so this pairing is free
       // whenever project-summary.spec.js has already built it in the same
       // worker — always in CI (workers: 1), never when this file runs alone.

@@ -613,11 +613,11 @@ test.describe('project-management', { tag: '@project-management' }, () => {
   // is the other half of the same gap: `post-intervention-persistence.test.js`
   // asserts only `status` and a numeric `units` per feature (`:64-66`) — none
   // of the `proposed.*` display fields these columns read, no post-intervention
-  // urban tree, and no Lost area parcel persisted as Created.
+  // urban tree.
   //
   // Sole witness, do not delete without a replacement: these tests are the
-  // only place any suite proves a real uploaded area habitat, a Lost->Created
-  // parcel or a post-intervention urban tree reaches this grid. Adding those
+  // only place any suite proves a real uploaded area habitat or a
+  // post-intervention urban tree reaches this grid. Adding those
   // assertions to post-intervention-persistence.test.js would cover the data
   // half; the rendering half (column wiring, client-side sort, scrolling, the
   // Ref click) stays here regardless. See the Backend coverage proposals in

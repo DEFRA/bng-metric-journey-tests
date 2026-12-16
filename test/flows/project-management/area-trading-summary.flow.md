@@ -32,7 +32,7 @@ Added by **BMD-1024** (frontend PR#332, 2026-09-28). The links into it came from
 
   **Low distinctiveness** (only when a Low habitat is present) — `<h2>`, three tiles ("Low distinctiveness net change in units", "Medium units available to offset low distinctiveness deficit", "Cumulative surplus of units", each `{n} units`; the cumulative tile also carries the Low status tag — BMD-1029, frontend PR#387, 2026-10-14), then one grid with "Broad habitat" / "Habitat type" / "On-site unit change" and a "Total on-site unit change" row.
 
-  **Display rounding vs. the verdict.** Values render to 2 dp, but the statuses are decided by the backend on full precision. A Medium deficit of a fraction of a unit therefore reads **"0.00 units" beside a red "Not met"** (seen with the IGGI fixture pair). That is the AC's `< 0` rule working, not a bug — but a test pinning "0.00 ⇒ Met" would be wrong.
+  **Display rounding vs. the verdict.** Values render to 2 dp, but the statuses are decided by the backend on full precision. A Medium deficit of a fraction of a unit therefore reads **"0.00 units" beside a red "Not met"**. That is the AC's `< 0` rule working, not a bug — but a test pinning "0.00 ⇒ Met" would be wrong.
 
 - **On success:** Renders with page title "Area habitats trading summary - {serviceName}"
 - **On error:**
@@ -56,21 +56,21 @@ Added by **BMD-1024** (frontend PR#332, 2026-09-28). The links into it came from
 
 Added 2026-10-02 by `/validate-ac-automated` against the BMD-1024 ACs — `test/specs/project-management/area-trading-summary.spec.js` (domain tag `@project-management`).
 
-The frontend unit suite covers every AC (`area-trading-summary/controller.test.js`, plus `unit-type-navigation.test.js`) — all against a **mocked** backend handed the worked-example literal. The backend and the engine cover the arithmetic (`bng-library` `area-trading-rules.worked-example.test.mjs`, backend `area-trading-rule-statuses.test.js`, `enrich-post-intervention-area-trading-rules.test.js`) — on synthetic input. No suite showed that a **real upload** produces the figures this page renders, which is what the journey tests are for: one witness per data family, from two shared fixture pairs.
+The frontend unit suite covers every AC (`area-trading-summary/controller.test.js`, plus `unit-type-navigation.test.js`) — all against a **mocked** backend handed the worked-example literal. The backend and the engine cover the arithmetic (`bng-library` `area-trading-rules.worked-example.test.mjs`, backend `area-trading-rule-statuses.test.js`, `enrich-post-intervention-area-trading-rules.test.js`) — on synthetic input. No suite showed that a **real upload** produces the figures this page renders, which is what the journey tests are for: one witness per data family, from two shared BNG Service template projects (`@utils/run-projects.js`).
 
-| Test                        | Fixture pair   | Data family witnessed                                                                                                                                    |
-| --------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Nav, heading, upload button | higher-deficit | page furniture on this page's own controller                                                                                                             |
-| Status grid                 | higher-deficit | `tradingRuleStatuses.areaHabitats.medium` / `.low`                                                                                                       |
-| Medium deficit tile         | higher-deficit | `figures.medium.deficit`                                                                                                                                 |
-| Broad-habitat grid          | higher-deficit | `figures.habitatTypes` + `figures.medium.broadHabitats`                                                                                                  |
-| Low tiles + grid            | higher-deficit | `figures.low.*`, `figures.medium.surplus`                                                                                                                |
-| Intertidal grid             | IGGI           | the backend's intertidal merge (sole witness)                                                                                                            |
-| Nav hrefs                   | both           | the page emits them for a real project; see **Nav click witnesses** in [`area-summary.flow.md`](area-summary.flow.md) for the test that clicks each link |
+| Test                        | Fixture                      | Data family witnessed                                                                                                                                    |
+| --------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nav, heading, upload button | higher-deficit               | page furniture on this page's own controller                                                                                                             |
+| Status grid                 | higher-deficit               | `tradingRuleStatuses.areaHabitats.medium` / `.low`                                                                                                       |
+| Medium deficit tile         | higher-deficit               | `figures.medium.deficit`                                                                                                                                 |
+| Broad-habitat grid          | higher-deficit               | `figures.habitatTypes` + `figures.medium.broadHabitats`                                                                                                  |
+| Low tiles + grid            | higher-deficit               | `figures.low.*`, `figures.medium.surplus`                                                                                                                |
+| Intertidal grid             | every-retention              | the backend's intertidal merge (sole witness): the merged grid's shape, and a positive gain that is the group's whole total                              |
+| Nav hrefs                   | higher-deficit, default site | the page emits them for a real project; see **Nav click witnesses** in [`area-summary.flow.md`](area-summary.flow.md) for the test that clicks each link |
 
 Deliberately **not** duplicated (the rule is covered elsewhere and the rendering shape already has a real-data witness here): Medium "Met", Low "Not met" and the 0.00 "Met" tile — variants of the families above.
 
-**After a habitat save (BMD-1136):** the figures and statuses are rewritten by a post-intervention habitat save, not only by an upload. `post-intervention-habitat-details.spec.js` › _save re-runs the trading rules_ saves Created H001 on the higher-deficit post-intervention file, uploaded alone, and reads this page's Medium status go from Not met (−153.69) to Met (0.00), with the area post-intervention tile following. It is the journey's only witness for the save path. The backend rule is in `integration-tests/post-intervention-edit-rules.test.js` (BMD-1136 AC8).
+**After a habitat save (BMD-1136):** the figures and statuses are rewritten by a post-intervention habitat save, not only by an upload. `post-intervention-habitat-details.spec.js` › _save re-runs the trading rules_ saves Created H001 on `trading-higher-deficit-not-covered-from-below.gpkg`, uploaded at the baseline + post-intervention upload, and reads this page's Medium status go from Not met (−153.69) to Met (0.00), with the area post-intervention tile following. It is the journey's only witness for the save path. The backend rule is in `integration-tests/post-intervention-edit-rules.test.js` (BMD-1136 AC8).
 
 ### Entry points (BMD-1025)
 
@@ -99,7 +99,7 @@ AC2 is worth its assertions: the 2026-10-01 manual run caught the area "Post int
 
 ## Fixtures
 
-| Pair                                                                              | Shape                                                                                                                                                               |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `trading-higher-deficit-not-covered-from-below-{baseline,post-intervention}.gpkg` | Medium grassland lost, two Low grasslands enhanced: Medium Not met (−153.69), Low Met (+166.54). Hedgerows, no rivers.                                              |
-| `{Baseline,Post-intervention} - IGGI habitat.gpkg`                                | IGGI (Medium in the engine reference data, despite the file's V.Low column) retained in Intertidal hard structures; has rivers, so Watercourses appears in the nav. |
+| File                                                 | Shape                                                                                                                                                                      |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `trading-higher-deficit-not-covered-from-below.gpkg` | Medium grassland lost, two Low grasslands enhanced: Medium Not met (−153.69), Low Met (+166.54). Hedgerows, no rivers.                                                     |
+| `every-retention.gpkg`                               | IGGI is the Created vertical area habitat V003, a priced gain (+0.07 today) in Intertidal sediment and hard structures. No rivers, so the nav check uses the default site. |

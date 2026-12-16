@@ -87,7 +87,7 @@ but a test that navigates the **UI** now passes through the selection page first
   - `pendingUploadId` missing → redirect to `GET /projects/{id}/upload-baseline-file`
   - Status `rejected` → clear session keys, set empty `baselineValidationErrors` and `baselineValidationErrorsProjectId` in session, redirect to `GET /error-file`
   - Status `ready` + validation invalid + error code is `GPKG_INVALID_FILE` or `GPKG_NOT_A_GEOPACKAGE` → set `uploadError` flash "The selected file must be a GeoPackage (.gpkg)" → redirect to upload form
-  - Status `ready` + validation invalid + **text-value check** (BMD-1175, backend PR#615, 2026-11-11) → the same structured-error branch. It runs right after the format gate and before every feature rule, on legacy and BNG Service template files alike, whatever the service-template flag. `TEXT_TOO_LONG`: a text value over its limit, counted in characters once trimmed (99 for a ref, Parent Ref, Location and every drop-down or filled-in column; 255 for Spatial risk category; 999 for a comment and the other Red Line Boundary details). `VALUE_NOT_ALLOWED`: a drop-down or filled-in value its column's list does not offer (bng-library `TEMPLATE_ALLOWED_VALUES`). A blank (`NULL`, `''`, `Null`) is not checked. Because it runs first, **a fixture built for a later rule must carry only listed words**, or it is refused here instead: legacy Urban Trees take Tree Type `Native` / `Non-native`, Rural or Urban Tree `Urban tree` / `Rural tree` and Category `Existing` / `Newly Planted` (harness PR#222; `rewrite_template_tree_words()` in `test/example-files/fixture-mutations.py`). Both codes use the `list` layout; their copy comes from frontend PR#474.
+  - Status `ready` + validation invalid + **text-value check** (BMD-1175, backend PR#615, 2026-11-11) → the same structured-error branch. It runs right after the format gate and before every feature rule. `TEXT_TOO_LONG`: a text value over its limit, counted in characters once trimmed (99 for a ref, Parent Ref, Location and every drop-down or filled-in column; 255 for Spatial risk category; 999 for a comment and the other Red Line Boundary details). `VALUE_NOT_ALLOWED`: a drop-down or filled-in value its column's list does not offer (bng-library `TEMPLATE_ALLOWED_VALUES`). A blank (`NULL`, `''`, `Null`) is not checked. Because it runs first, **a fixture built for a later rule must carry only listed words**, or it is refused here instead. A value with a list-number prefix (`3. Retained`, `4. Fairly Poor`) is not in the list, so it is refused with `VALUE_NOT_ALLOWED`. Both codes use the `list` layout; their copy comes from frontend PR#474.
   - Status `ready` + validation invalid + other error codes (e.g. `HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE`, `PARCEL_OVERLAPS`, `AREA_PARCELS_OUTSIDE_REDLINE`) → store structured `baselineValidationErrors` and `baselineValidationErrorsProjectId` in session → redirect to `GET /error-file`
   - Status `ready` + validation passes → redirect to `GET /projects/{id}/project-summary` (**changed by BMD-870** — see below)
   - Elapsed > 120 seconds → clear session keys, set `uploadError` flash "The file check timed out. Please try again." → redirect to upload form
@@ -136,9 +136,7 @@ but a test that navigates the **UI** now passes through the selection page first
   **Eligibility problems** (`GPKG_TOO_MANY_FEATURES`, `REDLINE_OUTSIDE_ENGLAND`,
   `REDLINE_AREA_TOO_LARGE`, `HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE`, `IRREPLACEABLE_HABITAT`,
   `BASELINE_NOT_ENHANCEABLE`) are shown **alone**: when one is present, no other problem is.
-  The legacy fixtures built on the shared base data (overlapping parcels, parcel outside
-  redline, self-intersecting redline) carry out-of-scope habitats, so their pages show only the
-  "Service eligibility" section. `SLIVERS_OUTSIDE_REDLINE` is still hidden beside
+  `SLIVERS_OUTSIDE_REDLINE` is still hidden beside
   `AREA_PARCELS_OUTSIDE_REDLINE`.
 
   Removed by BMD-1110: the GOV.UK error summary, the "Upload a different file" button, the
@@ -181,24 +179,6 @@ Observed changes, both confirmed on 2026-09-01:
 **The file is still rejected in both cases.** What disappeared is a consequence of the root cause, not the rejection — arguably an improvement, since the user saw a cascade where there was one fault. Worth confirming with the team that it was intended, because it was never called out in the PR.
 
 **Testing impact.** A rejection test that asserts the _number_ of errors, or the intro's "errors", can see it change to "error" without the upload becoming any more valid. Since BMD-1110 the drop-out page has one layout. Assert the root-cause message rather than a derived one.
-
----
-
-### A baseline upload ignores Created rows — BMD-1056/BMD-1066 `[IMPLEMENTED]`
-
-Since backend PR#478 (2026-10-13) a baseline file is read as the baseline side of a combined
-file: every row whose `Retention Category` is **Created** is skipped, because a Created habitat
-has no pre-development baseline (`isBaselineRow` in `src/services/upload/baseline-rows.js`).
-Every other row is kept, including one whose Baseline type is blank or a placeholder, so the
-user can complete it.
-
-So a baseline fixture that carries a `Retention Category` column stores fewer features than it
-has rows. `Baseline - no hedgerows.gpkg` has 50 habitats, 7 of them Created, so the area
-baseline lists **43** habitats plus 25 trees = **68** rows, not 75.
-
-The opposite direction is in
-[`upload-post-intervention-file.flow.md`](../upload-post-intervention/upload-post-intervention-file.flow.md):
-a post-intervention upload now derives and **replaces** the baseline.
 
 ---
 
@@ -270,7 +250,7 @@ Two consequences for tests:
   `Baseline - area sum mismatch.gpkg`) was retired in the integration-overlap workshop;
   both fixtures were removed with it.
 - **`AREA_PARCELS_TOO_SMALL` is never shown alone.** The only fixture,
-  `Baseline - parcel too small.gpkg`, leaves the shortfall uncompensated, so
+  `parcel-too-small-baseline.gpkg`, leaves the shortfall uncompensated, so
   `AREA_SUM_MISMATCH` co-fires. Since BMD-1110 the page shows "H002 is smaller than 1 square
   metre." under "Habitat parcels" and the area mismatch under "Red line boundary"; it no
   longer gives the parcel's measured area. Covered at journey level; the rule itself is
@@ -299,11 +279,11 @@ The copy for both dropouts comes from the BMD-1110 dropout spreadsheet (frontend
   `extract-post-intervention.test.js`.
 - The journey suite carries one real-file upload per dropout code. These are the only
   tests that show a real file reaching the page:
-  - `HABITAT_REF_INVALID_CHARACTERS` → `Baseline - habitat ref invalid UTF-8 bytes.gpkg`
-  - `HABITAT_REF_MISSING` → `Baseline - missing habitat refs on every layer.gpkg`, which
-    also proves the collation: four habitats on three layers give one error
-  - duplicates allowed → `Baseline - duplicate habitat ref.gpkg`, which now uploads
-- Trim and truncate are checked on the details pages, in
+  - `HABITAT_REF_INVALID_CHARACTERS` → `habitat-ref-invalid-characters.gpkg`
+  - `HABITAT_REF_MISSING` → `missing-habitat-ref-every-layer.gpkg`, which also proves the
+    collation: an area habitat, a hedgerow and a watercourse give one error
+  - duplicates allowed → `duplicate-habitat-ref.gpkg`, which uploads and lists both
+- Trim and the 99-character limit are checked on the details pages (`long-and-padded-refs-baseline.gpkg`), in
   `test/specs/habitat-details/baseline-habitat-details.spec.js`.
 - The grid display (first 10 characters, then "…") is checked in
   `test/flows/project-management/area-baseline.flow.md`.
@@ -314,13 +294,13 @@ Backend PR#476 (2026-10-13) normalises each habitat's attributes **after** valid
 
 | Field                                                              | Rule                                                                                                                                          |
 | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Broad habitat, habitat type, condition (every layer)               | Blank, missing or not in the engine reference data → saved as `null`. A condition prefix is stripped first                                    |
+| Broad habitat, habitat type, condition (every layer)               | Blank, missing or not in the engine reference data → saved as `null`                                                                          |
 | Watercourse and riparian encroachment                              | Blank, missing or unrecognised → `null`. It no longer counts as "no encroachment, ×1", so the feature is Incomplete and its units are cleared |
 | Null broad habitat (area habitats, trees)                          | Also nulls the habitat type                                                                                                                   |
 | Null habitat type                                                  | Also nulls condition, plus both encroachments on watercourses                                                                                 |
 | Null habitat type on the proposed side of a Post intervention file | Also nulls strategic significance, advance years and delay years                                                                              |
 
-A post-intervention file gets the same normalisation on both its `baseline` and `proposed` sides. Whether a type is valid for its broad habitat is a separate check (BMD-1060). Logging the nulled values is deferred to BMD-1072. Covered by backend `normalise-imported-attributes.test.js` and `integration-tests/import-attributes.test.js` (real files, never rendered). One journey test shows what the user sees: `watercourses-baseline.spec.js`, "blank encroachment on import", using `Baseline - blank riparian encroachment.gpkg`. Since BMD-1175 an unrecognised encroachment is refused at upload with `VALUE_NOT_ALLOWED`, so only a blank one reaches this normalisation. The upload is accepted, and the watercourse has no units and an empty select (see [watercourses-baseline.flow.md](../project-management/watercourses-baseline.flow.md)). The other layers and the Post intervention side run through the same normaliser function, so they are variants with no journey test of their own.
+A post-intervention file gets the same normalisation on both its `baseline` and `proposed` sides. Whether a type is valid for its broad habitat is a separate check (BMD-1060). Logging the nulled values is deferred to BMD-1072. Covered by backend `normalise-imported-attributes.test.js` and `integration-tests/import-attributes.test.js` (real files, never rendered). One journey test shows what the user sees: `watercourses-baseline.spec.js`, "blank encroachment on import", using `baseline-incomplete-every-layer-baseline.gpkg` (R007 has a blank riparian encroachment). Since BMD-1175 an unrecognised encroachment is refused at upload with `VALUE_NOT_ALLOWED`, so only a blank one reaches this normalisation. The upload is accepted, and the watercourse has no units and an empty select (see [watercourses-baseline.flow.md](../project-management/watercourses-baseline.flow.md)). The other layers and the Post intervention side run through the same normaliser function, so they are variants with no journey test of their own.
 
 ---
 
