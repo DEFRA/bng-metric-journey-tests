@@ -392,7 +392,7 @@ Every GET step below shares this contract, so it is stated once rather than repe
   `pi-habitat-details-created.njk` (BMD-736, frontend PR#180), which was deleted.
 - **Backend endpoints:** shared GET contract, plus `GET /reference/area-creation` (backend
   PR#539) for the dropdown options and derived values, cached in the frontend process
-- **Description:** A form with H1 = parcel ref and caption = project name, an **"Upload
+- **Description:** A form with H1 = habitat reference and caption = project name, an **"Upload
   file"** button in the header (to the upload-file page) and a GOV.UK error summary when
   Step 11 re-renders it with errors. Values come from `feature.proposed`.
   - **Section 1 — "Post-intervention habitat details":** a **Habitat reference** text input,

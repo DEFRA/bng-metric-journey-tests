@@ -258,9 +258,9 @@ Two consequences for tests:
 
 ### Habitat reference rules — BMD-1058 `[IMPLEMENTED]`
 
-Backend PR#475 and frontend PR#375 (2026-10-09) changed how the Parcel Ref is handled on
-the area habitat, hedgerow and watercourse layers. Urban trees keep their own Tree Ref and
-are not checked. The rules are the same for a post-intervention file.
+Backend PR#475 and frontend PR#375 (2026-10-09) changed how the Habitat Ref is handled on
+the area habitat, hedgerow and watercourse layers. Individual trees have a Habitat Ref too,
+but it is not checked. The rules are the same for a post-intervention file.
 
 | Rule                             | Outcome                                                                                                                                                                                                                                                                                                     |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
