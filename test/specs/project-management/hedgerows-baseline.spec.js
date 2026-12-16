@@ -3,9 +3,9 @@ import { HEDGEROWS_TRADING_SUMMARY_PATH } from '@pages/hedgerows-trading-summary
 import { STORAGE_STATE, skipInE2e } from '@utils/env.js'
 import { uploadFileHref } from '@utils/upload-file-navigation.js'
 import {
-  getRunAllUnitTypesProject,
-  getRunHedgerowTradingMetProject,
-  getRunNoWatercoursesProject
+  getAreaTradingDeficitBaselineProject,
+  getDefaultSiteBaselineProject,
+  getTradingAllMetProject
 } from '@utils/run-projects.js'
 import { expectStatusTag, STATUS_MET } from '@utils/unit-type-tiles.js'
 import {
@@ -90,7 +90,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     let project
     test.beforeAll(async ({ browser }) => {
-      project = await getRunAllUnitTypesProject(browser)
+      project = await getDefaultSiteBaselineProject(browser)
     })
 
     // `hedgerows-baseline/controller.test.js` covers this page through the
@@ -276,7 +276,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunAllUnitTypesProject(browser)
+        project = await getDefaultSiteBaselineProject(browser)
       })
 
       // The unit suite covers all of this against mocked `wreck` literals,
@@ -395,7 +395,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       // this project.
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunNoWatercoursesProject(browser)
+        project = await getAreaTradingDeficitBaselineProject(browser)
       })
 
       // The other half of AC3's condition. `projectHasHabitatData` is called
@@ -429,7 +429,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunAllUnitTypesProject(browser)
+        project = await getDefaultSiteBaselineProject(browser)
       })
 
       // BMD-859 AC2. Sole witness for this route: project-summary.spec.js:984
@@ -505,7 +505,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         hedgerowsBaselinePage,
         browser
       }) => {
-        const project = await getRunHedgerowTradingMetProject(browser)
+        const project = await getTradingAllMetProject(browser)
         await hedgerowsBaselinePage.open(project.id)
 
         await expectStatusTag(
@@ -521,7 +521,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         hedgerowsBaselinePage,
         browser
       }) => {
-        const project = await getRunHedgerowTradingMetProject(browser)
+        const project = await getTradingAllMetProject(browser)
         await hedgerowsBaselinePage.open(project.id)
 
         const tradingSummaryHref = `/projects/${project.id}/${HEDGEROWS_TRADING_SUMMARY_PATH}`

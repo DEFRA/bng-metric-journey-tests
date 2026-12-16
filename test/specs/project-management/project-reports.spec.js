@@ -1,7 +1,7 @@
 import { test, expect } from '@fixtures'
 import { STORAGE_STATE, skipInE2e } from '@utils/env.js'
 import { describeRoleEnforcement } from '@utils/access-checks.js'
-import { getRunBaselineProject } from '@utils/run-projects.js'
+import { getSmallSiteBaselineProject } from '@utils/run-projects.js'
 import { REPORTS } from '@utils/unit-type-labels.js'
 import {
   expectedReportFilename,
@@ -30,7 +30,7 @@ const V4_PROJECT_ID = '00000000-0000-4000-8000-000000000000'
 // The site report PDF route is still served, with no link to it, so its
 // response and role gate are still witnessed here, by its address.
 //
-// READ-ONLY: `getRunBaselineProject` is the shared baseline-only project, shared with the other specs through
+// READ-ONLY: `getSmallSiteBaselineProject` is the shared baseline-only project, shared with the other specs through
 // @utils/run-projects.js, so in CI (one worker) this file costs no extra
 // upload. Serial so the shared build happens once.
 test.describe('project-management', { tag: '@project-management' }, () => {
@@ -42,7 +42,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     let project
     test.beforeAll(async ({ browser }) => {
-      project = await getRunBaselineProject(browser)
+      project = await getSmallSiteBaselineProject(browser)
     })
 
     test(
@@ -79,7 +79,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     let project
     test.beforeAll(async ({ browser }) => {
-      project = await getRunBaselineProject(browser)
+      project = await getSmallSiteBaselineProject(browser)
     })
 
     // Witness for the frontend's filename override reaching a real response.

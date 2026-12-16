@@ -7,7 +7,7 @@ import {
 } from '@utils/env.js'
 import { setupProject } from '@utils/project-helpers.js'
 import { uploadFileHref } from '@utils/upload-file-navigation.js'
-import { getRunBaselineProject } from '@utils/run-projects.js'
+import { getSmallSiteBaselineProject } from '@utils/run-projects.js'
 import {
   describeRoleEnforcement,
   describeUnauthenticatedAccess
@@ -90,7 +90,7 @@ test.describe('upload-file', { tag: '@upload-file' }, () => {
       let project
       test.beforeAll(async ({ browser }) => {
         test.setTimeout(UPLOAD_TIMEOUT + 60_000)
-        project = await getRunBaselineProject(browser)
+        project = await getSmallSiteBaselineProject(browser)
       })
 
       // BMD-850 AC11/AC12: both links must return the user to the page that

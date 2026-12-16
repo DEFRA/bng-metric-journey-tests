@@ -2,9 +2,9 @@ import { test, expect } from '@fixtures'
 import { STORAGE_STATE, skipInE2e } from '@utils/env.js'
 import { uploadFileHref } from '@utils/upload-file-navigation.js'
 import {
-  getRunAllUnitTypesPostInterventionProject,
-  getRunAreaTradingDeficitProject,
-  getRunIntertidalTradingProject
+  getAreaTradingDeficitProject,
+  getDefaultSiteProject,
+  getEveryVerticalRetentionProject
 } from '@utils/run-projects.js'
 import {
   AREA_HABITATS,
@@ -67,7 +67,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     let project
     test.beforeAll(async ({ browser }) => {
-      project = await getRunAreaTradingDeficitProject(browser)
+      project = await getAreaTradingDeficitProject(browser)
     })
 
     // Followed from the results link rather than opened by URL, so the entry
@@ -288,7 +288,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     let project
     test.beforeAll(async ({ browser }) => {
-      project = await getRunIntertidalTradingProject(browser)
+      project = await getEveryVerticalRetentionProject(browser)
     })
 
     // Sole witness for the intertidal merge on real data. The engine merges the
@@ -341,8 +341,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       async ({ areaTradingSummaryPage, browser }) => {
         // every-retention.gpkg has no watercourses, so this uses the default
         // site.
-        const withWatercourses =
-          await getRunAllUnitTypesPostInterventionProject(browser)
+        const withWatercourses = await getDefaultSiteProject(browser)
         await areaTradingSummaryPage.open(withWatercourses.id)
 
         await expect(

@@ -1,6 +1,6 @@
 import { test, expect } from '@fixtures'
 import { STORAGE_STATE, skipInE2e } from '@utils/env.js'
-import { getRunAllUnitTypesPostInterventionProject } from '@utils/run-projects.js'
+import { getDefaultSiteProject } from '@utils/run-projects.js'
 
 const E2E_SKIP_REASON = 'Requires stub auth — not available in e2e mode'
 
@@ -128,7 +128,7 @@ test.describe(
       browser,
       areaBaselinePage
     }) => {
-      const project = await getRunAllUnitTypesPostInterventionProject(browser)
+      const project = await getDefaultSiteProject(browser)
       await areaBaselinePage.open(project.id)
 
       await expectEveryRowAddsUp(areaBaselinePage, 'ha')
@@ -138,7 +138,7 @@ test.describe(
       browser,
       hedgerowsBaselinePage
     }) => {
-      const project = await getRunAllUnitTypesPostInterventionProject(browser)
+      const project = await getDefaultSiteProject(browser)
       await hedgerowsBaselinePage.open(project.id)
 
       await expectEveryRowAddsUp(hedgerowsBaselinePage, 'km')
@@ -148,7 +148,7 @@ test.describe(
       browser,
       watercoursesBaselinePage
     }) => {
-      const project = await getRunAllUnitTypesPostInterventionProject(browser)
+      const project = await getDefaultSiteProject(browser)
       await watercoursesBaselinePage.open(project.id)
 
       await expectEveryRowAddsUp(watercoursesBaselinePage, 'km', {
@@ -182,7 +182,7 @@ test.describe(
       browser,
       areaBaselinePage
     }) => {
-      const project = await getRunAllUnitTypesPostInterventionProject(browser)
+      const project = await getDefaultSiteProject(browser)
       await areaBaselinePage.open(project.id)
 
       await expectSortsByUnits(areaBaselinePage, 'retained')
@@ -192,7 +192,7 @@ test.describe(
       browser,
       hedgerowsBaselinePage
     }) => {
-      const project = await getRunAllUnitTypesPostInterventionProject(browser)
+      const project = await getDefaultSiteProject(browser)
       await hedgerowsBaselinePage.open(project.id)
 
       await expectSortsByUnits(hedgerowsBaselinePage, 'enhanced')
@@ -202,7 +202,7 @@ test.describe(
       browser,
       watercoursesBaselinePage
     }) => {
-      const project = await getRunAllUnitTypesPostInterventionProject(browser)
+      const project = await getDefaultSiteProject(browser)
       await watercoursesBaselinePage.open(project.id)
 
       await expectSortsByUnits(watercoursesBaselinePage, 'lost')

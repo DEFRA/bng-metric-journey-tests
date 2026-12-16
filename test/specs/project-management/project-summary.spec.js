@@ -16,26 +16,22 @@ import {
 } from '@utils/access-checks.js'
 import { setupProject } from '@utils/project-helpers.js'
 import {
-  getRunAllUnitTypesPostInterventionProject,
-  getRunAllUnitTypesProject,
-  getRunAreaGainProject,
-  getRunAreaTradingOnlyMetProject,
-  getRunAreaTreesBaselineProject,
-  getRunHedgerowGainProject,
-  getRunHedgerowOneBandFailingProject,
-  getRunHedgerowTradingMetProject,
-  getRunNoHedgerowsBaselineProject,
-  getRunNoHedgerowsPostInterventionProject,
-  getRunNoWatercoursesPostInterventionProject,
-  getRunNoWatercoursesProject,
-  getRunTargetMetProject,
-  getRunWatercourseGainProject,
-  getRunWatercourseTradingMetProject,
-  getServiceTemplateAdvanceAndDelayEveryLayerProject,
-  getServiceTemplateIncompleteBaselineProject,
-  getServiceTemplateNetGainMetProject,
-  getServiceTemplateWatercourseBelowTargetProject,
-  getServiceTemplateWatercourseUnitLossProject
+  getAdvanceAndDelayEveryLayerProject,
+  getAreaTradingDeficitBaselineProject,
+  getAreaTradingDeficitProject,
+  getBaselineStageIncompleteProject,
+  getDataCompleteProject,
+  getDefaultSiteBaselineProject,
+  getDefaultSiteProject,
+  getNetGainMetProject,
+  getNoRetainedAreaProject,
+  getTradingAllMetProject,
+  getVeryLowHedgerowLostProject,
+  getWatercourseDegradedBaselineProject,
+  getWatercourseDegradedProject,
+  getWatercourseEnhancedShorterProject,
+  getWatercourseEnhancementUnitLossProject,
+  getWatercoursesCreatedOnlyProject
 } from '@utils/run-projects.js'
 import { openPiTabFor } from '@utils/post-intervention-grid.js'
 import {
@@ -73,7 +69,7 @@ const WATERCOURSES = 'Watercourses'
 const UNIT_TYPES = [AREA_HABITATS, HEDGEROWS, WATERCOURSES]
 
 // BMD-854 made the unit-type sections conditional on the project having data
-// for that type. Every describe built on `getRunNoHedgerowsBaselineProject`
+// for that type. Every describe built on `getWatercourseDegradedBaselineProject`
 // sees these two sections and no Hedgerows one: it is the degraded
 // watercourse's baseline-stage file, one area habitat and four watercourses,
 // no hedgerows.
@@ -414,7 +410,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     let project
     test.beforeAll(async ({ browser }) => {
-      project = await getRunNoHedgerowsBaselineProject(browser)
+      project = await getWatercourseDegradedBaselineProject(browser)
     })
 
     // BMD-854 (frontend PR#237, 2026-08-25) made the unit-type sections
@@ -497,7 +493,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         projectSummaryPage,
         browser
       }) => {
-        const project = await getRunNoWatercoursesProject(browser)
+        const project = await getAreaTradingDeficitBaselineProject(browser)
         await projectSummaryPage.open(project.id)
 
         // The mirror of the no-hedgerows case in "page content": the same rule
@@ -514,7 +510,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         projectSummaryPage,
         browser
       }) => {
-        const project = await getRunNoHedgerowsPostInterventionProject(browser)
+        const project = await getWatercourseDegradedProject(browser)
         await projectSummaryPage.open(project.id)
 
         // The project really does carry post-intervention data — the tile
@@ -539,8 +535,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         projectSummaryPage,
         browser
       }) => {
-        const project =
-          await getRunNoWatercoursesPostInterventionProject(browser)
+        const project = await getAreaTradingDeficitProject(browser)
         await projectSummaryPage.open(project.id)
 
         await expect(
@@ -582,7 +577,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunNoHedgerowsBaselineProject(browser)
+        project = await getWatercourseDegradedBaselineProject(browser)
       })
 
       test('post-intervention is zero and net unit change negates the baseline for every unit type', async ({
@@ -649,7 +644,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         projectSummaryPage,
         areaBaselinePage
       }) => {
-        const treesProject = await getRunAreaTreesBaselineProject(browser)
+        const treesProject = await getDefaultSiteBaselineProject(browser)
         await projectSummaryPage.open(treesProject.id)
         const summaryAreaUnits = await projectSummaryPage.tileValue(
           AREA_HABITATS,
@@ -699,7 +694,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunAllUnitTypesProject(browser)
+        project = await getDefaultSiteBaselineProject(browser)
       })
 
       // Sole witness that `hedgerowsTotal` reaches the page from a real upload.
@@ -767,7 +762,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunAllUnitTypesPostInterventionProject(browser)
+        project = await getDefaultSiteProject(browser)
       })
 
       test(
@@ -1014,7 +1009,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunHedgerowGainProject(browser)
+        project = await getNoRetainedAreaProject(browser)
       })
 
       // The baseline has no hedgerows and the post-intervention file does, so
@@ -1072,7 +1067,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       // (baseline-persistence.test.js:51, post-intervention-persistence.test.js:40).
       //
       // Do not delete without moving these assertions onto another
-      // project-summary test built on getRunWatercourseGainProject.
+      // project-summary test built on getWatercoursesCreatedOnlyProject.
       test('watercourses gained from a zero baseline render the same variant', async ({
         projectSummaryPage,
         browser
@@ -1081,7 +1076,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         // the same project, and the cache keeps it per worker, so whichever
         // of the two runs first pays for the upload and the other reuses it —
         // the suite spends one build either way, not two.
-        const watercourseProject = await getRunWatercourseGainProject(browser)
+        const watercourseProject =
+          await getWatercoursesCreatedOnlyProject(browser)
         await projectSummaryPage.open(watercourseProject.id)
 
         await expectPostInterventionOnlySuppressedTiles(
@@ -1119,7 +1115,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         projectSummaryPage,
         browser
       }) => {
-        const project = await getRunAreaGainProject(browser)
+        const project = await getTradingAllMetProject(browser)
         await projectSummaryPage.open(project.id)
 
         const percentage = await expectStatusMatchesPercentage(
@@ -1137,7 +1133,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         projectSummaryPage,
         browser
       }) => {
-        const project = await getRunTargetMetProject(browser)
+        const project = await getTradingAllMetProject(browser)
         await projectSummaryPage.open(project.id)
 
         for (const label of [HEDGEROWS, WATERCOURSES]) {
@@ -1158,8 +1154,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         projectSummaryPage,
         browser
       }) => {
-        const project =
-          await getServiceTemplateWatercourseBelowTargetProject(browser)
+        const project = await getWatercourseEnhancedShorterProject(browser)
         await projectSummaryPage.open(project.id)
 
         const percentage = await expectStatusMatchesPercentage(
@@ -1204,7 +1199,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         projectSummaryPage,
         browser
       }) => {
-        const project = await getRunAllUnitTypesPostInterventionProject(browser)
+        const project = await getDefaultSiteProject(browser)
         await projectSummaryPage.open(project.id)
 
         await expectStatusTag(
@@ -1217,7 +1212,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         projectSummaryPage,
         browser
       }) => {
-        const project = await getRunAreaGainProject(browser)
+        const project = await getTradingAllMetProject(browser)
         await projectSummaryPage.open(project.id)
 
         await expectStatusTag(
@@ -1242,7 +1237,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         projectSummaryPage,
         browser
       }) => {
-        const project = await getRunAreaGainProject(browser)
+        const project = await getTradingAllMetProject(browser)
         await projectSummaryPage.open(project.id)
 
         await expect(
@@ -1262,7 +1257,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         projectSummaryPage,
         browser
       }) => {
-        const project = await getServiceTemplateNetGainMetProject(browser)
+        const project = await getNetGainMetProject(browser)
         await projectSummaryPage.open(project.id)
 
         const percentage = await expectStatusMatchesPercentage(
@@ -1285,7 +1280,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         projectSummaryPage,
         browser
       }) => {
-        const project = await getRunNoHedgerowsBaselineProject(browser)
+        const project = await getWatercourseDegradedBaselineProject(browser)
         await projectSummaryPage.open(project.id)
 
         await expect(
@@ -1329,7 +1324,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         projectSummaryPage,
         browser
       }) => {
-        const project = await getRunWatercourseTradingMetProject(browser)
+        const project = await getNetGainMetProject(browser)
         await projectSummaryPage.open(project.id)
 
         await expectStatusTag(
@@ -1356,7 +1351,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         projectSummaryPage,
         browser
       }) => {
-        const project = await getRunAreaTradingOnlyMetProject(browser)
+        const project = await getDataCompleteProject(browser)
         await projectSummaryPage.open(project.id)
 
         await expectStatusTag(
@@ -1392,7 +1387,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         projectSummaryPage,
         browser
       }) => {
-        const project = await getRunHedgerowTradingMetProject(browser)
+        const project = await getTradingAllMetProject(browser)
         await projectSummaryPage.open(project.id)
 
         await expectStatusTag(
@@ -1419,7 +1414,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         projectSummaryPage,
         browser
       }) => {
-        const project = await getRunHedgerowOneBandFailingProject(browser)
+        const project = await getVeryLowHedgerowLostProject(browser)
         await projectSummaryPage.open(project.id)
 
         await expectStatusTag(
@@ -1435,7 +1430,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         projectSummaryPage,
         browser
       }) => {
-        const project = await getRunAreaTradingOnlyMetProject(browser)
+        const project = await getDataCompleteProject(browser)
         await projectSummaryPage.open(project.id)
 
         await expectStatusTag(
@@ -1461,7 +1456,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunNoHedgerowsBaselineProject(browser)
+        project = await getWatercourseDegradedBaselineProject(browser)
       })
 
       // BMD-870 scoped out the trading-rules clickthrough, the drill-down
@@ -1596,7 +1591,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunNoHedgerowsBaselineProject(browser)
+        project = await getWatercourseDegradedBaselineProject(browser)
       })
 
       test('"Upload file" opens the file-type selection page, whose Back returns to the summary', async ({
@@ -1727,7 +1722,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       }) => {
         test.setTimeout(UPLOAD_TIMEOUT + 60_000)
 
-        const { id, name } = await getRunNoHedgerowsBaselineProject(browser)
+        const { id, name } =
+          await getWatercourseDegradedBaselineProject(browser)
 
         const otherContext = await browser.newContext({
           storageState: NO_PROJECTS_STORAGE_STATE,
@@ -1834,8 +1830,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         watercoursesBaselinePage,
         browser
       }) => {
-        const project =
-          await getServiceTemplateIncompleteBaselineProject(browser)
+        const project = await getBaselineStageIncompleteProject(browser)
         await projectSummaryPage.open(project.id)
 
         // AC2: baseline rows first, area then hedgerows then watercourses, then
@@ -1893,8 +1888,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           }
           // Its project is built for it alone, so this test always uploads.
           test.setTimeout(UPLOAD_TIMEOUT + 60_000)
-          const project =
-            await getServiceTemplateAdvanceAndDelayEveryLayerProject(browser)
+          const project = await getAdvanceAndDelayEveryLayerProject(browser)
           await projectSummaryPage.open(project.id)
 
           // AC2, AC4: the six rows in order, each "record" for one, then
@@ -1962,8 +1956,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         browser
       }) => {
         test.setTimeout(UPLOAD_TIMEOUT + 60_000)
-        const project =
-          await getServiceTemplateWatercourseUnitLossProject(browser)
+        const project = await getWatercourseEnhancementUnitLossProject(browser)
         await projectSummaryPage.open(project.id)
 
         // BMD-1073 AC1, BMD-1229: R006's error row comes before every other
@@ -2079,7 +2072,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     let project
     test.beforeAll(async ({ browser }) => {
-      project = await getRunNoHedgerowsBaselineProject(browser)
+      project = await getWatercourseDegradedBaselineProject(browser)
     })
 
     test(

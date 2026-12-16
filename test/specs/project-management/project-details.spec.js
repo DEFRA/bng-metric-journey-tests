@@ -9,7 +9,7 @@ import {
   skipInE2e
 } from '@utils/env.js'
 import { buildPostInterventionOnlyProject } from '@utils/summary-projects.js'
-import { getRunAllUnitTypesPostInterventionProject } from '@utils/run-projects.js'
+import { getDefaultSiteProject } from '@utils/run-projects.js'
 import { DEFAULT_SITE } from '@utils/service-template-files.js'
 import { CreateProjectFlow } from '@flows/project-management/create-project.flow.js'
 import { ProjectDashboardPage } from '@pages/project-dashboard.page.js'
@@ -380,7 +380,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       let project
 
       test.beforeAll(async ({ browser }) => {
-        project = await getRunAllUnitTypesPostInterventionProject(browser)
+        project = await getDefaultSiteProject(browser)
       })
 
       // BMD-849 AC1 and AC9. Sole witness that a real page's nav link carries

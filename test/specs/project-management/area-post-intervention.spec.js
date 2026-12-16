@@ -2,17 +2,16 @@ import { test, expect } from '@fixtures'
 import { score, unitsTolerance } from '@utils/grid-values.js'
 import { STORAGE_STATE, skipInE2e } from '@utils/env.js'
 import {
-  getRunAllUnitTypesPostInterventionProject,
-  getRunAreaInterventionTypesProject,
-  getRunNoRetainedAreaProject,
-  getRunRetainedSignificanceProject,
-  getRunTreesPostInterventionProject,
-  getServiceTemplateAdvanceAndDelayEveryLayerProject,
-  getServiceTemplateAreaSignificanceBlankProject,
-  getServiceTemplateCreatedIncompleteProject,
-  getServiceTemplateHedgerowInvalidEnhancementProject,
-  getServiceTemplateIncompleteEnhancementsProject,
-  getServiceTemplateLongRefsProject
+  getAdvanceAndDelayEveryLayerProject,
+  getAreaCreatedIncompleteProject,
+  getAreaEnhancedIncompleteProject,
+  getAreaEnhancedSignificanceBlankProject,
+  getBaselineSignificanceHighProject,
+  getDefaultSiteProject,
+  getHedgerowInvalidEnhancementProject,
+  getLongAndPaddedRefsProject,
+  getNoRetainedAreaProject,
+  getTreeSizesProject
 } from '@utils/run-projects.js'
 import { openPiTabFor } from '@utils/post-intervention-grid.js'
 import {
@@ -439,7 +438,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       // project-summary.spec.js and the BMD-997 describe below.
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunAllUnitTypesPostInterventionProject(browser)
+        project = await getDefaultSiteProject(browser)
       })
 
       // AC4 and AC9. The `returnUrl` is built per page from the factory's
@@ -589,7 +588,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         browser,
         areaPostInterventionPage
       }) => {
-        const gainProject = await getRunNoRetainedAreaProject(browser)
+        const gainProject = await getNoRetainedAreaProject(browser)
         const grid = areaPostInterventionPage
         await grid.open(gainProject.id)
 
@@ -638,11 +637,10 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       let manyRowProject
       let retainedSignificanceProject
       test.beforeAll(async ({ browser }) => {
-        project = await getRunAreaInterventionTypesProject(browser)
-        manyRowProject =
-          await getRunAllUnitTypesPostInterventionProject(browser)
+        project = await getDefaultSiteProject(browser)
+        manyRowProject = await getDefaultSiteProject(browser)
         retainedSignificanceProject =
-          await getRunRetainedSignificanceProject(browser)
+          await getBaselineSignificanceHighProject(browser)
       })
 
       // AC1, AC4a, AC5, AC7 — the only tab with a Condition column and no
@@ -950,7 +948,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunAreaInterventionTypesProject(browser)
+        project = await getDefaultSiteProject(browser)
       })
 
       test('Enhanced and Created habitats carry a Low or High strategic significance, and never Medium', async ({
@@ -1034,7 +1032,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunTreesPostInterventionProject(browser)
+        project = await getTreeSizesProject(browser)
       })
 
       test('AC1/AC3 — each individual tree shows the area for its size band and a calculated unit value', async ({
@@ -1114,13 +1112,10 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       let watercourseProject
       test.beforeAll(async ({ browser }) => {
         createdIncompleteProject =
-          await getServiceTemplateCreatedIncompleteProject(browser)
-        areaProject =
-          await getServiceTemplateIncompleteEnhancementsProject(browser)
-        hedgerowProject =
-          await getServiceTemplateHedgerowInvalidEnhancementProject(browser)
-        watercourseProject =
-          await getServiceTemplateAdvanceAndDelayEveryLayerProject(browser)
+          await getAreaCreatedIncompleteProject(browser)
+        areaProject = await getAreaEnhancedIncompleteProject(browser)
+        hedgerowProject = await getHedgerowInvalidEnhancementProject(browser)
+        watercourseProject = await getAdvanceAndDelayEveryLayerProject(browser)
       })
 
       test('each grid tags a Complete row grey and an Incomplete row blue, with no status in the totals', async ({
@@ -1234,7 +1229,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         areaPostInterventionPage
       }) => {
         const blankProject =
-          await getServiceTemplateAreaSignificanceBlankProject(browser)
+          await getAreaEnhancedSignificanceBlankProject(browser)
         const grid = areaPostInterventionPage
         await grid.open(blankProject.id)
         await grid.tab(ENHANCED).click()
@@ -1263,7 +1258,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getServiceTemplateLongRefsProject(browser)
+        project = await getLongAndPaddedRefsProject(browser)
       })
 
       test('shows only the first 10 characters of a longer ref', async ({

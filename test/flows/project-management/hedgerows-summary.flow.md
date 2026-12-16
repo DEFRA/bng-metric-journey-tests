@@ -95,7 +95,7 @@ This page is structurally identical to the area summary, so the tests deliberate
 | Post-intervention-only targets (BMD-919)  | the same flag reaches `buildTargetsSummary` as a **second, separate** argument. The BMD-897 test above proves the flag is computed from real data, not that it is forwarded to the targets tiles                                                                                                                                                  |
 | Direct URL with no hedgerow data          | the nav entry is conditional, the route is not; nothing is marked current                                                                                                                                                                                                                                                                         |
 
-Both post-intervention-only tests need a file with no baseline hedgerows and only **Created** post-intervention ones: `service-template/thirty-plus.gpkg`, through `getRunHedgerowGainProject` in `@utils/run-projects.js`. They share the one build.
+Both post-intervention-only tests need a file with no baseline hedgerows and only **Created** post-intervention ones: `service-template/thirty-plus.gpkg`, through `getNoRetainedAreaProject` in `@utils/run-projects.js`. They share the one build.
 
 ### BMD-855 AC validation (2026-09-02)
 
@@ -109,7 +109,7 @@ Both post-intervention-only tests need a file with no baseline hedgerows and onl
 | Each nav link's href                                | AC7     | the page emits the three hrefs for a real project; see **Nav click witnesses** in [`area-summary.flow.md`](area-summary.flow.md) for the test that clicks each link                                               |
 | Targets against post-intervention data (2 tests)    | AC5     | The zero-deficit and shortfall branches had **no journey witness on any unit-type page** — every drill-down test ran on a baseline-only project. `buildTargetsSummary` is fed `hedgerowsTotal` by this controller |
 
-The two post-intervention projects come from `getRunTargetMetProject` (`trading-all-met.gpkg`) and `getRunHedgerowShortfallProject` (`small-site.gpkg`) in `@utils/run-projects.js`, shared with `project-summary.spec.js` so the uploads are paid for once.
+The two post-intervention projects come from `getTradingAllMetProject` (`trading-all-met.gpkg`) and `getSmallSiteProject` (`small-site.gpkg`) in `@utils/run-projects.js`, shared with `project-summary.spec.js` so the uploads are paid for once.
 
 **Not covered, deliberately:** the negative half of AC2's Watercourses condition (hedgerow data present, watercourse data absent) needs a baseline-only build with hedgerows and no watercourses — a whole upload to witness one conditional nav item whose positive half is asserted here and whose hedgerow twin is already witnessed on `area-summary.spec.js`.
 
@@ -121,7 +121,7 @@ The two post-intervention projects come from `getRunTargetMetProject` (`trading-
 | ------------------------------------------- | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Targets on a post-intervention-only project | AC1 | The frontend unit suite covers the rule twice — `unit-summary.test.js:230` against a fabricated options object, and `hedgerows-summary/controller.test.js:264` against a `wreck`-mocked project — so neither can show a real upload produces the shape. No journey test read the Targets tiles in this state |
 
-The single new test costs no extra upload: it joins the BMD-897 describe, which already builds `getRunHedgerowGainProject`. It is kept as a **separate test** rather than folded into the BMD-897 one so a failure names the right ticket — BMD-897 owns the Results rows, BMD-919 the Targets rows.
+The single new test costs no extra upload: it joins the BMD-897 describe, which already builds `getNoRetainedAreaProject`. It is kept as a **separate test** rather than folded into the BMD-897 one so a failure names the right ticket — BMD-897 owns the Results rows, BMD-919 the Targets rows.
 
 ### BMD-919 re-validation after the PO comment (2026-10-08)
 

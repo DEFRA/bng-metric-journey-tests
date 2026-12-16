@@ -6,10 +6,9 @@ import {
 import { STORAGE_STATE, skipInE2e } from '@utils/env.js'
 import { uploadFileHref } from '@utils/upload-file-navigation.js'
 import {
-  getRunAllUnitTypesPostInterventionProject,
-  getRunWatercourseInterventionTypesProject,
-  getServiceTemplateBlankProposedEncroachmentProject,
-  getServiceTemplateRemeanderedWatercourseProject
+  getDefaultSiteProject,
+  getWatercourseProposedEncroachmentBlankProject,
+  getWatercourseRemeanderedProject
 } from '@utils/run-projects.js'
 import {
   AREA_HABITATS,
@@ -330,7 +329,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     let project
     test.beforeAll(async ({ browser }) => {
-      project = await getRunWatercourseInterventionTypesProject(browser)
+      project = await getDefaultSiteProject(browser)
     })
 
     // AC4 and AC8's href half.
@@ -531,7 +530,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunWatercourseInterventionTypesProject(browser)
+        project = await getDefaultSiteProject(browser)
       })
 
       // AC6.
@@ -579,7 +578,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunWatercourseInterventionTypesProject(browser)
+        project = await getDefaultSiteProject(browser)
       })
 
       // AC2a and AC2b. Two separate view-model paths that happen to share a
@@ -696,8 +695,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       let mixProject
       let multiProject
       test.beforeAll(async ({ browser }) => {
-        mixProject = await getRunWatercourseInterventionTypesProject(browser)
-        multiProject = await getRunAllUnitTypesPostInterventionProject(browser)
+        mixProject = await getDefaultSiteProject(browser)
+        multiProject = await getDefaultSiteProject(browser)
       })
 
       // AC4a, AC5, AC7 on the Retained grid — the only tab with a Condition
@@ -930,8 +929,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project =
-          await getServiceTemplateBlankProposedEncroachmentProject(browser)
+        project = await getWatercourseProposedEncroachmentBlankProject(browser)
       })
 
       test('a blank proposed encroachment leaves an Enhanced and a Created watercourse unpriced, each listed at zero', async ({
@@ -993,7 +991,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunWatercourseInterventionTypesProject(browser)
+        project = await getDefaultSiteProject(browser)
       })
 
       test('Enhanced and Created watercourses carry a Low or High strategic significance, and never Medium', async ({
@@ -1060,7 +1058,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getServiceTemplateRemeanderedWatercourseProject(browser)
+        project = await getWatercourseRemeanderedProject(browser)
       })
 
       test('a watercourse re-meandered to 130 m from a 100 m parent is accepted, listed at 130 m, and loses no length', async ({

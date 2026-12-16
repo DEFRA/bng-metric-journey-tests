@@ -4,13 +4,11 @@ import { HEDGEROWS_TRADING_SUMMARY_PATH } from '@pages/hedgerows-trading-summary
 import { STORAGE_STATE, skipInE2e } from '@utils/env.js'
 import { uploadFileHref } from '@utils/upload-file-navigation.js'
 import {
-  getRunAllUnitTypesPostInterventionProject,
-  getRunHedgerowInterventionTypesProject,
-  getRunHedgerowNoCreatedProject,
-  getRunHedgerowTradingNotMetProject,
-  getRunLinearInterventionTypesProject,
-  getServiceTemplateHedgerowInvalidEnhancementProject,
-  getServiceTemplateHedgerowSignificanceBlankProject
+  getDefaultSiteProject,
+  getHedgerowInvalidEnhancementProject,
+  getHedgerowSignificanceBlankProject,
+  getSmallSiteProject,
+  getTradingAllMetProject
 } from '@utils/run-projects.js'
 import { expectStatusTag, STATUS_NOT_MET } from '@utils/unit-type-tiles.js'
 import {
@@ -270,7 +268,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     let project
     test.beforeAll(async ({ browser }) => {
-      project = await getRunHedgerowInterventionTypesProject(browser)
+      project = await getDefaultSiteProject(browser)
     })
 
     test(
@@ -446,7 +444,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunHedgerowInterventionTypesProject(browser)
+        project = await getDefaultSiteProject(browser)
       })
 
       test(
@@ -523,7 +521,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       // worker — always in CI (workers: 1), never when this file runs alone.
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunHedgerowNoCreatedProject(browser)
+        project = await getTradingAllMetProject(browser)
       })
 
       // The other half of AC6's condition. `visibleInterventionTabs` filters
@@ -560,7 +558,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunHedgerowInterventionTypesProject(browser)
+        project = await getDefaultSiteProject(browser)
       })
 
       // AC2a and AC2b. Two separate view-model paths that happen to share a
@@ -666,9 +664,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       let project
       let enhancedProject
       test.beforeAll(async ({ browser }) => {
-        project = await getRunLinearInterventionTypesProject(browser)
-        enhancedProject =
-          await getRunAllUnitTypesPostInterventionProject(browser)
+        project = await getDefaultSiteProject(browser)
+        enhancedProject = await getDefaultSiteProject(browser)
       })
 
       // AC4a, AC5, AC7 on the Retained grid — the only tab with a Condition
@@ -982,7 +979,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunHedgerowInterventionTypesProject(browser)
+        project = await getDefaultSiteProject(browser)
       })
 
       test('Enhanced and Created hedgerows carry a Low or High strategic significance, and never Medium', async ({
@@ -1039,7 +1036,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         hedgerowsPostInterventionPage
       }) => {
         const invalidProject =
-          await getServiceTemplateHedgerowInvalidEnhancementProject(browser)
+          await getHedgerowInvalidEnhancementProject(browser)
         const grid = hedgerowsPostInterventionPage
         await grid.open(invalidProject.id)
         await grid.tab(ENHANCED).click()
@@ -1065,8 +1062,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         browser,
         hedgerowsPostInterventionPage
       }) => {
-        const blankProject =
-          await getServiceTemplateHedgerowSignificanceBlankProject(browser)
+        const blankProject = await getHedgerowSignificanceBlankProject(browser)
         const grid = hedgerowsPostInterventionPage
         await grid.open(blankProject.id)
         await grid.tab(ENHANCED).click()
@@ -1117,7 +1113,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         hedgerowsPostInterventionPage,
         browser
       }) => {
-        const project = await getRunHedgerowTradingNotMetProject(browser)
+        const project = await getSmallSiteProject(browser)
         await hedgerowsPostInterventionPage.open(project.id)
 
         await expectStatusTag(

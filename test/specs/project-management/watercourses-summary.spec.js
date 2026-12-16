@@ -13,10 +13,10 @@ import {
   WATERCOURSES
 } from '@utils/unit-type-labels.js'
 import {
-  getRunAllUnitTypesPostInterventionProject,
-  getRunAllUnitTypesProject,
-  getRunTargetMetProject,
-  getRunWatercourseGainProject
+  getDefaultSiteBaselineProject,
+  getDefaultSiteProject,
+  getTradingAllMetProject,
+  getWatercoursesCreatedOnlyProject
 } from '@utils/run-projects.js'
 import { expectStatusTag, STATUS_MET } from '@utils/unit-type-tiles.js'
 import { uploadFileHref } from '@utils/upload-file-navigation.js'
@@ -70,7 +70,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     let project
     test.beforeAll(async ({ browser }) => {
-      project = await getRunAllUnitTypesProject(browser)
+      project = await getDefaultSiteBaselineProject(browser)
     })
 
     test(
@@ -234,7 +234,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunAllUnitTypesPostInterventionProject(browser)
+        project = await getDefaultSiteProject(browser)
       })
 
       test('the five Results tiles agree with the project summary', async ({
@@ -349,7 +349,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunWatercourseGainProject(browser)
+        project = await getWatercoursesCreatedOnlyProject(browser)
       })
 
       // hedgerows-summary.spec.js witnesses this variant for hedgerows. It
@@ -481,7 +481,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         watercoursesSummaryPage,
         browser
       }) => {
-        const project = await getRunTargetMetProject(browser)
+        const project = await getTradingAllMetProject(browser)
         await watercoursesSummaryPage.open(project.id)
 
         await expectStatusTag(

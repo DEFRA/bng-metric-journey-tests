@@ -68,9 +68,9 @@ import {
 } from '@utils/unit-type-labels.js'
 import { STATUS_MET, STATUS_NOT_MET } from '@utils/unit-type-tiles.js'
 import {
-  getRunAllUnitTypesPostInterventionProject,
-  getRunAreaGainProject,
-  getServiceTemplateBlankProposedEncroachmentProject
+  getDefaultSiteProject,
+  getTradingAllMetProject,
+  getWatercourseProposedEncroachmentBlankProject
 } from '@utils/run-projects.js'
 
 const E2E_SKIP_REASON = 'Requires stub auth — not available in e2e mode'
@@ -525,11 +525,6 @@ async function watercourseRowByRef(page, projectId, ref) {
     ref
   )
   return unitPage.rowByRef(label, ref)
-}
-
-// The project the generic tests open features of: the default site.
-function getRunDetailsProject(browser) {
-  return getRunAllUnitTypesPostInterventionProject(browser)
 }
 
 // ─── BNG Service template features (BMD-1088) ──────────────────────────────
@@ -1013,16 +1008,6 @@ const ST_CULVERT_WATERCOURSE_VALUES = {
   applied: '1'
 }
 
-// The read-only default site, and the trading-all-met site for its Enhanced
-// hedgerow HG002.
-function getServiceTemplateLinearProject(browser) {
-  return getRunAllUnitTypesPostInterventionProject(browser)
-}
-
-function getServiceTemplateEnhancedHedgerowProject(browser) {
-  return getRunAreaGainProject(browser)
-}
-
 // A unit type's row for `ref`, from its post-intervention page.
 async function piRowByRef(page, projectId, type, ref) {
   const { unitPage, label } = await openPiTabFor(page, projectId, type, ref)
@@ -1175,7 +1160,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         browser,
         page
       }) => {
-        const shared = await getRunDetailsProject(browser)
+        const shared = await getDefaultSiteProject(browser)
         const response = await page.goto(
           detailsUrl({ projectId: shared.id, featureId: VALID_UUID_V4 })
         )
@@ -1234,7 +1219,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
       test('a feature in one user’s project cannot be opened directly by a different user', async ({
         browser
       }) => {
-        const shared = await getRunDetailsProject(browser)
+        const shared = await getDefaultSiteProject(browser)
         const featureId = await creatorFeatureId(
           browser,
           shared.id,
@@ -1288,7 +1273,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         browser,
         page
       }) => {
-        const shared = await getRunAllUnitTypesPostInterventionProject(browser)
+        const shared = await getDefaultSiteProject(browser)
         const featureId = await featureIdByRef(
           page,
           shared.id,
@@ -1330,7 +1315,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
 
     let project
     test.beforeAll(async ({ browser }) => {
-      project = await getRunAllUnitTypesPostInterventionProject(browser)
+      project = await getDefaultSiteProject(browser)
     })
 
     const retainedRef = SERVICE_TEMPLATE_RETAINED_AREA.ref
@@ -2621,7 +2606,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunAllUnitTypesPostInterventionProject(browser)
+        project = await getDefaultSiteProject(browser)
       })
 
       test('"View baseline details" opens the baseline feature each one names as its parent', async ({
@@ -2805,7 +2790,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           page,
           postInterventionHabitatDetailsPage: details
         }) => {
-          const shared = await getServiceTemplateLinearProject(browser)
+          const shared = await getDefaultSiteProject(browser)
           const units = await unitsByRef(
             page,
             shared.id,
@@ -2863,7 +2848,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         page,
         postInterventionHabitatDetailsPage: details
       }) => {
-        const shared = await getServiceTemplateLinearProject(browser)
+        const shared = await getDefaultSiteProject(browser)
         const units = await unitsByRef(
           page,
           shared.id,
@@ -2908,7 +2893,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         page,
         postInterventionHabitatDetailsPage: details
       }) => {
-        const shared = await getServiceTemplateLinearProject(browser)
+        const shared = await getDefaultSiteProject(browser)
         await openPiFeatureDetails(
           page,
           shared.id,
@@ -2997,7 +2982,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         page,
         postInterventionHabitatDetailsPage: details
       }) => {
-        const shared = await getServiceTemplateLinearProject(browser)
+        const shared = await getDefaultSiteProject(browser)
         await openPiFeatureDetails(
           page,
           shared.id,
@@ -3055,7 +3040,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         page,
         postInterventionHabitatDetailsPage: details
       }) => {
-        const shared = await getServiceTemplateLinearProject(browser)
+        const shared = await getDefaultSiteProject(browser)
         await openPiFeatureDetails(
           page,
           shared.id,
@@ -3092,7 +3077,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         page,
         postInterventionHabitatDetailsPage: details
       }) => {
-        const shared = await getServiceTemplateLinearProject(browser)
+        const shared = await getDefaultSiteProject(browser)
         await openPiFeatureDetails(
           page,
           shared.id,
@@ -3133,7 +3118,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         page,
         postInterventionHabitatDetailsPage: details
       }) => {
-        const shared = await getServiceTemplateLinearProject(browser)
+        const shared = await getDefaultSiteProject(browser)
         await openPiTabFor(page, shared.id, 'hedgerow', ST_CREATED_HEDGEROW_REF)
         const totalBefore = await hedgerowPostInterventionUnits(page)
         await openPiFeatureDetails(
@@ -3185,7 +3170,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         page,
         postInterventionHabitatDetailsPage: details
       }) => {
-        const shared = await getServiceTemplateLinearProject(browser)
+        const shared = await getDefaultSiteProject(browser)
         await openPiFeatureDetails(
           page,
           shared.id,
@@ -3223,7 +3208,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         postInterventionHabitatDetailsPage: details,
         uploadFilePage
       }) => {
-        const shared = await getServiceTemplateLinearProject(browser)
+        const shared = await getDefaultSiteProject(browser)
         await openPiFeatureDetails(
           page,
           shared.id,
@@ -3252,8 +3237,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           postInterventionHabitatDetailsPage: details,
           baselineHabitatDetailsPage
         }) => {
-          const shared =
-            await getServiceTemplateEnhancedHedgerowProject(browser)
+          const shared = await getTradingAllMetProject(browser)
           await openPiFeatureDetails(
             page,
             shared.id,
@@ -3319,7 +3303,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         page,
         postInterventionHabitatDetailsPage: details
       }) => {
-        const shared = await getServiceTemplateEnhancedHedgerowProject(browser)
+        const shared = await getTradingAllMetProject(browser)
         await openPiFeatureDetails(
           page,
           shared.id,
@@ -3450,7 +3434,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           page,
           postInterventionHabitatDetailsPage: details
         }) => {
-          const shared = await getServiceTemplateLinearProject(browser)
+          const shared = await getDefaultSiteProject(browser)
           const units = await unitsByRef(
             page,
             shared.id,
@@ -3513,7 +3497,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         page,
         postInterventionHabitatDetailsPage: details
       }) => {
-        const shared = await getServiceTemplateLinearProject(browser)
+        const shared = await getDefaultSiteProject(browser)
         const featureId = await featureIdByRef(
           page,
           shared.id,
@@ -3544,7 +3528,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         page,
         postInterventionHabitatDetailsPage: details
       }) => {
-        const shared = await getServiceTemplateLinearProject(browser)
+        const shared = await getDefaultSiteProject(browser)
         await openPiFeatureDetails(
           page,
           shared.id,
@@ -3708,7 +3692,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         postInterventionHabitatDetailsPage: details
       }) => {
         const shared =
-          await getServiceTemplateBlankProposedEncroachmentProject(browser)
+          await getWatercourseProposedEncroachmentBlankProject(browser)
         await openPiFeatureDetails(
           page,
           shared.id,
@@ -3791,7 +3775,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         page,
         postInterventionHabitatDetailsPage: details
       }) => {
-        const shared = await getServiceTemplateLinearProject(browser)
+        const shared = await getDefaultSiteProject(browser)
         await openPiFeatureDetails(
           page,
           shared.id,
@@ -3840,7 +3824,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         page,
         postInterventionHabitatDetailsPage: details
       }) => {
-        const shared = await getServiceTemplateLinearProject(browser)
+        const shared = await getDefaultSiteProject(browser)
         const units = await unitsByRef(
           page,
           shared.id,
@@ -3873,7 +3857,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         page,
         postInterventionHabitatDetailsPage: details
       }) => {
-        const shared = await getServiceTemplateLinearProject(browser)
+        const shared = await getDefaultSiteProject(browser)
         const units = await unitsByRef(
           page,
           shared.id,
@@ -3907,7 +3891,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         page,
         postInterventionHabitatDetailsPage: details
       }) => {
-        const shared = await getServiceTemplateLinearProject(browser)
+        const shared = await getDefaultSiteProject(browser)
         expect(
           await watercourseRowByRef(
             page,
@@ -3959,7 +3943,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         page,
         postInterventionHabitatDetailsPage: details
       }) => {
-        const shared = await getServiceTemplateLinearProject(browser)
+        const shared = await getDefaultSiteProject(browser)
         await openPiFeatureDetails(
           page,
           shared.id,
@@ -4007,7 +3991,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         page,
         postInterventionHabitatDetailsPage: details
       }) => {
-        const shared = await getServiceTemplateLinearProject(browser)
+        const shared = await getDefaultSiteProject(browser)
         await openPiFeatureDetails(
           page,
           shared.id,
@@ -4048,7 +4032,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         page,
         postInterventionHabitatDetailsPage: details
       }) => {
-        const shared = await getServiceTemplateLinearProject(browser)
+        const shared = await getDefaultSiteProject(browser)
         await openPiFeatureDetails(
           page,
           shared.id,
@@ -4095,7 +4079,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         page,
         postInterventionHabitatDetailsPage: details
       }) => {
-        const shared = await getServiceTemplateLinearProject(browser)
+        const shared = await getDefaultSiteProject(browser)
         await openPiFeatureDetails(
           page,
           shared.id,
@@ -4135,7 +4119,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         page,
         postInterventionHabitatDetailsPage: details
       }) => {
-        const shared = await getServiceTemplateLinearProject(browser)
+        const shared = await getDefaultSiteProject(browser)
         await openPiTabFor(
           page,
           shared.id,
@@ -4193,7 +4177,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         page,
         postInterventionHabitatDetailsPage: details
       }) => {
-        const shared = await getServiceTemplateLinearProject(browser)
+        const shared = await getDefaultSiteProject(browser)
         await openPiFeatureDetails(
           page,
           shared.id,
@@ -4233,7 +4217,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         postInterventionHabitatDetailsPage: details,
         uploadFilePage
       }) => {
-        const shared = await getServiceTemplateLinearProject(browser)
+        const shared = await getDefaultSiteProject(browser)
         await openPiFeatureDetails(
           page,
           shared.id,

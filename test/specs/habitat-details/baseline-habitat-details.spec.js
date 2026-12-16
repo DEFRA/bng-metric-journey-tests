@@ -29,8 +29,8 @@ import {
   unitsTolerance
 } from '@utils/grid-values.js'
 import {
-  getRunAllUnitTypesProject,
-  getRunAllUnitTypesPostInterventionProject
+  getDefaultSiteBaselineProject,
+  getDefaultSiteProject
 } from '@utils/run-projects.js'
 import {
   DEFAULT_SITE,
@@ -2422,7 +2422,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         baselineHabitatDetailsPage,
         page
       }) => {
-        const { id: projectId } = await getRunAllUnitTypesProject(browser)
+        const { id: projectId } = await getDefaultSiteBaselineProject(browser)
 
         for (const [type, ref, comment] of SERVICE_TEMPLATE_BASELINE_COMMENTS) {
           const grid = await openBaselineGrid(page, projectId, type)
@@ -2521,8 +2521,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         baselineHabitatDetailsPage: details,
         page
       }) => {
-        const { id: projectId } =
-          await getRunAllUnitTypesPostInterventionProject(browser)
+        const { id: projectId } = await getDefaultSiteProject(browser)
         const main = page.getByRole('main')
 
         for (const parent of SERVICE_TEMPLATE_LOCKED_PARENTS) {
@@ -3488,7 +3487,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
       "shows a habitat's saved flag as plain text in a Flags panel between the heading and Baseline details",
       { tag: '@smoke' },
       async ({ browser, baselineHabitatDetailsPage, page }) => {
-        const { id: projectId } = await getRunAllUnitTypesProject(browser)
+        const { id: projectId } = await getDefaultSiteBaselineProject(browser)
         await openBaselineDetailsFromGrid(
           page,
           projectId,
@@ -3513,7 +3512,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
       'keeps the Flags panel as it was while a value is changed and not saved',
       { tag: '@regression' },
       async ({ browser, baselineHabitatDetailsPage, page }) => {
-        const { id: projectId } = await getRunAllUnitTypesProject(browser)
+        const { id: projectId } = await getDefaultSiteBaselineProject(browser)
         await openBaselineDetailsFromGrid(page, projectId, 'area', 'H002')
         await expect(baselineHabitatDetailsPage.flagItems).toHaveText([
           FLAG7_TEXT
@@ -3536,7 +3535,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
       'shows no Flags panel on an area habitat, watercourse or hedgerow with no flags',
       { tag: '@regression' },
       async ({ browser, baselineHabitatDetailsPage, page }) => {
-        const { id: projectId } = await getRunAllUnitTypesProject(browser)
+        const { id: projectId } = await getDefaultSiteBaselineProject(browser)
         for (const [type, ref] of [
           ['area', UNFLAGGED_AREA],
           ['watercourse', 'R001'],

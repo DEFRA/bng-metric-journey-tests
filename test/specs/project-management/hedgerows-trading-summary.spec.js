@@ -1,13 +1,13 @@
 import { test, expect } from '@fixtures'
 import { STORAGE_STATE, skipInE2e } from '@utils/env.js'
 import {
-  getRunAreaTradingDeficitProject,
-  getRunHedgerowLowLossCoveredProject,
-  getRunHedgerowShortfallProject,
-  getRunHedgerowTradingAllMetProject,
-  getRunLinearInterventionTypesProject,
-  getServiceTemplateHedgerowLowDeficitProject,
-  getServiceTemplateVeryLowDeficitProject
+  getAreaTradingDeficitProject,
+  getDefaultSiteProject,
+  getHedgerowLowDeficitVeryLowProject,
+  getLowLossCoveredProject,
+  getSmallSiteProject,
+  getTradingAllMetProject,
+  getVeryLowHedgerowLostProject
 } from '@utils/run-projects.js'
 import { uploadFileHref } from '@utils/upload-file-navigation.js'
 import {
@@ -135,7 +135,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         browser,
         hedgerowsTradingSummaryPage
       }) => {
-        const project = await getRunAreaTradingDeficitProject(browser)
+        const project = await getAreaTradingDeficitProject(browser)
         await hedgerowsTradingSummaryPage.open(project.id)
 
         // BMD-1028 AC3a.
@@ -185,7 +185,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         browser,
         hedgerowsTradingSummaryPage
       }) => {
-        const project = await getRunHedgerowLowLossCoveredProject(browser)
+        const project = await getLowLossCoveredProject(browser)
         await hedgerowsTradingSummaryPage.open(project.id)
 
         // AC1, the non-deficit branch.
@@ -239,7 +239,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         browser,
         hedgerowsTradingSummaryPage
       }) => {
-        const project = await getRunLinearInterventionTypesProject(browser)
+        const project = await getDefaultSiteProject(browser)
         await hedgerowsTradingSummaryPage.open(project.id)
 
         expect(
@@ -264,7 +264,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         browser,
         hedgerowsTradingSummaryPage
       }) => {
-        const project = await getRunLinearInterventionTypesProject(browser)
+        const project = await getDefaultSiteProject(browser)
         await hedgerowsTradingSummaryPage.open(project.id)
 
         expect(
@@ -295,7 +295,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         browser,
         hedgerowsTradingSummaryPage
       }) => {
-        const project = await getRunHedgerowTradingAllMetProject(browser)
+        const project = await getTradingAllMetProject(browser)
         await hedgerowsTradingSummaryPage.open(project.id)
 
         expect(await hedgerowsTradingSummaryPage.bandNames()).toEqual([
@@ -365,7 +365,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         hedgerowsTradingSummaryPage
       }) => {
         // The small site: Low below zero, with no Very low hedgerow.
-        const lowDeficit = await getRunHedgerowShortfallProject(browser)
+        const lowDeficit = await getSmallSiteProject(browser)
         await hedgerowsTradingSummaryPage.open(lowDeficit.id)
         expect(
           await hedgerowsTradingSummaryPage.bandTileValue(
@@ -379,8 +379,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         )
 
         // A Very low hedgerow lost to development, under Met Medium and Low.
-        const veryLowDeficit =
-          await getServiceTemplateVeryLowDeficitProject(browser)
+        const veryLowDeficit = await getVeryLowHedgerowLostProject(browser)
         await hedgerowsTradingSummaryPage.open(veryLowDeficit.id)
         await expectStatusTag(
           hedgerowsTradingSummaryPage.statusTag(MEDIUM),
@@ -402,7 +401,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         )
       })
 
-      // BMD-1242 AC4. getRunLinearInterventionTypesProject uploads
+      // BMD-1242 AC4. getDefaultSiteProject uploads
       // the default site (default-site.gpkg), whose only Very low hedgerows
       // are Created ones (HG008 and HG014): its baseline has Medium and Low
       // hedgerows and no Very low one. The backend derived a band's status only where the
@@ -415,7 +414,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         browser,
         hedgerowsTradingSummaryPage
       }) => {
-        const project = await getRunLinearInterventionTypesProject(browser)
+        const project = await getDefaultSiteProject(browser)
         await hedgerowsTradingSummaryPage.open(project.id)
 
         expect(await hedgerowsTradingSummaryPage.bandNames()).toEqual([
@@ -458,7 +457,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         browser,
         hedgerowsTradingSummaryPage
       }) => {
-        const project = await getRunLinearInterventionTypesProject(browser)
+        const project = await getDefaultSiteProject(browser)
         await hedgerowsTradingSummaryPage.open(project.id)
 
         expect(
@@ -487,8 +486,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         browser,
         hedgerowsTradingSummaryPage
       }) => {
-        const project =
-          await getServiceTemplateHedgerowLowDeficitProject(browser)
+        const project = await getHedgerowLowDeficitVeryLowProject(browser)
         await hedgerowsTradingSummaryPage.open(project.id)
 
         expect(await hedgerowsTradingSummaryPage.bandNames()).toEqual([
@@ -535,7 +533,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         browser,
         hedgerowsTradingSummaryPage
       }) => {
-        const project = await getRunLinearInterventionTypesProject(browser)
+        const project = await getDefaultSiteProject(browser)
         await hedgerowsTradingSummaryPage.open(project.id)
 
         for (const [linkText, path] of [
@@ -577,7 +575,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         hedgerowsSummaryPage,
         hedgerowsTradingSummaryPage
       }) => {
-        const project = await getRunHedgerowLowLossCoveredProject(browser)
+        const project = await getLowLossCoveredProject(browser)
         await hedgerowsSummaryPage.open(project.id)
 
         // Nav-wide, but only the current section expands, so on the hedgerows

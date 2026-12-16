@@ -2,10 +2,10 @@ import { test, expect } from '@fixtures'
 import { STORAGE_STATE, skipInE2e } from '@utils/env.js'
 import { uploadFileHref } from '@utils/upload-file-navigation.js'
 import {
-  getRunAllUnitTypesPostInterventionProject,
-  getRunAllUnitTypesProject,
-  getRunAreaGainProject,
-  getRunBaselineProject
+  getDefaultSiteBaselineProject,
+  getDefaultSiteProject,
+  getSmallSiteBaselineProject,
+  getTradingAllMetProject
 } from '@utils/run-projects.js'
 import {
   AREA_HABITATS,
@@ -52,7 +52,7 @@ const SHARED_TILES = [
 ]
 
 // The area summary and every other drill-down are READ-ONLY: they render a
-// project that was uploaded once. `getRunBaselineProject` is shared with the
+// project that was uploaded once. `getSmallSiteBaselineProject` is shared with the
 // other specs through @utils/summary-projects.js, so in CI (one worker) a spec
 // that runs before this one has usually paid for its upload.
 //
@@ -69,7 +69,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     let project
     test.beforeAll(async ({ browser }) => {
-      project = await getRunBaselineProject(browser)
+      project = await getSmallSiteBaselineProject(browser)
     })
 
     // The frontend unit suite covers this page thoroughly
@@ -162,7 +162,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     let project
     test.beforeAll(async ({ browser }) => {
-      project = await getRunBaselineProject(browser)
+      project = await getSmallSiteBaselineProject(browser)
     })
 
     // `unit-type-navigation.test.js` proves the builder as a pure function, and
@@ -258,7 +258,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       // this AC names renders on it.
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunAllUnitTypesProject(browser)
+        project = await getDefaultSiteBaselineProject(browser)
       })
 
       // BMD-854 AC7. There is no back link on this page — the left nav is the
@@ -317,7 +317,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunBaselineProject(browser)
+        project = await getSmallSiteBaselineProject(browser)
       })
 
       // Pure wiring, which is exactly what the mocked unit tests cannot show:
@@ -377,7 +377,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunAllUnitTypesPostInterventionProject(browser)
+        project = await getDefaultSiteProject(browser)
       })
 
       test('the five Results tiles agree with the project summary', async ({
@@ -490,7 +490,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       // through @utils/run-projects.js.
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunAreaGainProject(browser)
+        project = await getTradingAllMetProject(browser)
       })
 
       test('the deficit is clamped to zero, not a negative surplus', async ({
@@ -542,7 +542,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         projectSummaryPage,
         browser
       }) => {
-        const project = await getRunAllUnitTypesPostInterventionProject(browser)
+        const project = await getDefaultSiteProject(browser)
 
         await areaSummaryPage.open(project.id)
         await expectStatusTag(areaSummaryPage.tradingRulesTag(), STATUS_NOT_MET)
@@ -558,7 +558,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         projectSummaryPage,
         browser
       }) => {
-        const project = await getRunAreaGainProject(browser)
+        const project = await getTradingAllMetProject(browser)
 
         await areaSummaryPage.open(project.id)
         await expectStatusTag(areaSummaryPage.tradingRulesTag(), STATUS_MET)

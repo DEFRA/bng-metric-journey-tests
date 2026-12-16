@@ -9,11 +9,11 @@ import {
 import { STORAGE_STATE, skipInE2e } from '@utils/env.js'
 import { uploadFileHref } from '@utils/upload-file-navigation.js'
 import {
-  getRunAllUnitTypesPostInterventionProject,
-  getRunBaselineProject,
-  getRunTargetMetProject,
-  getRunWatercourseGainProject,
-  getServiceTemplateWatercourseLowDeficitProject
+  getDefaultSiteProject,
+  getSmallSiteBaselineProject,
+  getTradingAllMetProject,
+  getWatercourseLowDeficitProject,
+  getWatercoursesCreatedOnlyProject
 } from '@utils/run-projects.js'
 import {
   expectStatusTag,
@@ -74,7 +74,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         browser,
         watercoursesTradingSummaryPage
       }) => {
-        const project = await getRunTargetMetProject(browser)
+        const project = await getTradingAllMetProject(browser)
         await watercoursesTradingSummaryPage.open(project.id)
 
         expect(await watercoursesTradingSummaryPage.bandNames()).toEqual([
@@ -114,7 +114,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         browser,
         watercoursesTradingSummaryPage
       }) => {
-        const project = await getRunAllUnitTypesPostInterventionProject(browser)
+        const project = await getDefaultSiteProject(browser)
         await watercoursesTradingSummaryPage.open(project.id)
 
         expect(await watercoursesTradingSummaryPage.bandNames()).toEqual([
@@ -186,8 +186,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         browser,
         watercoursesTradingSummaryPage
       }) => {
-        const project =
-          await getServiceTemplateWatercourseLowDeficitProject(browser)
+        const project = await getWatercourseLowDeficitProject(browser)
         await watercoursesTradingSummaryPage.open(project.id)
 
         expect(await watercoursesTradingSummaryPage.bandNames()).toEqual([
@@ -248,7 +247,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         browser,
         watercoursesTradingSummaryPage
       }) => {
-        const project = await getRunWatercourseGainProject(browser)
+        const project = await getWatercoursesCreatedOnlyProject(browser)
         await watercoursesTradingSummaryPage.open(project.id)
 
         expect(await watercoursesTradingSummaryPage.bandNames()).toEqual([
@@ -277,7 +276,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         browser,
         page
       }) => {
-        const project = await getRunBaselineProject(browser)
+        const project = await getSmallSiteBaselineProject(browser)
         await page.goto(
           `/projects/${project.id}/${WATERCOURSES_TRADING_SUMMARY_PATH}`
         )
@@ -329,7 +328,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         watercoursesSummaryPage,
         watercoursesTradingSummaryPage
       }) => {
-        const project = await getRunTargetMetProject(browser)
+        const project = await getTradingAllMetProject(browser)
         await watercoursesSummaryPage.open(project.id)
 
         // Nav-wide, but only the current section expands, so on the

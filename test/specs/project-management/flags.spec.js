@@ -7,10 +7,10 @@ import {
 } from '@utils/access-checks.js'
 import { setupProject } from '@utils/project-helpers.js'
 import {
-  getRunAllUnitTypesPostInterventionProject,
-  getRunNoHedgerowsBaselineProject,
-  getRunNoHedgerowsPostInterventionProject,
-  getRunNoWatercoursesProject
+  getAreaTradingDeficitBaselineProject,
+  getDefaultSiteProject,
+  getWatercourseDegradedBaselineProject,
+  getWatercourseDegradedProject
 } from '@utils/run-projects.js'
 import {
   FLAG1_TEXT as FLAG1,
@@ -38,7 +38,7 @@ const UNKNOWN_UUID_V4 = 'aaaaaaaa-bbbb-4ccc-bddd-ffffffffffff'
 // A shared project may be built (two uploads) by whichever test asks first.
 const SHARED_BUILD_TIMEOUT = 180_000
 
-// watercourse-degraded.gpkg (getRunNoHedgerowsPostInterventionProject). The backend flags R003 at both stages: its
+// watercourse-degraded.gpkg (getWatercourseDegradedProject). The backend flags R003 at both stages: its
 // baseline Ditches is in Fairly Poor condition (FLAG7), and its Created
 // replacement raises FLAG1, FLAG6 and FLAG7. H001, R001 and R002 are Retained,
 // and R004's Created row raises nothing, so none of them is listed. Rows
@@ -64,7 +64,7 @@ const DEGRADED_WATERCOURSE_ROWS = [
 // The Actions row counts flags, not habitats: one on the baseline R003 and
 // three on the Created one.
 const DEGRADED_WATERCOURSE_FLAG_COUNT = 4
-// The baseline-stage file alone (getRunNoHedgerowsBaselineProject): only the
+// The baseline-stage file alone (getWatercourseDegradedBaselineProject): only the
 // baseline R003's FLAG7, so the singular wording (BMD-1202 AC1).
 const SINGLE_FLAG_ACTION = '1 flag to review'
 const FLAGS_ROW = /to review$/
@@ -77,7 +77,7 @@ const DOWNLOAD_ACTION = 'Download metric calculation spreadsheet'
 const NO_DATA = 'No data'
 const DELAYED_COMMENT = 'Delayed: work starts 30 or more years after the losses'
 
-// default-site.gpkg (getRunAllUnitTypesPostInterventionProject): one known row for each stage and unit type it flags,
+// default-site.gpkg (getDefaultSiteProject): one known row for each stage and unit type it flags,
 // with vertical habitats and trees among the Area rows, and FLAG2, FLAG5,
 // FLAG7 and FLAG9 in Flag ref order. H024 is flagged at both stages, so its
 // Enhanced Ref must open the post-intervention page, not the baseline one.
@@ -228,7 +228,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     let project
     test.beforeAll(async ({ browser }) => {
-      project = await getRunNoHedgerowsPostInterventionProject(browser)
+      project = await getWatercourseDegradedProject(browser)
     })
 
     test(
@@ -272,7 +272,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunAllUnitTypesPostInterventionProject(browser)
+        project = await getDefaultSiteProject(browser)
       })
 
       // default-site.gpkg flags habitats on every unit type at every stage.
@@ -350,7 +350,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     let project
     test.beforeAll(async ({ browser }) => {
-      project = await getRunNoHedgerowsPostInterventionProject(browser)
+      project = await getWatercourseDegradedProject(browser)
     })
 
     // BMD-1202: the row counts flags, not flagged habitats, so its count is
@@ -383,7 +383,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       { tag: '@regression' },
       async ({ projectSummaryPage, browser }) => {
         const singleFlagProject =
-          await getRunNoHedgerowsBaselineProject(browser)
+          await getWatercourseDegradedBaselineProject(browser)
         await projectSummaryPage.open(singleFlagProject.id)
 
         const descriptions = await projectSummaryPage.actionDescriptions()
@@ -434,7 +434,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     let project
     test.beforeAll(async ({ browser }) => {
-      project = await getRunNoHedgerowsPostInterventionProject(browser)
+      project = await getWatercourseDegradedProject(browser)
     })
 
     // Each stage links to its own details page (AC9): the two R003 rows are
@@ -526,7 +526,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     let project
     test.beforeAll(async ({ browser }) => {
-      project = await getRunAllUnitTypesPostInterventionProject(browser)
+      project = await getDefaultSiteProject(browser)
     })
 
     // The default site flags habitats on every unit type at every stage, so
@@ -564,7 +564,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     let project
     test.beforeAll(async ({ browser }) => {
-      project = await getRunNoWatercoursesProject(browser)
+      project = await getAreaTradingDeficitBaselineProject(browser)
     })
 
     // trading-higher-deficit-not-covered-from-below-baseline.gpkg: the

@@ -3,10 +3,10 @@ import { WATERCOURSES_TRADING_SUMMARY_PATH } from '@pages/watercourses-trading-s
 import { STORAGE_STATE, skipInE2e } from '@utils/env.js'
 import { uploadFileHref } from '@utils/upload-file-navigation.js'
 import {
-  getRunAllUnitTypesProject,
-  getRunBaselineProject,
-  getRunTargetMetProject,
-  getServiceTemplateIncompleteBaselineProject
+  getBaselineStageIncompleteProject,
+  getDefaultSiteBaselineProject,
+  getSmallSiteBaselineProject,
+  getTradingAllMetProject
 } from '@utils/run-projects.js'
 import { expectStatusTag, STATUS_MET } from '@utils/unit-type-tiles.js'
 import {
@@ -102,7 +102,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     let project
     test.beforeAll(async ({ browser }) => {
-      project = await getRunBaselineProject(browser)
+      project = await getSmallSiteBaselineProject(browser)
     })
 
     // `watercourses-baseline/controller.test.js` covers this page through the
@@ -299,7 +299,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       // grid.
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunAllUnitTypesProject(browser)
+        project = await getDefaultSiteBaselineProject(browser)
       })
 
       // The unit suite covers all of this against mocked `wreck` literals,
@@ -414,7 +414,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunAllUnitTypesProject(browser)
+        project = await getDefaultSiteBaselineProject(browser)
       })
 
       // BMD-861 AC1, both routes. watercourses-summary.spec.js asserts the nav
@@ -504,7 +504,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         watercoursesBaselinePage,
         browser
       }) => {
-        const project = await getRunTargetMetProject(browser)
+        const project = await getTradingAllMetProject(browser)
         await watercoursesBaselinePage.open(project.id)
 
         await expectStatusTag(
@@ -520,7 +520,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         watercoursesBaselinePage,
         browser
       }) => {
-        const project = await getRunTargetMetProject(browser)
+        const project = await getTradingAllMetProject(browser)
         await watercoursesBaselinePage.open(project.id)
 
         const tradingSummaryHref = `/projects/${project.id}/${WATERCOURSES_TRADING_SUMMARY_PATH}`
@@ -545,7 +545,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getServiceTemplateIncompleteBaselineProject(browser)
+        project = await getBaselineStageIncompleteProject(browser)
       })
 
       test('a watercourse with a blank riparian encroachment is listed without units and asks for the value', async ({

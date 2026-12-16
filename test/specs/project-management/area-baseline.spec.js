@@ -3,11 +3,11 @@ import { score, unitsTolerance } from '@utils/grid-values.js'
 import { STORAGE_STATE, skipInE2e } from '@utils/env.js'
 import { uploadFileHref } from '@utils/upload-file-navigation.js'
 import {
-  getRunAllUnitTypesProject,
-  getRunAreaGainProject,
-  getRunBaselineProject,
-  getServiceTemplateIncompleteBaselineProject,
-  getServiceTemplateLongRefsBaselineProject
+  getBaselineStageIncompleteProject,
+  getDefaultSiteBaselineProject,
+  getLongPaddedRefsBaselineProject,
+  getSmallSiteBaselineProject,
+  getTradingAllMetProject
 } from '@utils/run-projects.js'
 import {
   expectRefCut,
@@ -124,7 +124,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     let project
     test.beforeAll(async ({ browser }) => {
-      project = await getRunBaselineProject(browser)
+      project = await getSmallSiteBaselineProject(browser)
     })
 
     // `area-baseline/controller.test.js` covers this page in 16 tests, all with
@@ -339,7 +339,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunAllUnitTypesProject(browser)
+        project = await getDefaultSiteBaselineProject(browser)
       })
 
       // `controller.test.js:104,124,137` covers all of this against mocked
@@ -426,7 +426,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunBaselineProject(browser)
+        project = await getSmallSiteBaselineProject(browser)
       })
 
       // Wiring the unit tests cannot reach: they assert the href is in the
@@ -480,7 +480,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         areaBaselinePage,
         browser
       }) => {
-        const project = await getRunBaselineProject(browser)
+        const project = await getSmallSiteBaselineProject(browser)
         await areaBaselinePage.open(project.id)
 
         await expect(areaBaselinePage.resultsHeading).toBeVisible()
@@ -496,7 +496,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         areaBaselinePage,
         browser
       }) => {
-        const project = await getRunAreaGainProject(browser)
+        const project = await getTradingAllMetProject(browser)
         await areaBaselinePage.open(project.id)
 
         await expectStatusTag(areaBaselinePage.tradingRulesTag(), STATUS_MET)
@@ -527,7 +527,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getServiceTemplateIncompleteBaselineProject(browser)
+        project = await getBaselineStageIncompleteProject(browser)
       })
 
       test('each grid shows the Incomplete status saved on upload', async ({
@@ -595,7 +595,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getServiceTemplateLongRefsBaselineProject(browser)
+        project = await getLongPaddedRefsBaselineProject(browser)
       })
 
       test('shows only the first 10 characters of a longer ref', async ({
