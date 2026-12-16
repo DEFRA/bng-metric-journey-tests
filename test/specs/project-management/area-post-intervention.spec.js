@@ -22,11 +22,6 @@ import {
 } from '@utils/habitat-ref-display.js'
 import { uploadFileHref } from '@utils/upload-file-navigation.js'
 import {
-  BASELINE_AREA_LABEL,
-  POST_INTERVENTION_AREA_LABEL,
-  SITE_AREA_LABEL
-} from '@pages/area-post-intervention.page.js'
-import {
   AREA_HABITATS,
   BASELINE_NAV_CHILD,
   HEDGEROWS,
@@ -48,8 +43,8 @@ import {
 // `/projects/{id}/area-post-intervention`. See
 // test/flows/project-management/area-post-intervention.flow.md.
 //
-// Two describes: the BMD-858 page furniture (nav, header, tiles, size section,
-// tab visibility, upload action) and the BMD-997 grids inside the
+// Two describes: the BMD-858 page furniture (nav, header, tiles, tab
+// visibility, upload action) and the BMD-997 grids inside the
 // intervention-type tabs. The BMD-1102 Status column describe covers all three
 // unit types' post-intervention grids, the way area-baseline.spec.js does for
 // the baseline grids.
@@ -71,16 +66,6 @@ const RESULTS_TILES = [
   TILE_POST_INTERVENTION_WITH_PI,
   TILE_NET_UNIT_CHANGE
 ]
-
-// BMD-858 AC6, in rendered order. The ticket's Site Area label omits the
-// closing bracket; the page closes it.
-const SIZE_TILES = [
-  BASELINE_AREA_LABEL,
-  POST_INTERVENTION_AREA_LABEL,
-  SITE_AREA_LABEL
-]
-// `formatSummaryAreaSize` — 2 dp, `ha` suffix, no space.
-const HECTARES_2DP = /^\d+\.\d{2}ha$/
 
 const RETAINED = 'Retained'
 const ENHANCED = 'Enhanced'
@@ -301,9 +286,6 @@ const TREES = {
   ],
   count: 16
 }
-// The area-size tiles round to 2dp, so a sum of 4dp grid sizes can differ from
-// them by up to one rounding step.
-const AREA_TILE_TOLERANCE_HA = 0.01
 const STATUS_HEADING = 'Status'
 
 // The BNG Service template's Status rows: a Complete and an Incomplete row on
@@ -546,37 +528,18 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         }
       })
 
-      // AC6. Labels in order, and every value in hectares to 2 dp. The
-      // post-intervention and Site Area tiles are reconciled against the grid
-      // (trees in, trees out) by the "individual trees (BNG-587)" test below.
-      // What is left is the baseline tile — the only figure on this page drawn
-      // from `baseline.habitatSizes` — so it is compared with the area
-      // baseline page's grid total. A baseline tile wired to the
-      // post-intervention document fails here: this project's area differs
-      // between the two (53.66ha baseline, 53.14ha post-intervention).
-      test('the size section shows baseline, post-intervention and site area in hectares to 2 dp', async ({
-        areaPostInterventionPage,
-        areaBaselinePage
+      // BMD-1252 took the "Area habitats size" section off this page: the
+      // results tiles are followed directly by the habitat details. The site
+      // figure it held is now the project summary's "Red line boundary area"
+      // (project-summary.spec.js).
+      test('has no "Area habitats size" section', async ({
+        areaPostInterventionPage
       }) => {
         await areaPostInterventionPage.open(project.id)
 
-        await expect(areaPostInterventionPage.areaSizeTileLabels()).toHaveText(
-          SIZE_TILES
-        )
-        const sizes = {}
-        for (const label of SIZE_TILES) {
-          sizes[label] = await areaPostInterventionPage.areaSizeTileValue(label)
-          expect(sizes[label], label).toMatch(HECTARES_2DP)
-        }
-
-        await areaBaselinePage.open(project.id)
-        const [baselineGridTotal] = hectares([
-          (await areaBaselinePage.totalsCell('size').innerText()).trim()
-        ])
-        const [baselineTile] = hectares([sizes[BASELINE_AREA_LABEL]])
-        expect(Math.abs(baselineTile - baselineGridTotal)).toBeLessThan(
-          AREA_TILE_TOLERANCE_HA
-        )
+        await expect(areaPostInterventionPage.resultsHeading).toBeVisible()
+        await expect(areaPostInterventionPage.detailsHeading).toBeVisible()
+        await expect(areaPostInterventionPage.areaSizeHeading).toHaveCount(0)
       })
 
       // AC7b. `visibleInterventionTabs` runs on this page's own area features,
@@ -1020,8 +983,10 @@ test.describe('project-management', { tag: '@project-management' }, () => {
   // Moved from the post-intervention habitat list, which BMD-1043 (frontend
   // PR#352) removed. The tree fixture is paired with a baseline, because a
   // project without one is redirected off this page. The Lost-tree exclusion
-  // is covered by the many-row grid test above; per-tree size bands and the
-  // tree-inclusive / tree-exclusive area tiles had no other witness.
+  // is covered by the many-row grid test above; per-tree size bands had no
+  // other witness. The tree-inclusive and tree-exclusive area tiles (AC5/AC6)
+  // went with the "Area habitats size" section (BMD-1252); that the site
+  // figure leaves the trees out is now held by project-summary.spec.js.
 
   test.describe(
     'Area post-intervention — individual trees (BNG-587)',
@@ -1050,45 +1015,6 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           expect(row.Units, `${ref} units`).toMatch(GRID_UNITS_2DP)
           expect(Number(row.Units), `${ref} units`).toBeGreaterThan(0)
         }
-      })
-
-      test('AC5/AC6 — the post intervention area includes the trees and the Site Area excludes them', async ({
-        areaPostInterventionPage
-      }) => {
-        await areaPostInterventionPage.open(project.id)
-        const [postInterventionArea, siteArea] = hectares([
-          await areaPostInterventionPage.areaSizeTileValue(
-            POST_INTERVENTION_AREA_LABEL
-          ),
-          await areaPostInterventionPage.areaSizeTileValue(SITE_AREA_LABEL)
-        ])
-
-        // Sum every grid row, and the tree rows on their own, across the tabs.
-        const gridSizes = []
-        const treeSizes = []
-        for (const label of ALL_TABS) {
-          if ((await areaPostInterventionPage.tab(label).count()) === 0) {
-            continue
-          }
-          await areaPostInterventionPage.tab(label).click()
-          const refs = await areaPostInterventionPage.columnValues(label, 'Ref')
-          const sizes = hectares(
-            await areaPostInterventionPage.columnValues(label, 'Size')
-          )
-          gridSizes.push(...sizes)
-          treeSizes.push(...sizes.filter((_, i) => TREE_REF.test(refs[i])))
-        }
-        expect(treeSizes).toHaveLength(TREES.count)
-
-        // AC5: the area tile is the tree-inclusive grid total.
-        expect(Math.abs(postInterventionArea - sum(gridSizes))).toBeLessThan(
-          AREA_TILE_TOLERANCE_HA
-        )
-        // AC6: the Site Area drops exactly the tree hectares.
-        expect(siteArea).toBeLessThan(postInterventionArea)
-        expect(
-          Math.abs(postInterventionArea - siteArea - sum(treeSizes))
-        ).toBeLessThan(AREA_TILE_TOLERANCE_HA)
       })
     }
   )

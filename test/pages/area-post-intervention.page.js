@@ -4,15 +4,6 @@ import { areaTradingRulesLink } from '@utils/unit-type-tiles.js'
 
 import { BasePage } from './base.page.js'
 
-// The "Area habitats size" tiles (frontend area-post-intervention controller,
-// BMD-858 AC6).
-const AREA_SIZE_HEADING = 'Area habitats size'
-export const BASELINE_AREA_LABEL = 'Total baseline habitat area'
-export const POST_INTERVENTION_AREA_LABEL =
-  'Total post intervention habitat area'
-export const SITE_AREA_LABEL =
-  'Site Area (excluding areas of individual trees, green walls, intertidal hard structures)'
-
 /**
  * The area habitats post-intervention page
  * (`/projects/{id}/area-post-intervention`, BMD-858 / BMD-997) — the area twin
@@ -32,11 +23,10 @@ export const SITE_AREA_LABEL =
  *    `display:none`, so it is out of the accessibility tree and every grid
  *    locator below resolves to nothing until that tab is selected. Click the
  *    tab first.
- *  - **Two tile sections, both reached by name.** The results tiles sit in a
+ *  - **The tile section is reached by name.** The results tiles sit in a
  *    region labelled "Area habitats" (no `<h2>` of its own — the shared macro
- *    is given no `headingHref`), and the size tiles in a `<section>` labelled
- *    by its "Area habitats size" heading. Tiles have no role of their own, so
- *    values are read as the line under each `<h3>` (`readTileValue`).
+ *    is given no `headingHref`). Tiles have no role of their own, so values
+ *    are read as the line under each `<h3>` (`readTileValue`).
  */
 export class AreaPostInterventionPage extends BasePage {
   constructor(page) {
@@ -51,6 +41,12 @@ export class AreaPostInterventionPage extends BasePage {
     })
     this.resultsHeading = page.getByRole('heading', {
       name: 'Area habitat results',
+      level: 2
+    })
+    // The "Area habitats size" section BMD-1252 removed from the page: kept
+    // to assert it stays gone.
+    this.areaSizeHeading = page.getByRole('heading', {
+      name: 'Area habitats size',
       level: 2
     })
     this.navigation = page.getByRole('navigation', { name: 'Project summary' })
@@ -95,24 +91,6 @@ export class AreaPostInterventionPage extends BasePage {
 
   tileValue(tileHeading) {
     return readTileValue(this.unitSection(), tileHeading, AREA_HABITATS)
-  }
-
-  /** The "Area habitats size" section — a labelled region of three tiles. */
-  areaSizeSection() {
-    return this.page.getByRole('region', {
-      name: AREA_SIZE_HEADING,
-      exact: true
-    })
-  }
-
-  /** Every area-size tile label, in rendered order. */
-  areaSizeTileLabels() {
-    return this.areaSizeSection().getByRole('heading', { level: 3 })
-  }
-
-  /** One area-size tile's value, e.g. "0.13ha". */
-  areaSizeTileValue(label) {
-    return readTileValue(this.areaSizeSection(), label, AREA_SIZE_HEADING)
   }
 
   /** An intervention-type tab by label — "Retained", "Enhanced" or "Created". */

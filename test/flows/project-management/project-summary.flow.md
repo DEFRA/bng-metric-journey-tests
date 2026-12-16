@@ -26,6 +26,7 @@ Added by **BMD-870** (frontend PR#219, 2026-08-14), which built the baseline-onl
 | **BMD-1202**    | #576 | 2026-12-02 | An Actions row `{n} flag(s) to review` → "View flags", after the incomplete-habitat rows and before the project details row (Step 4)                            |
 | **BMD-1179**    | #590 | 2026-12-04 | The "Flags" nav item moved to between Summary and Area habitats, and shows only when the project has at least one flag                                          |
 | **BMD-1229**    | #609 | 2026-12-10 | An Actions row for each Enhanced watercourse with a watercourse enhancement unit loss error (BMD-1073, backend PR#777), before every other row (Step 4)         |
+| **BMD-1252**    | —    | —          | A "Site details" section at the foot of the page: the Biodiversity Net Gain target percentage and the red line boundary area (Step 1)                           |
 
 BMD-849 did not make the "View project details" section a link: the left navigation's
 "Project details" item replaced it, and PR#545 removed the section.
@@ -99,6 +100,15 @@ the API response and are rendered **nowhere** — do not expect to assert them f
   **The post-intervention action is no longer uniform.** Since **BMD-860** (frontend PR#278, 2026-09-11) the **Hedgerows** section renders a **link** "View on-site hedgerows post intervention" to [`/hedgerows-post-intervention`](hedgerows-post-intervention.flow.md), while Area habitats and Watercourses keep the inert "View on-site post intervention" text — their post-intervention pages are separate, unshipped stories. `buildProjectUnitTypes` passes `interventionAction` for hedgerows only; the other two pass `undefined`, which `resolveInterventionAction` maps to the shared inert default. A test that loops over all three unit types asserting one shape will fail on hedgerows, which is exactly what happened to `project-summary.spec.js` when PR#278 merged. **Watercourses** followed with BMD-862 (PR#285, "View on-site watercourses post intervention") and **Area habitats** with BMD-858 (PR#350, 2026-10-02, "View on-site area post intervention" → [`/area-post-intervention`](area-post-intervention.flow.md)), so all three tiles now link and the inert default is unused here.
 
   The green `Met` state and the 10% target (`NET_GAIN_TARGET_PERCENTAGE`) are new in BMD-852 — before it, red `Not met` was the only reachable tag.
+
+  **Site details** (BMD-1252) — a last `<section aria-labelledby="site-details-heading">` below the unit-type sections (`appSiteDetails`, `src/server/common/components/site-details/macro.njk`), always rendered. Its `<h2>Site details</h2>` is plain text, not a link. Two tiles, built by `buildSiteDetails` (`project-summary/site-details.js`):
+
+  | Tile label                              | Value                                                                                                                                             |
+  | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | Biodiversity Net Gain target percentage | `10%` — the fixed `NET_GAIN_TARGET_PERCENTAGE`, the same constant the Met / Not met tags compare against                                          |
+  | Red line boundary area                  | `baseline.habitatSizes.site.totalSquareMetres` as `formatSummaryAreaSize` (2 dp + `ha`, no space), or `N/A` when the baseline has no stored sizes |
+
+  The area is the sum of the baseline's habitat parcels, without individual trees and vertical area habitats; the backend refuses an upload whose parcels do not fill the red line, so it stands for the red line's area. It replaces the "Site Area" tile BMD-1252 removed from the [area post-intervention page](area-post-intervention.flow.md), which read the post-intervention document's figure.
 
   **Threshold detail.** The comparison is made against the _rounded_ 2dp string, not the raw value, so a percentage of 9.999 formats to `10.00%` and renders `Met` even though it is below 10 (frontend `percentageSummary`). Worth confirming with the PO: the AC wording says "≥ 10%".
 
