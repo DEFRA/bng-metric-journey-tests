@@ -16,6 +16,10 @@ import {
   SERVICE_PROBLEM_HEADING,
   problem
 } from '@pages/error-file.page.js'
+import {
+  expectStoredProjectUnchanged,
+  readStoredUnits
+} from '@utils/stored-project.js'
 import { AREA_HABITATS } from '@utils/unit-type-labels.js'
 import {
   AREA_HABITATS_MISSING_COLUMNS,
@@ -44,6 +48,7 @@ import {
   REDLINE_MULTIPLE,
   REDLINE_NOT_IN_ENGLAND,
   REDLINE_SELF_INTERSECTING,
+  SMALL_SITE,
   SMALL_SITE_BASELINE,
   VERTICAL_AREA_MISSING
 } from '@utils/service-template-files.js'
@@ -67,6 +72,10 @@ const DUPLICATE_REF = 'DUP-1'
 // A baseline in the legacy Natural England template, kept to show the service
 // refuses one.
 const LEGACY_BASELINE_FILE = 'legacy-template/baseline.gpkg'
+// A baseline hedgerow of the small site, and one of the parts it is split into
+// post intervention.
+const SMALL_SITE_HEDGEROW = 'HG005'
+const SMALL_SITE_SPLIT_HEDGEROW = 'HG005a'
 // Where the drop-out page's Back link and "upload a new file" go.
 const uploadHref = (id) => `/projects/${id}/upload-baseline-file`
 const SLIVER = 'a thin strip of land (a sliver)'
@@ -648,6 +657,52 @@ function describeServiceTemplateChecks() {
 
         await projectSummaryPage.open(id)
         await expect(page).toHaveURL(noBaselineSummaryRedirectHref(id))
+      })
+
+      // The same refusal over a project that already holds both documents,
+      // which a baseline upload would replace. A refusal that cleared or
+      // replaced them would still end on this page, so only the stored project
+      // shows that nothing changed.
+      test('a file in the legacy template is refused over a stored project, which keeps both its documents', async ({
+        createProjectFlow,
+        projectDashboardPage,
+        uploadBaselineFileFlow,
+        uploadPostInterventionFileFlow,
+        errorFilePage,
+        projectSummaryPage,
+        hedgerowsBaselinePage,
+        page
+      }) => {
+        // Two real uploads back this test.
+        test.setTimeout(UPLOAD_TIMEOUT * 2)
+
+        const { id } = await setupProject(
+          createProjectFlow,
+          projectDashboardPage,
+          PROJECT_LABEL
+        )
+        // The post-intervention upload stores both documents from one file.
+        await uploadPostInterventionFileFlow.uploadFileAndWaitForSummary(
+          id,
+          SMALL_SITE
+        )
+        const before = await readStoredUnits(projectSummaryPage, id)
+
+        await uploadBaselineFileFlow.uploadFile(id, LEGACY_BASELINE_FILE)
+        await page.waitForURL('/error-file', { timeout: UPLOAD_TIMEOUT })
+        await expectProblems(errorFilePage, id, [
+          problem('LEGACY_TEMPLATE_NOT_ACCEPTED', { items: [] })
+        ])
+
+        await expectStoredProjectUnchanged(
+          { page, projectSummaryPage, hedgerowsBaselinePage },
+          id,
+          {
+            before,
+            baselineRef: SMALL_SITE_HEDGEROW,
+            piRef: SMALL_SITE_SPLIT_HEDGEROW
+          }
+        )
       })
 
       // One error for every habitat it applies to, listed by fid, and nothing from the file is

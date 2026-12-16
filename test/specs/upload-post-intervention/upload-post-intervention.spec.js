@@ -17,7 +17,11 @@ import {
   problem
 } from '@pages/error-file.page.js'
 import { findPiRef, openPiTabFor } from '@utils/post-intervention-grid.js'
-import { getRunAllUnitTypesPostInterventionProject } from '@utils/run-projects.js'
+import { getDefaultSiteProject } from '@utils/run-projects.js'
+import {
+  expectStoredProjectUnchanged,
+  readStoredUnits
+} from '@utils/stored-project.js'
 import {
   AREA_HABITATS,
   HEDGEROWS,
@@ -540,6 +544,8 @@ function describeUploadTimeout() {
 // A hedgerow only the small site has, so a project still holding it was not
 // touched by an upload refused after it.
 const SMALL_SITE_ONLY_HEDGEROW = 'HG005a'
+// A baseline hedgerow of the small site.
+const SMALL_SITE_HEDGEROW = 'HG005'
 const ENCROACHED_WATERCOURSE = 'R003'
 
 function describeServiceTemplateChecks() {
@@ -602,6 +608,54 @@ function describeServiceTemplateChecks() {
 
         await projectSummaryPage.open(id)
         await expect(page).toHaveURL(noBaselineSummaryRedirectHref(id))
+      })
+
+      // The same refusal over a project that already holds both documents. A
+      // refusal that cleared or replaced them would still end on this page, so
+      // only the stored project shows that nothing changed.
+      test('a file in the legacy template is refused over a stored project, which keeps both its documents', async ({
+        createProjectFlow,
+        projectDashboardPage,
+        uploadPostInterventionFileFlow,
+        errorFilePage,
+        projectSummaryPage,
+        hedgerowsBaselinePage,
+        page
+      }) => {
+        // Two real uploads back this test.
+        test.setTimeout(UPLOAD_TIMEOUT * 2)
+
+        const { id } = await setupProject(
+          createProjectFlow,
+          projectDashboardPage,
+          PROJECT_LABEL
+        )
+        await uploadPostInterventionFileFlow.uploadFileAndWaitForSummary(
+          id,
+          SMALL_SITE
+        )
+        const before = await readStoredUnits(projectSummaryPage, id)
+
+        await uploadPostInterventionFileFlow.uploadFile(
+          id,
+          LEGACY_POST_INTERVENTION_FILE
+        )
+        await page.waitForURL(ERROR_FILE_URL, { timeout: UPLOAD_TIMEOUT })
+        await errorFilePage.expectDropout({
+          backHref: uploadHref(id),
+          intro: 'one',
+          problems: [problem('LEGACY_TEMPLATE_NOT_ACCEPTED', { items: [] })]
+        })
+
+        await expectStoredProjectUnchanged(
+          { page, projectSummaryPage, hedgerowsBaselinePage },
+          id,
+          {
+            before,
+            baselineRef: SMALL_SITE_HEDGEROW,
+            piRef: SMALL_SITE_ONLY_HEDGEROW
+          }
+        )
       })
 
       // STAGED_BASELINE_DRIFTED. A Retained habitat's parent_geom is its
@@ -1361,7 +1415,7 @@ function describeServiceTemplateImports() {
         // One real upload backs this project when no earlier spec in the
         // worker has built it.
         test.setTimeout(UPLOAD_TIMEOUT)
-        const { id } = await getRunAllUnitTypesPostInterventionProject(browser)
+        const { id } = await getDefaultSiteProject(browser)
 
         await hedgerowsBaselinePage.open(id)
         const hedgerowRefs = await hedgerowsBaselinePage.columnValues('ref')
