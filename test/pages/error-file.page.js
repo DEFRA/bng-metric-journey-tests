@@ -102,10 +102,6 @@ export const UPLOAD_ERRORS = Object.freeze({
 
   // The red line boundary.
   NO_REDLINE: { subheading: RED_LINE_BOUNDARY, body: REDLINE_MISSING },
-  GPKG_RLB_NO_POLYGON: {
-    subheading: RED_LINE_BOUNDARY,
-    body: REDLINE_MISSING
-  },
   GPKG_RLB_TOO_MANY_POLYGONS: {
     subheading: RED_LINE_BOUNDARY,
     body: 'This file contains more than one red line boundary.'
@@ -151,12 +147,6 @@ export const UPLOAD_ERRORS = Object.freeze({
   AREA_PARCELS_OUTSIDE_REDLINE: {
     subheading: HABITAT_PARCELS,
     body: (ref) => `${ref} is outside the red line boundary.`
-  },
-  BASELINE_TYPE_MISSING: {
-    subheading: HABITAT_PARCELS,
-    body: 'This retained or enhanced habitat does not have a baseline habitat type.',
-    bodySeveral:
-      'These retained or enhanced habitats do not have a baseline habitat type.'
   },
   BASELINE_HABITATS_INCOMPLETE: {
     subheading: HABITAT_PARCELS,
