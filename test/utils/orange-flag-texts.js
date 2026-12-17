@@ -21,8 +21,12 @@ export const FLAG8_TEXT =
 export const FLAG9_TEXT =
   'A time-to-target condition of more than 30 years may require a non-standard agreement.'
 export const FLAG10_TEXT = 'Ensure watercourse details are provided.'
+// BMD-1244 Check lengths. Interim wording until the content team supplies the
+// final text.
+export const FLAG11_TEXT =
+  'The enhanced length of this watercourse is longer than its baseline length. Check that the lengths are correct.'
 
-// Every wording a flag can be shown with, FLAG1 to FLAG10.
+// Every wording a flag can be shown with, FLAG1 to FLAG11.
 export const ORANGE_FLAG_TEXTS = [
   FLAG1_TEXT,
   FLAG2_TEXT,
@@ -32,5 +36,6 @@ export const ORANGE_FLAG_TEXTS = [
   FLAG7_TEXT,
   FLAG8_TEXT,
   FLAG9_TEXT,
-  FLAG10_TEXT
+  FLAG10_TEXT,
+  FLAG11_TEXT
 ]
