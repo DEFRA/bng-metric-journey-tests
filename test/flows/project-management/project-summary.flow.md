@@ -26,7 +26,7 @@ Added by **BMD-870** (frontend PR#219, 2026-08-14), which built the baseline-onl
 | **BMD-1202**    | #576 | 2026-12-02 | An Actions row `{n} flag(s) to review` → "View flags", after the incomplete-habitat rows and before the project details row (Step 4)                            |
 | **BMD-1179**    | #590 | 2026-12-04 | The "Flags" nav item moved to between Summary and Area habitats, and shows only when the project has at least one flag                                          |
 | **BMD-1229**    | #609 | 2026-12-10 | An Actions row for each Enhanced watercourse with a watercourse enhancement unit loss error (BMD-1073, backend PR#777), before every other row (Step 4)         |
-| **BMD-1252**    | —    | —          | A "Site details" section at the foot of the page: the Biodiversity Net Gain target percentage and the red line boundary area (Step 1)                           |
+| **BMD-1252**    | #635 | —          | A "Site details" section at the foot of the page: the Biodiversity Net Gain target percentage and the red line boundary area (Step 1)                           |
 
 BMD-849 did not make the "View project details" section a link: the left navigation's
 "Project details" item replaced it, and PR#545 removed the section.
