@@ -110,9 +110,10 @@ The browser talks to the uploader directly, so the service can't answer for this
 ### Step 14 — Saving or uploading while another edit holds the project `[IMPLEMENTED]`
 
 - **Routes:** `POST` from the baseline habitat details form, and `GET /projects/{id}/upload-received` after submitting a baseline file
-- **Setup:** the test holds the project's row lock through `test-postgres`, as another user's save would. The backend gives up after its 5s `lock_timeout`. For the upload, the lock is taken only once the upload page is open. Opening the page starts the upload, and writing the upload's record (`bng.uploads.project_id` references `bng.projects`) waits on the same lock with no `lock_timeout` of its own. With the lock held from the start, `upload/initiate` times out at the frontend's 10s and the page shows "Unable to start file upload. Please try again later." in place of the form (backend PR #786, BMD-1233). A real user who opens the upload page while another user's save holds the project meets the same wait. That is a backend follow-up, not behaviour this step asserts.
+- **Setup:** the test holds the project's row lock through `test-postgres`, as another user's save would. The backend gives up after its 5s `lock_timeout`. For the upload, the lock is taken only once the upload page is open. Opening the page starts the upload, and writing the upload's record (`bng.uploads.project_id` references `bng.projects`) waits on the same lock with no `lock_timeout` of its own. With the lock held from the start, `upload/initiate` times out at the frontend's 10s and the user gets the generic error page instead of the upload form (backend PR #786, BMD-1233).
 - **Result:** the error page with "Another user is editing this. Please try again." (409). Reachable for saves since backend PR #591, and for uploads since BMD-1200: before it, the frontend sent an upload conflict to the file error page.
 - **Recovery:** the save, or the upload of the same file, works once the lock is released
+- **Note:** a real user who opens the upload page while another user's save holds the project meets the same wait, and gets the same error page. That is a backend follow-up, not behaviour this step asserts.
 
 ### Step 15 — Sign-in expired and can't be renewed `[IMPLEMENTED]`
 
