@@ -609,8 +609,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       // section's Baseline, Post intervention
       // and Trading rules children from that section's own summary page (the
       // "both triggers" and entry-point tests in each destination's spec).
-      // Four since BMD-1056/BMD-1066: the conditional
-      // Watercourses item is gone, as the derived baseline has no rivers either.
+      // The conditional Watercourses item is not listed here: this test
+      // checks the links every project's navigation has.
       test('each left-navigation link points at its target page', async ({
         hedgerowsPostInterventionPage
       }) => {

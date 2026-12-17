@@ -7,6 +7,7 @@ import { STORAGE_STATE, skipInE2e } from '@utils/env.js'
 import { uploadFileHref } from '@utils/upload-file-navigation.js'
 import {
   getDefaultSiteProject,
+  getNetGainMetProject,
   getWatercourseProposedEncroachmentBlankProject,
   getWatercourseRemeanderedProject
 } from '@utils/run-projects.js'
@@ -391,7 +392,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       // controller.test.js hands it a fabricated verdict. The default site's
       // watercourses are Not met (a Medium Ditches deficit), as are its area
       // habitats, so this proves the tag is shown and red but not that it
-      // reads the watercourse verdict.
+      // reads the watercourse verdict: the next test does.
       await expectStatusTag(
         watercoursesPostInterventionPage.tradingRulesTag(),
         STATUS_NOT_MET
@@ -424,6 +425,29 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       )
     })
 
+    // BMD-1002. net-gain-met.gpkg's watercourses are Met while its area
+    // habitats break their trading rules, so a tag wired to the area function
+    // by mistake would read "Not met" here.
+    test('watercourses show "Met" while the same project\'s area habitats show "Not met"', async ({
+      watercoursesPostInterventionPage,
+      projectSummaryPage,
+      browser
+    }) => {
+      const netGainMet = await getNetGainMetProject(browser)
+
+      await watercoursesPostInterventionPage.open(netGainMet.id)
+      await expectStatusTag(
+        watercoursesPostInterventionPage.tradingRulesTag(),
+        STATUS_MET
+      )
+
+      await projectSummaryPage.open(netGainMet.id)
+      await expectStatusTag(
+        projectSummaryPage.tradingRulesTag(AREA_HABITATS),
+        STATUS_NOT_MET
+      )
+    })
+
     // AC5: "the same set of tiles as shown on the Project Summary page and the
     // Watercourses Unit Summary page". Both pages read `watercoursesTotal`
     // through the same formatter, so the rendered strings must match exactly —
@@ -453,9 +477,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
     // `unit-type-navigation.test.js` proves the builder as a pure function and
     // `watercourses-post-intervention/controller.test.js:219` proves the markup
     // against a mocked payload; neither shows the conditional items surviving a
-    // real import. The derived baseline carries WC1 and WC2 (so the Baseline
-    // child renders). The baseline file's two hedgerows no longer survive the
-    // PI upload (BMD-1056/BMD-1066), so the Hedgerows item is absent.
+    // real import. The default site's baseline has watercourses, so the
+    // Baseline child renders.
     test('the left navigation marks this page current under Watercourses', async ({
       watercoursesPostInterventionPage
     }) => {
@@ -543,8 +566,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           // Array form asserts the rendered ORDER as well as the labels, which
           // is what AC6's "the first visible tab, from Retained, Enhanced,
           // Created" rule rests on. Order comes from INTERVENTION_TAB_ORDER,
-          // not from the data — the fixture's WC1/WC2/WC3 are Retained,
-          // Enhanced and Created respectively.
+          // not from the data — the default site has watercourses of all
+          // three types.
           await expect(watercoursesPostInterventionPage.tabs).toHaveText(
             ALL_TABS
           )
@@ -630,8 +653,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       // section's Baseline, Post intervention
       // and Trading rules children from that section's own summary page (the
       // "both triggers" and entry-point tests in each destination's spec).
-      // Four since BMD-1056/BMD-1066: the conditional Hedgerows item
-      // is gone, as the derived baseline has no hedgerows either.
+      // The conditional Hedgerows item is asserted in the left navigation
+      // test above.
       test('each left-navigation link points at its target page', async ({
         watercoursesPostInterventionPage
       }) => {

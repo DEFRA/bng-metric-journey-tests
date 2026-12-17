@@ -6,9 +6,14 @@ import {
   getBaselineStageIncompleteProject,
   getDefaultSiteBaselineProject,
   getSmallSiteBaselineProject,
+  getNetGainMetProject,
   getTradingAllMetProject
 } from '@utils/run-projects.js'
-import { expectStatusTag, STATUS_MET } from '@utils/unit-type-tiles.js'
+import {
+  expectStatusTag,
+  STATUS_MET,
+  STATUS_NOT_MET
+} from '@utils/unit-type-tiles.js'
 import {
   AREA_HABITATS,
   BASELINE_NAV_CHILD,
@@ -490,8 +495,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
   //
   // Sole real-data witness for this page's wiring: `tradingRulesStatus` is
   // per-page config to createLinearHabitatBaselineController, and the mocked
-  // controller.test.js hands it a fabricated verdict. The project's area
-  // verdict is Not met, so a mis-wiring to the area function fails here.
+  // controller.test.js hands it a fabricated verdict.
 
   test.describe(
     'Watercourses baseline — trading rules status',
@@ -510,6 +514,30 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         await expectStatusTag(
           watercoursesBaselinePage.tradingRulesTag(),
           STATUS_MET
+        )
+      })
+
+      // The project above is Met for both, so it cannot tell the two verdicts
+      // apart. net-gain-met.gpkg's watercourses are Met while its area
+      // habitats break their trading rules: a tag wired to the area function
+      // by mistake would read "Not met" here.
+      test('watercourses show "Met" while the same project\'s area habitats show "Not met"', async ({
+        watercoursesBaselinePage,
+        projectSummaryPage,
+        browser
+      }) => {
+        const project = await getNetGainMetProject(browser)
+
+        await watercoursesBaselinePage.open(project.id)
+        await expectStatusTag(
+          watercoursesBaselinePage.tradingRulesTag(),
+          STATUS_MET
+        )
+
+        await projectSummaryPage.open(project.id)
+        await expectStatusTag(
+          projectSummaryPage.tradingRulesTag(AREA_HABITATS),
+          STATUS_NOT_MET
         )
       })
 
