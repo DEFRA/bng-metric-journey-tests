@@ -16,9 +16,12 @@ const BASELINE_FILE = SMALL_SITE_BASELINE
 // The frontend gives up on a backend call at 10s, but the error arrives on a
 // form post here rather than on page.goto, so navigationTimeout doesn't bound it.
 const MAX_SAVE_ERROR_MS = 25_000
-// Includes the status polling before the file check starts, plus the frontend's
-// 25s budget for the check itself.
+// The status check reads the upload's record, so it fails while Postgres does.
+// The frontend gives up after 3 failed checks in a row, each bounded by its 10s
+// backend timeout.
 const MAX_FILE_CHECK_ERROR_MS = 60_000
+const STATUS_UNAVAILABLE_MESSAGE =
+  'Sorry, there is a problem with the service. Please try again later.'
 const FILE_CHECK_TEST_TIMEOUT_MS = 150_000
 
 // Routes that load the project through fetchProjectOrThrow take a different path
@@ -89,16 +92,17 @@ async function assertSaveHandlesOutage({
 
 // Opening the upload page needs Postgres, so the fault lands after it. The
 // browser posts the file to the uploader directly, so the upload still succeeds
-// and only the backend's side of the file check fails.
+// and only the backend's side of the file check fails. The first part to fail
+// is the status check, which reads the upload's record: the user is sent back
+// to the upload page with the service problem message, as when the uploader
+// fails during the check (cdp-uploader-outage.spec.js).
 async function assertFileCheckHandlesOutage({
   injectFault,
   toxiproxy,
   createProjectFlow,
   projectDashboardPage,
   uploadBaselineFilePage,
-  uploadBaselineFileFlow,
-  serviceErrorPage,
-  page
+  uploadBaselineFileFlow
 }) {
   const { id } = await setupProject(
     createProjectFlow,
@@ -112,9 +116,11 @@ async function assertFileCheckHandlesOutage({
     uploadBaselineFileFlow.filePath(BASELINE_FILE)
   )
   await uploadBaselineFilePage.continueButton.click()
-  await assertErrorPage(page, serviceErrorPage, {
-    timeout: MAX_FILE_CHECK_ERROR_MS
-  })
+  await expect(uploadBaselineFilePage.errorSummary).toContainText(
+    STATUS_UNAVAILABLE_MESSAGE,
+    { timeout: MAX_FILE_CHECK_ERROR_MS }
+  )
+  await expect(uploadBaselineFilePage.heading).toBeVisible()
 
   await toxiproxy.reset()
 
@@ -249,14 +255,12 @@ test.describe('resilience', { tag: '@resilience' }, () => {
     test.describe('file check', () => {
       test.describe.configure({ timeout: FILE_CHECK_TEST_TIMEOUT_MS })
 
-      test('Postgres refusing connections shows the error page, then the file can be uploaded again', async ({
+      test('Postgres refusing connections during the file check shows the service problem message, then the file can be uploaded again', async ({
         toxiproxy,
         createProjectFlow,
         projectDashboardPage,
         uploadBaselineFilePage,
-        uploadBaselineFileFlow,
-        serviceErrorPage,
-        page
+        uploadBaselineFileFlow
       }) => {
         await assertFileCheckHandlesOutage({
           injectFault: () => toxiproxy.takeDown(POSTGRES),
@@ -264,20 +268,16 @@ test.describe('resilience', { tag: '@resilience' }, () => {
           createProjectFlow,
           projectDashboardPage,
           uploadBaselineFilePage,
-          uploadBaselineFileFlow,
-          serviceErrorPage,
-          page
+          uploadBaselineFileFlow
         })
       })
 
-      test('Postgres not answering shows the error page without hanging, then the file can be uploaded again', async ({
+      test('Postgres not answering during the file check shows the service problem message without hanging, then the file can be uploaded again', async ({
         toxiproxy,
         createProjectFlow,
         projectDashboardPage,
         uploadBaselineFilePage,
-        uploadBaselineFileFlow,
-        serviceErrorPage,
-        page
+        uploadBaselineFileFlow
       }) => {
         await assertFileCheckHandlesOutage({
           injectFault: () => toxiproxy.hang(POSTGRES),
@@ -285,9 +285,7 @@ test.describe('resilience', { tag: '@resilience' }, () => {
           createProjectFlow,
           projectDashboardPage,
           uploadBaselineFilePage,
-          uploadBaselineFileFlow,
-          serviceErrorPage,
-          page
+          uploadBaselineFileFlow
         })
       })
     })
