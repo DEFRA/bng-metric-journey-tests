@@ -33,6 +33,12 @@ const METRIC_DOWNLOAD_TIMEOUT_MS = 45_000
 // only one whose wording says "area". Its href is the area baseline page.
 const VIEW_ON_SITE_AREA_BASELINE_TEXT = 'View on-site area baseline'
 
+// The "Site details" section (BMD-1252), below the unit-type sections.
+const SITE_DETAILS_HEADING = 'Site details'
+export const SITE_DETAILS_TARGET_LABEL =
+  'Biodiversity Net Gain target percentage'
+export const SITE_DETAILS_RED_LINE_AREA_LABEL = 'Red line boundary area'
+
 /**
  * The project summary (`/projects/{id}/project-summary`, BMD-870) — the landing
  * page for a project that has a baseline but no post-intervention data.
@@ -62,6 +68,20 @@ export class ProjectSummaryPage extends BasePage {
     this.projectDetailsLink = page.getByRole('link', {
       name: 'View project details'
     })
+    // The "Site details" section (BMD-1252), last on the page. Its heading is
+    // plain text, where each unit type's heading is a link.
+    this.siteDetailsHeading = page.getByRole('heading', {
+      name: SITE_DETAILS_HEADING,
+      level: 2
+    })
+    this.siteDetailsSection = page.getByRole('region', {
+      name: SITE_DETAILS_HEADING,
+      exact: true
+    })
+    // Every section heading in the page's main content, in rendered order.
+    this.sectionHeadings = page
+      .getByRole('main')
+      .getByRole('heading', { level: 2 })
     // The Actions table (BMD-1141, BMD-1111), named by its caption: a row for
     // each thing left to do, then the metric download row.
     this.actionsTable = page.getByRole('table', { name: 'Actions' })
@@ -231,6 +251,16 @@ export class ProjectSummaryPage extends BasePage {
     return this.unitSection(label).getByRole('link', {
       name: VIEW_ON_SITE_WATERCOURSES_POST_INTERVENTION
     })
+  }
+
+  /** Every site details tile label, in rendered order. */
+  siteDetailsTileLabels() {
+    return this.siteDetailsSection.getByRole('heading', { level: 3 })
+  }
+
+  /** One site details tile's value — "10%", or "1.23ha". */
+  siteDetailsTileValue(label) {
+    return readTileValue(this.siteDetailsSection, label, SITE_DETAILS_HEADING)
   }
 
   /** A unit-type section heading rendered as a link to its drill-down page. */

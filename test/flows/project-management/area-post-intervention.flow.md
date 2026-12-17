@@ -4,7 +4,7 @@
 
 The area twin of the [hedgerows](hedgerows-post-intervention.flow.md) and [watercourses](watercourses-post-intervention.flow.md) post-intervention pages: one level below the [area summary](area-summary.flow.md), showing every post-intervention area habitat split across **Retained / Enhanced / Created** tabs, one grid per intervention type.
 
-Added by **BMD-858** (page furniture — left nav, header, results tiles, size section, tab shell) and **BMD-997** (the grids inside the tabs), both delivered in frontend PR#300 (merged 2026-09-30).
+Added by **BMD-858** (page furniture — left nav, header, results tiles, tab shell; its size section was removed by **BMD-1252**) and **BMD-997** (the grids inside the tabs), both delivered in frontend PR#300 (merged 2026-09-30).
 
 It runs on the same `createHabitatPostInterventionController` factory as its linear twins, but three things are area-specific and are passed in as config — so a hedgerow or watercourse witness is **not** a witness for this page:
 
@@ -21,17 +21,11 @@ It runs on the same `createHabitatPostInterventionController` factory as its lin
 - **Auth required:** Yes — active session + an **approved (status 3)** `bng completer` role
 - **Backend endpoint:** `GET /projects/{id}` (via `fetchProjectOrThrow`)
 - **On error:** a project with no baseline redirects to `/projects/{id}/project-summary` (BMD-1043; it was the removed task list)
-- **Description:** `<h1>Post intervention for area habitats</h1>` under the project name caption, an "Upload file" button whose `returnUrl` points back here, `<h2>Area habitat results</h2>` (renamed from "Area habitats results" by frontend PR#361) with the five area summary tiles (no post-intervention self-link), an `<h2>Area habitats size</h2>` section, then `<h2>Area habitat details</h2>` and the GOV.UK Tabs component (title "Intervention type").
+- **Description:** `<h1>Post intervention for area habitats</h1>` under the project name caption, an "Upload file" button whose `returnUrl` points back here, `<h2>Area habitat results</h2>` (renamed from "Area habitats results" by frontend PR#361) with the five area summary tiles (no post-intervention self-link), then `<h2>Area habitat details</h2>` and the GOV.UK Tabs component (title "Intervention type").
 
   **Left navigation.** `buildUnitTypeNavigation` with this page as the current href: Summary, Flags (BMD-1137; only with at least one flag, between Summary and Area habitats since BMD-1179), Area habitats (expanded — Baseline, **Post intervention** as `<strong aria-current="page">`, Trading rules), then Hedgerows / Watercourses each only when `projectHasHabitatData` finds that type in baseline OR post-intervention, then Project details (BMD-849) and Reports. "Post intervention" and "Trading rules" date from frontend PR#351 (BMD-1024 PO ruling); before it they read "Post-intervention" and "Trading Rules".
 
-  **Size section** (BMD-858 AC6, frontend PR#350 — replaced the original two-value "Site size / Area habitats size" block). Three tiles, each `formatSummaryAreaSize` (2 dp + `ha`, no space) or `N/A` when the figure is missing:
-
-  | Tile label                                                                               | Source                                                         |
-  | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-  | Total baseline habitat area                                                              | `baseline.habitatSizes.areaHabitats.totalSquareMetres`         |
-  | Total post intervention habitat area                                                     | `postIntervention.habitatSizes.areaHabitats.totalSquareMetres` |
-  | Site Area (excluding areas of individual trees, green walls, intertidal hard structures) | `postIntervention.habitatSizes.site.totalSquareMetres`         |
+  **No size section** (BMD-1252). Until BMD-1252 an `<h2>Area habitats size</h2>` section sat between the results tiles and the details, with three tiles: the baseline and post-intervention habitat areas and the site area (BMD-858 AC6, frontend PR#350). Users did not need them here. The site figure is now the "Red line boundary area" in the [project summary](project-summary.flow.md)'s Site details section, read from the baseline.
 
   **Entry points** (BMD-858 AC1/AC2, frontend PR#350). The Area habitats post-intervention tile on the [project summary](project-summary.flow.md), [area summary](area-summary.flow.md) and [area baseline](area-baseline.flow.md) pages is the link "View on-site area post intervention" → this page (`areaInterventionAction`); before #350 it was the inert text "View on-site post intervention". The "Post intervention" nav child reaches it from any area page.
 
@@ -99,16 +93,16 @@ Added 2026-10-01 for BMD-997 — the "intervention type grids" describe of `test
 
 ### Page furniture (BMD-858) `[IMPLEMENTED]`
 
-Added 2026-10-05 — the "page furniture" describe of the same spec, plus two entry-link tests. Every assertion below has a markup twin in `area-post-intervention/controller.test.js` (`:141` header, `:161` upload, `:174`/`:257` tiles, `:200`/`:230` size, `:268` nav) against a mocked `wreck`; these hold the half the unit suite cannot see — that this controller feeds them from a real project.
+Added 2026-10-05 — the "page furniture" describe of the same spec, plus two entry-link tests. Every assertion below has a markup twin in `area-post-intervention/controller.test.js` (`:141` header, `:161` upload, `:174`/`:257` tiles, `:268` nav) against a mocked `wreck`; these hold the half the unit suite cannot see — that this controller feeds them from a real project.
 
-| Test                                                                   | AC     | Why it needs a browser and real data                                                                                                                                                         |
-| ---------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Header — project name, H1, Upload file href returning here             | 4, 9   | the caption is the real project's name; the `returnUrl` is built per page from `config.path` (following it is `project-summary.spec.js`'s job — the destination does not depend on the page) |
-| Left navigation — current item, children, conditional unit types       | 3a, 10 | hrefs on THIS page; see **Nav click witnesses** in [`area-summary.flow.md`](area-summary.flow.md) for the test that clicks each link                                                         |
-| Results tiles agree with the project summary, no self-link             | 5      | this controller's own choice of unit fields (`areaUnits` + `areaInterventionSummary`)                                                                                                        |
-| Size tiles — three labels, ha to 2 dp, agree with the habitat list     | 6      | the only page rendering `baseline.habitatSizes` beside the post-intervention figures                                                                                                         |
-| Tab set skips an empty intervention type and selects the first visible | 7b     | `visibleInterventionTabs` runs on this page's own features — `getNoRetainedAreaProject` (`thirty-plus.gpkg`) has no Retained area habitat, so Enhanced is the default                        |
-| Project summary / area summary tile links open this page               | 1, 2b  | `project-summary.spec.js` and `area-summary.spec.js` — the link exists only once the project has post-intervention data                                                                      |
+| Test                                                                   | AC       | Why it needs a browser and real data                                                                                                                                                         |
+| ---------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Header — project name, H1, Upload file href returning here             | 4, 9     | the caption is the real project's name; the `returnUrl` is built per page from `config.path` (following it is `project-summary.spec.js`'s job — the destination does not depend on the page) |
+| Left navigation — current item, children, conditional unit types       | 3a, 10   | hrefs on THIS page; see **Nav click witnesses** in [`area-summary.flow.md`](area-summary.flow.md) for the test that clicks each link                                                         |
+| Results tiles agree with the project summary, no self-link             | 5        | this controller's own choice of unit fields (`areaUnits` + `areaInterventionSummary`)                                                                                                        |
+| No "Area habitats size" section                                        | BMD-1252 | the section stays off the page a real project renders; the markup twin is the controller test's "has no area habitats size section"                                                          |
+| Tab set skips an empty intervention type and selects the first visible | 7b       | `visibleInterventionTabs` runs on this page's own features — `getNoRetainedAreaProject` (`thirty-plus.gpkg`) has no Retained area habitat, so Enhanced is the default                        |
+| Project summary / area summary tile links open this page               | 1, 2b    | `project-summary.spec.js` and `area-summary.spec.js` — the link exists only once the project has post-intervention data                                                                      |
 
 **Trading Rules tag (BMD-858 AC5).** Until frontend PR#361 (2026-10-06) this page's Trading Rules tile carried no Met/Not met tag — `area-post-intervention/controller.js` passed no `tradingRulesStatus`, unlike `area-summary` and `area-baseline`. The results-tiles test caught it by comparing tile values with the project summary; it was parked from 2026-10-05 until the fix.
 

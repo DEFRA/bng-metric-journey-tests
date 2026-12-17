@@ -2,7 +2,11 @@ import { readFile } from 'node:fs/promises'
 
 import { test, expect } from '@fixtures'
 import { HEDGEROWS_TRADING_SUMMARY_PATH } from '@pages/hedgerows-trading-summary.page.js'
-import { ProjectSummaryPage } from '@pages/project-summary.page.js'
+import {
+  ProjectSummaryPage,
+  SITE_DETAILS_RED_LINE_AREA_LABEL,
+  SITE_DETAILS_TARGET_LABEL
+} from '@pages/project-summary.page.js'
 import { WATERCOURSES_TRADING_SUMMARY_PATH } from '@pages/watercourses-trading-summary.page.js'
 import {
   STORAGE_STATE,
@@ -194,6 +198,19 @@ const POST_INTERVENTION_ACTIONS = [ENHANCED_TAB, CREATED_TAB].flatMap((tab) =>
 
 const ZERO_UNITS = '0.00 units'
 const UNITS_2DP = /^\d+\.\d{2} units$/
+
+// The site details area tile (BMD-1252): `formatSummaryAreaSize` — 2 dp, `ha`
+// suffix, no space.
+const HECTARES_2DP = /^\d+\.\d{2}ha$/
+const hectares = (value) => Number(value.replace('ha', ''))
+// The ref of a special area habitat on the area habitats grid: an individual
+// tree (T…) or a vertical area habitat (V…, a green wall or an intertidal hard
+// structure). The metric leaves both out of the site area.
+const SPECIAL_HABITAT_REF = /^[TV]\d+$/
+const TREE_REF = /^T\d+$/
+// The tile rounds to 2 dp, and the grid's sizes to 4, so the two can differ
+// by up to one rounding step of the tile.
+const AREA_TILE_TOLERANCE_HA = 0.01
 
 const TILE_BASELINE = 'On-site baseline'
 const TILE_POST_INTERVENTION = 'On-site post intervention'
@@ -679,6 +696,92 @@ test.describe('project-management', { tag: '@project-management' }, () => {
             .filter({ hasText: /Urban tree|Rural tree/ })
             .first()
         ).toBeVisible()
+      })
+    }
+  )
+
+  // ─── Site details (BMD-1252) ─────────────────────────────────────────────────
+  //
+  // The frontend renders the section from hand-built projects
+  // (project-summary/controller.test.js, site-details.test.js). What these
+  // hold is that a real upload feeds it: that the backend stores the site
+  // size on the baseline, and that it is the size without the trees and
+  // vertical area habitats.
+
+  test.describe(
+    'Project summary — site details',
+    { tag: '@regression' },
+    () => {
+      test.use({ storageState: STORAGE_STATE })
+      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+
+      // The default site's baseline has individual trees and vertical area
+      // habitats, so the area with them and the area without them differ.
+      let treesProject
+      test.beforeAll(async ({ browser }) => {
+        treesProject = await getDefaultSiteBaselineProject(browser)
+      })
+
+      test('the section closes the page, with the target and the red line boundary area', async ({
+        projectSummaryPage
+      }) => {
+        await projectSummaryPage.open(treesProject.id)
+
+        await expect(projectSummaryPage.sectionHeadings.last()).toHaveText(
+          'Site details'
+        )
+        // Plain text: there is no site details page to link to.
+        await expect(
+          projectSummaryPage.siteDetailsHeading.getByRole('link')
+        ).toHaveCount(0)
+        await expect(projectSummaryPage.siteDetailsTileLabels()).toHaveText([
+          SITE_DETAILS_TARGET_LABEL,
+          SITE_DETAILS_RED_LINE_AREA_LABEL
+        ])
+        expect(
+          await projectSummaryPage.siteDetailsTileValue(
+            SITE_DETAILS_TARGET_LABEL
+          )
+        ).toBe('10%')
+        expect(
+          await projectSummaryPage.siteDetailsTileValue(
+            SITE_DETAILS_RED_LINE_AREA_LABEL
+          )
+        ).toMatch(HECTARES_2DP)
+      })
+
+      // The area habitats baseline grid lists parcels, individual trees and
+      // vertical area habitats together, and totals them all. A tree stands
+      // on a parcel and a green wall on a building, so neither is more site:
+      // the red line boundary area is the grid's total less those rows. A
+      // tile fed the grid's total fails here. The default site has both
+      // kinds.
+      test('the red line boundary area is the baseline area without the trees and vertical area habitats', async ({
+        projectSummaryPage,
+        areaBaselinePage
+      }) => {
+        await projectSummaryPage.open(treesProject.id)
+        const redLineArea = hectares(
+          await projectSummaryPage.siteDetailsTileValue(
+            SITE_DETAILS_RED_LINE_AREA_LABEL
+          )
+        )
+
+        await areaBaselinePage.open(treesProject.id)
+        const gridTotal = hectares(
+          (await areaBaselinePage.totalsCell('size').innerText()).trim()
+        )
+        const refs = await areaBaselinePage.columnValues('ref')
+        const sizes = await areaBaselinePage.columnValues('size')
+        const specialArea = sizes
+          .filter((_, index) => SPECIAL_HABITAT_REF.test(refs[index].trim()))
+          .reduce((total, size) => total + hectares(size), 0)
+
+        expect(refs.some((ref) => TREE_REF.test(ref.trim()))).toBe(true)
+        expect(specialArea).toBeGreaterThan(0)
+        expect(Math.abs(redLineArea - (gridTotal - specialArea))).toBeLessThan(
+          AREA_TILE_TOLERANCE_HA
+        )
       })
     }
   )
