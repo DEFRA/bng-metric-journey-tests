@@ -715,7 +715,8 @@ const SERVICE_TEMPLATE_CREATED_TREE = {
 }
 // BMD-1211: a tree's broad habitat is fixed as Individual trees. The default
 // site's Created tree T005 (Urban tree) is offered both tree habitat types,
-// its Enhanced tree T001 (Urban tree) only its own. BMD-1129: T005 was planted
+// and so is its Enhanced tree T001 (Urban tree), which the Metric lets switch
+// between them (BMD-1243). BMD-1129: T005 was planted
 // Large, so its Tree size dropdown shows it; T001's baseline tree is Small,
 // shown as text, as an Enhanced tree keeps its baseline size.
 const INDIVIDUAL_TREES = 'Individual trees'
@@ -731,7 +732,7 @@ const SERVICE_TEMPLATE_FIXED_BROAD_TREES = [
   },
   {
     ref: 'T001',
-    habitatTypes: [URBAN_TREE],
+    habitatTypes: TREE_HABITAT_TYPES,
     treeSize: 'Small',
     sizeEditable: false
   }
