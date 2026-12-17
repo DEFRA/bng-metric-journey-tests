@@ -2,9 +2,10 @@ import { test, expect } from '@fixtures'
 import { STORAGE_STATE, runMode } from '@utils/env.js'
 import { setupProject } from '@utils/project-helpers.js'
 import { lockProject } from '@utils/stack-access.js'
+import { SMALL_SITE_BASELINE } from '@utils/service-template-files.js'
 
 const PROJECT_LABEL = 'Resilience conflict'
-const BASELINE_FILE = 'Baseline - complete with area refs.gpkg'
+const BASELINE_FILE = SMALL_SITE_BASELINE
 const CONFLICT_MESSAGE = 'Another user is editing this. Please try again.'
 
 // The backend gives up on the lock after 5s (lock_timeout), within the
@@ -90,9 +91,14 @@ test.describe('resilience', { tag: '@resilience' }, () => {
       // user's save holding it makes the upload wait, then give up. That is not a
       // problem with the file: the user gets the conflict page, not the file
       // error page (BMD-1200).
+      //
+      // The lock is taken once the upload page is open. Opening it starts the
+      // upload, and writing the upload's record waits on the same lock, with no
+      // limit of its own: the page would not open while the lock is held.
       test('uploading while another edit holds the project shows the conflict page, then the upload works', async ({
         createProjectFlow,
         projectDashboardPage,
+        uploadBaselineFilePage,
         uploadBaselineFileFlow,
         page
       }) => {
@@ -102,9 +108,13 @@ test.describe('resilience', { tag: '@resilience' }, () => {
           PROJECT_LABEL
         )
 
+        await uploadBaselineFilePage.open(id)
         const release = await lockProject(id)
         try {
-          await uploadBaselineFileFlow.uploadFile(id, BASELINE_FILE)
+          await uploadBaselineFilePage.fileInput.setInputFiles(
+            uploadBaselineFileFlow.filePath(BASELINE_FILE)
+          )
+          await uploadBaselineFilePage.continueButton.click()
           await expect(page.getByText(CONFLICT_MESSAGE)).toBeVisible({
             timeout: MAX_UPLOAD_CONFLICT_MS
           })

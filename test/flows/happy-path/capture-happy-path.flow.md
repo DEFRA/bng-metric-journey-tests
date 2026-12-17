@@ -38,8 +38,8 @@ A best-effort capture that misses its transient page leaves a gap at its index; 
 
 ## Fixtures
 
-- Baseline upload: `Baseline - complete with area refs.gpkg`
-- Post-intervention upload: `Post-intervention - complete.gpkg` — its Lost area habitats are listed on the Created tab (the backend maps a Lost area to Created), so every intervention tab has a details page to capture
+- Baseline upload: `service-template/default-site-baseline.gpkg`
+- Post-intervention upload: `service-template/default-site.gpkg` — it has Retained, Enhanced and Created area habitats, so every intervention tab has a details page to capture
 
 ## How to run
 

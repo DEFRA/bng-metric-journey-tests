@@ -2,12 +2,11 @@ import { test, expect } from '@fixtures'
 import { STORAGE_STATE, skipInE2e } from '@utils/env.js'
 import { uploadFileHref } from '@utils/upload-file-navigation.js'
 import {
-  getRunAllUnitTypesPostInterventionProject,
-  getRunAllUnitTypesProject,
-  getRunAreaGainProject,
-  getRunBaselineProject
+  getDefaultSiteBaselineProject,
+  getDefaultSiteProject,
+  getSmallSiteBaselineProject,
+  getTradingAllMetProject
 } from '@utils/run-projects.js'
-import { isServiceTemplateRun } from '@utils/template-run.js'
 import {
   AREA_HABITATS,
   BASELINE_NAV_CHILD,
@@ -53,7 +52,7 @@ const SHARED_TILES = [
 ]
 
 // The area summary and every other drill-down are READ-ONLY: they render a
-// project that was uploaded once. `getRunBaselineProject` is shared with the
+// project that was uploaded once. `getSmallSiteBaselineProject` is shared with the
 // other specs through @utils/summary-projects.js, so in CI (one worker) a spec
 // that runs before this one has usually paid for its upload.
 //
@@ -70,7 +69,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     let project
     test.beforeAll(async ({ browser }) => {
-      project = await getRunBaselineProject(browser)
+      project = await getSmallSiteBaselineProject(browser)
     })
 
     // The frontend unit suite covers this page thoroughly
@@ -163,7 +162,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     let project
     test.beforeAll(async ({ browser }) => {
-      project = await getRunBaselineProject(browser)
+      project = await getSmallSiteBaselineProject(browser)
     })
 
     // `unit-type-navigation.test.js` proves the builder as a pure function, and
@@ -203,14 +202,11 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         areaSummaryPage.navItem(TRADING_RULES_NAV_CHILD)
       ).toHaveCount(0)
 
-      // The legacy fixture's Hedgerows layer is empty, so that unit type earns
-      // no nav entry; its rivers do. Same conditional the project summary
-      // applies to its sections. The BNG Service template's small site has
-      // both, so both earn one.
+      // A unit type earns a nav entry only when the project has some: the same
+      // conditional the project summary applies to its sections. The small
+      // site has hedgerows and watercourses, so both earn one.
       await expect(areaSummaryPage.navItem(WATERCOURSES)).toBeVisible()
-      await expect(areaSummaryPage.navItem(HEDGEROWS)).toHaveCount(
-        isServiceTemplateRun() ? 1 : 0
-      )
+      await expect(areaSummaryPage.navItem(HEDGEROWS)).toHaveCount(1)
     })
 
     test('the project summary collapses the Area habitats section again', async ({
@@ -258,12 +254,11 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       test.use({ storageState: STORAGE_STATE })
       test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
 
-      // The all-unit-types baseline, not the shared baseline-only one: that
-      // fixture has an empty Hedgerows layer, so the Hedgerows link this AC
-      // names does not render on it at all.
+      // The all-unit-types baseline, which has hedgerows, so the Hedgerows link
+      // this AC names renders on it.
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunAllUnitTypesProject(browser)
+        project = await getDefaultSiteBaselineProject(browser)
       })
 
       // BMD-854 AC7. There is no back link on this page — the left nav is the
@@ -322,7 +317,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunBaselineProject(browser)
+        project = await getSmallSiteBaselineProject(browser)
       })
 
       // Pure wiring, which is exactly what the mocked unit tests cannot show:
@@ -382,7 +377,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunAllUnitTypesPostInterventionProject(browser)
+        project = await getDefaultSiteProject(browser)
       })
 
       test('the five Results tiles agree with the project summary', async ({
@@ -490,12 +485,12 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
 
       // The linear net-gain pair does nothing for area units, so this branch
-      // needs a project whose area habitats meet the target: the legacy area
-      // pair, or the BNG Service template's trading-all-met.gpkg. Shared with
-      // the other specs that use it, through @utils/summary-projects.js.
+      // needs a project whose area habitats meet the target:
+      // trading-all-met.gpkg. Shared with the other specs that use it,
+      // through @utils/run-projects.js.
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunAreaGainProject(browser)
+        project = await getTradingAllMetProject(browser)
       })
 
       test('the deficit is clamped to zero, not a negative surplus', async ({
@@ -547,7 +542,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         projectSummaryPage,
         browser
       }) => {
-        const project = await getRunAllUnitTypesPostInterventionProject(browser)
+        const project = await getDefaultSiteProject(browser)
 
         await areaSummaryPage.open(project.id)
         await expectStatusTag(areaSummaryPage.tradingRulesTag(), STATUS_NOT_MET)
@@ -563,7 +558,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         projectSummaryPage,
         browser
       }) => {
-        const project = await getRunAreaGainProject(browser)
+        const project = await getTradingAllMetProject(browser)
 
         await areaSummaryPage.open(project.id)
         await expectStatusTag(areaSummaryPage.tradingRulesTag(), STATUS_MET)

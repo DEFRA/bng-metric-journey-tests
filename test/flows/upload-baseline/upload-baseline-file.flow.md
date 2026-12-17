@@ -87,7 +87,7 @@ but a test that navigates the **UI** now passes through the selection page first
   - `pendingUploadId` missing → redirect to `GET /projects/{id}/upload-baseline-file`
   - Status `rejected` → clear session keys, set empty `baselineValidationErrors` and `baselineValidationErrorsProjectId` in session, redirect to `GET /error-file`
   - Status `ready` + validation invalid + error code is `GPKG_INVALID_FILE` or `GPKG_NOT_A_GEOPACKAGE` → set `uploadError` flash "The selected file must be a GeoPackage (.gpkg)" → redirect to upload form
-  - Status `ready` + validation invalid + **text-value check** (BMD-1175, backend PR#615, 2026-11-11) → the same structured-error branch. It runs right after the format gate and before every feature rule, on legacy and BNG Service template files alike, whatever the service-template flag. `TEXT_TOO_LONG`: a text value over its limit, counted in characters once trimmed (99 for a ref, Parent Ref, Location and every drop-down or filled-in column; 255 for Spatial risk category; 999 for a comment and the other Red Line Boundary details). `VALUE_NOT_ALLOWED`: a drop-down or filled-in value its column's list does not offer (bng-library `TEMPLATE_ALLOWED_VALUES`). A blank (`NULL`, `''`, `Null`) is not checked. Because it runs first, **a fixture built for a later rule must carry only listed words**, or it is refused here instead: legacy Urban Trees take Tree Type `Native` / `Non-native`, Rural or Urban Tree `Urban tree` / `Rural tree` and Category `Existing` / `Newly Planted` (harness PR#222; `rewrite_template_tree_words()` in `test/example-files/fixture-mutations.py`). Both codes use the `list` layout; their copy comes from frontend PR#474.
+  - Status `ready` + validation invalid + **text-value check** (BMD-1175, backend PR#615, 2026-11-11) → the same structured-error branch. It runs right after the format gate and before every feature rule. `TEXT_TOO_LONG`: a text value over its limit, counted in characters once trimmed (99 for a ref, Parent Ref, Location and every drop-down or filled-in column; 255 for Spatial risk category; 999 for a comment and the other Red Line Boundary details). `VALUE_NOT_ALLOWED`: a drop-down or filled-in value its column's list does not offer (bng-library `TEMPLATE_ALLOWED_VALUES`). A blank (`NULL`, `''`, `Null`) is not checked. Because it runs first, **a fixture built for a later rule must carry only listed words**, or it is refused here instead. A value with a list-number prefix (`3. Retained`, `4. Fairly Poor`) is not in the list, so it is refused with `VALUE_NOT_ALLOWED`. Both codes use the `list` layout; their copy comes from frontend PR#474.
   - Status `ready` + validation invalid + other error codes (e.g. `HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE`, `PARCEL_OVERLAPS`, `AREA_PARCELS_OUTSIDE_REDLINE`) → store structured `baselineValidationErrors` and `baselineValidationErrorsProjectId` in session → redirect to `GET /error-file`
   - Status `ready` + validation passes → redirect to `GET /projects/{id}/project-summary` (**changed by BMD-870** — see below)
   - Elapsed > 120 seconds → clear session keys, set `uploadError` flash "The file check timed out. Please try again." → redirect to upload form
@@ -136,9 +136,7 @@ but a test that navigates the **UI** now passes through the selection page first
   **Eligibility problems** (`GPKG_TOO_MANY_FEATURES`, `REDLINE_OUTSIDE_ENGLAND`,
   `REDLINE_AREA_TOO_LARGE`, `HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE`, `IRREPLACEABLE_HABITAT`,
   `BASELINE_NOT_ENHANCEABLE`) are shown **alone**: when one is present, no other problem is.
-  The legacy fixtures built on the shared base data (overlapping parcels, parcel outside
-  redline, self-intersecting redline) carry out-of-scope habitats, so their pages show only the
-  "Service eligibility" section. `SLIVERS_OUTSIDE_REDLINE` is still hidden beside
+  `SLIVERS_OUTSIDE_REDLINE` is still hidden beside
   `AREA_PARCELS_OUTSIDE_REDLINE`.
 
   Removed by BMD-1110: the GOV.UK error summary, the "Upload a different file" button, the
@@ -181,24 +179,6 @@ Observed changes, both confirmed on 2026-09-01:
 **The file is still rejected in both cases.** What disappeared is a consequence of the root cause, not the rejection — arguably an improvement, since the user saw a cascade where there was one fault. Worth confirming with the team that it was intended, because it was never called out in the PR.
 
 **Testing impact.** A rejection test that asserts the _number_ of errors, or the intro's "errors", can see it change to "error" without the upload becoming any more valid. Since BMD-1110 the drop-out page has one layout. Assert the root-cause message rather than a derived one.
-
----
-
-### A baseline upload ignores Created rows — BMD-1056/BMD-1066 `[IMPLEMENTED]`
-
-Since backend PR#478 (2026-10-13) a baseline file is read as the baseline side of a combined
-file: every row whose `Retention Category` is **Created** is skipped, because a Created habitat
-has no pre-development baseline (`isBaselineRow` in `src/services/upload/baseline-rows.js`).
-Every other row is kept, including one whose Baseline type is blank or a placeholder, so the
-user can complete it.
-
-So a baseline fixture that carries a `Retention Category` column stores fewer features than it
-has rows. `Baseline - no hedgerows.gpkg` has 50 habitats, 7 of them Created, so the area
-baseline lists **43** habitats plus 25 trees = **68** rows, not 75.
-
-The opposite direction is in
-[`upload-post-intervention-file.flow.md`](../upload-post-intervention/upload-post-intervention-file.flow.md):
-a post-intervention upload now derives and **replaces** the baseline.
 
 ---
 
@@ -270,7 +250,7 @@ Two consequences for tests:
   `Baseline - area sum mismatch.gpkg`) was retired in the integration-overlap workshop;
   both fixtures were removed with it.
 - **`AREA_PARCELS_TOO_SMALL` is never shown alone.** The only fixture,
-  `Baseline - parcel too small.gpkg`, leaves the shortfall uncompensated, so
+  `parcel-too-small-baseline.gpkg`, leaves the shortfall uncompensated, so
   `AREA_SUM_MISMATCH` co-fires. Since BMD-1110 the page shows "H002 is smaller than 1 square
   metre." under "Habitat parcels" and the area mismatch under "Red line boundary"; it no
   longer gives the parcel's measured area. Covered at journey level; the rule itself is
@@ -278,9 +258,9 @@ Two consequences for tests:
 
 ### Habitat reference rules — BMD-1058 `[IMPLEMENTED]`
 
-Backend PR#475 and frontend PR#375 (2026-10-09) changed how the Parcel Ref is handled on
-the area habitat, hedgerow and watercourse layers. Urban trees keep their own Tree Ref and
-are not checked. The rules are the same for a post-intervention file.
+Backend PR#475 and frontend PR#375 (2026-10-09) changed how the Habitat Ref is handled on
+the area habitat, hedgerow and watercourse layers. Individual trees have a Habitat Ref too,
+but it is not checked. The rules are the same for a post-intervention file.
 
 | Rule                             | Outcome                                                                                                                                                                                                                                                                                                     |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -299,11 +279,11 @@ The copy for both dropouts comes from the BMD-1110 dropout spreadsheet (frontend
   `extract-post-intervention.test.js`.
 - The journey suite carries one real-file upload per dropout code. These are the only
   tests that show a real file reaching the page:
-  - `HABITAT_REF_INVALID_CHARACTERS` → `Baseline - habitat ref invalid UTF-8 bytes.gpkg`
-  - `HABITAT_REF_MISSING` → `Baseline - missing habitat refs on every layer.gpkg`, which
-    also proves the collation: four habitats on three layers give one error
-  - duplicates allowed → `Baseline - duplicate habitat ref.gpkg`, which now uploads
-- Trim and truncate are checked on the details pages, in
+  - `HABITAT_REF_INVALID_CHARACTERS` → `habitat-ref-invalid-characters.gpkg`
+  - `HABITAT_REF_MISSING` → `missing-habitat-ref-every-layer.gpkg`, which also proves the
+    collation: an area habitat, a hedgerow and a watercourse give one error
+  - duplicates allowed → `duplicate-habitat-ref.gpkg`, which uploads and lists both
+- Trim and the 99-character limit are checked on the details pages (`long-and-padded-refs-baseline.gpkg`), in
   `test/specs/habitat-details/baseline-habitat-details.spec.js`.
 - The grid display (first 10 characters, then "…") is checked in
   `test/flows/project-management/area-baseline.flow.md`.
@@ -314,19 +294,19 @@ Backend PR#476 (2026-10-13) normalises each habitat's attributes **after** valid
 
 | Field                                                              | Rule                                                                                                                                          |
 | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Broad habitat, habitat type, condition (every layer)               | Blank, missing or not in the engine reference data → saved as `null`. A condition prefix is stripped first                                    |
+| Broad habitat, habitat type, condition (every layer)               | Blank, missing or not in the engine reference data → saved as `null`                                                                          |
 | Watercourse and riparian encroachment                              | Blank, missing or unrecognised → `null`. It no longer counts as "no encroachment, ×1", so the feature is Incomplete and its units are cleared |
 | Null broad habitat (area habitats, trees)                          | Also nulls the habitat type                                                                                                                   |
 | Null habitat type                                                  | Also nulls condition, plus both encroachments on watercourses                                                                                 |
 | Null habitat type on the proposed side of a Post intervention file | Also nulls strategic significance, advance years and delay years                                                                              |
 
-A post-intervention file gets the same normalisation on both its `baseline` and `proposed` sides. Whether a type is valid for its broad habitat is a separate check (BMD-1060). Logging the nulled values is deferred to BMD-1072. Covered by backend `normalise-imported-attributes.test.js` and `integration-tests/import-attributes.test.js` (real files, never rendered). One journey test shows what the user sees: `watercourses-baseline.spec.js`, "blank encroachment on import", using `Baseline - blank riparian encroachment.gpkg`. Since BMD-1175 an unrecognised encroachment is refused at upload with `VALUE_NOT_ALLOWED`, so only a blank one reaches this normalisation. The upload is accepted, and the watercourse has no units and an empty select (see [watercourses-baseline.flow.md](../project-management/watercourses-baseline.flow.md)). The other layers and the Post intervention side run through the same normaliser function, so they are variants with no journey test of their own.
+A post-intervention file gets the same normalisation on both its `baseline` and `proposed` sides. Whether a type is valid for its broad habitat is a separate check (BMD-1060). Logging the nulled values is deferred to BMD-1072. Covered by backend `normalise-imported-attributes.test.js` and `integration-tests/import-attributes.test.js` (real files, never rendered). One journey test shows what the user sees: `watercourses-baseline.spec.js`, "blank encroachment on import", using `baseline-incomplete-every-layer-baseline.gpkg` (R007 has a blank riparian encroachment). Since BMD-1175 an unrecognised encroachment is refused at upload with `VALUE_NOT_ALLOWED`, so only a blank one reaches this normalisation. The upload is accepted, and the watercourse has no units and an empty select (see [watercourses-baseline.flow.md](../project-management/watercourses-baseline.flow.md)). The other layers and the Post intervention side run through the same normaliser function, so they are variants with no journey test of their own.
 
 ---
 
-### The BNG Service template run — BMD-1088 `[IMPLEMENTED]`
+### The BNG Service template — BMD-1088 `[IMPLEMENTED]`
 
-With `SERVICE_TEMPLATE_ENABLED=true` the baseline upload takes only a BNG Service template file, read for its Red Line Boundary and Baseline tables. The happy path (`small-site-baseline.gpkg`), replacing a baseline (`default-site-baseline.gpkg`, `default-site.gpkg`, then `small-site-baseline.gpkg`: HG010 gone), a failed replacement (`vertical-area-missing.gpkg` over the small site: refused with "V004 does not have a valid area. Enter the area in hectares." under "Vertical habitats", HG001 and HG005 kept, and HG010, which only the refused file has, not stored), cross-user access, no pending upload, the format error and CDP Uploader rejection run in both runs with the run's files. The legacy file checks (structural, parcel size, slivers, distinctiveness, field and geometric checks, the single-error drop-outs) and the filename rule are `@legacy-only`: they show legacy checks, or a rule that runs before the file is read, the same for either template. What a BNG Service template file can get wrong at upload is in [the post-intervention flow](../upload-post-intervention/upload-post-intervention-file.flow.md). Among the BNG Service template file checks (`@service-template-only`), `crossed-parcel-alone-baseline.gpkg`, H002's outline crossing itself with nothing else wrong, shows the one problem naming the parcel ("H002 is not a valid shape. For example, its outline crosses itself."), and `distinctiveness-out-of-scope-and-comment-invalid.gpkg`, out-of-scope habitats with a comment that is not valid UTF-8, shows only the eligibility problem (BMD-1110), listing H001 and H002, and not the comment. The service does not accept irreplaceable habitats (`IRREPLACEABLE_HABITAT`): `irreplaceable-tree.gpkg`, `irreplaceable-area-habitat.gpkg` and `irreplaceable-area-habitat-blank.gpkg` (a woodland left blank), each with nothing else wrong, show the "Service eligibility" problem, which names the habitat and sends the user to the metric tool; `irreplaceable-area-habitat-and-comment-invalid.gpkg`, the woodland marked Yes with a comment that is not valid UTF-8, shows the same eligibility problem alone, naming H002, and not the comment.
+The baseline upload takes only a BNG Service template file, read for its Red Line Boundary and Baseline tables. The happy path (`small-site-baseline.gpkg`), replacing a baseline (`default-site-baseline.gpkg`, `default-site.gpkg`, then `small-site-baseline.gpkg`: HG010 gone), a failed replacement (`vertical-area-missing.gpkg` over the small site: refused with "V004 does not have a valid area. Enter the area in hectares." under "Vertical habitats", HG001 and HG005 kept, and HG010, which only the refused file has, not stored), cross-user access, no pending upload, the format error and CDP Uploader rejection are the journey. A file in the legacy Natural England template (`legacy-template/baseline.gpkg`) is refused with `LEGACY_TEMPLATE_NOT_ACCEPTED` under "Template", which says the service takes only the BNG Service template and its QGIS plugin converts the file, and nothing is saved. What a BNG Service template file can get wrong at upload is in [the post-intervention flow](../upload-post-intervention/upload-post-intervention-file.flow.md). Among the BNG Service template file checks, `crossed-parcel-alone-baseline.gpkg`, H002's outline crossing itself with nothing else wrong, shows the one problem naming the parcel ("H002 is not a valid shape. For example, its outline crosses itself."), and `distinctiveness-out-of-scope-and-comment-invalid.gpkg`, out-of-scope habitats with a comment that is not valid UTF-8, shows only the eligibility problem (BMD-1110), listing H001 and H002, and not the comment. The service does not accept irreplaceable habitats (`IRREPLACEABLE_HABITAT`): `irreplaceable-tree.gpkg`, `irreplaceable-area-habitat.gpkg` and `irreplaceable-area-habitat-blank.gpkg` (a woodland left blank), each with nothing else wrong, show the "Service eligibility" problem, which names the habitat and sends the user to the metric tool; `irreplaceable-area-habitat-and-comment-invalid.gpkg`, the woodland marked Yes with a comment that is not valid UTF-8, shows the same eligibility problem alone, naming H002, and not the comment.
 
 A watercourse may lie outside the red line boundary by a distance set by its type (BMD-1109, backend PR #740, frontend PR #584): 10 m for a canal, 5 m for a ditch, none for a culvert, and 10 m for one with no type. `ditch-outside-over-limit.gpkg`, whose baseline ditch R002 ends 5.1 m outside, is refused with the one problem naming it, under "Watercourses": "R002 extends further beyond the red line boundary than is allowed for this watercourse type." (`WATERCOURSES_OUTSIDE_REDLINE`). It is the only journey test that shows this code at the baseline upload. The other types and the accepted distances are `[NOT COVERED]` here on purpose: they show the same page and words, or an ordinary successful upload, and backend `geometry-validate-baseline-layers.test.js` and the harness's upload check hold each type and distance from real files. The words for several watercourses are `[NOT COVERED]`: no corpus file has two failing watercourses, and only frontend `error-file/controller.test.js` words them.
 

@@ -1,13 +1,12 @@
 import { test, expect } from '@fixtures'
 import { STORAGE_STATE, skipInE2e } from '@utils/env.js'
 import {
-  getRunAllUnitTypesPostInterventionProject,
-  getRunAllUnitTypesProject,
-  getServiceTemplateIncompleteEnhancementsProject,
-  getServiceTemplatePartlyLostIncompleteEnhancementProject,
-  getServiceTemplateRetainedEnhancedLostProject
+  getAreaEnhancedIncompleteProject,
+  getAreaRetainedEnhancedLostProject,
+  getAreaSplitEnhancedIncompleteProject,
+  getDefaultSiteBaselineProject,
+  getDefaultSiteProject
 } from '@utils/run-projects.js'
-import { SERVICE_TEMPLATE_ONLY } from '@utils/template-run.js'
 
 const E2E_SKIP_REASON = 'Requires stub auth — not available in e2e mode'
 
@@ -68,10 +67,10 @@ async function openFirstHabitat(grid, detailsPage, projectId) {
 // BMD-1205: each baseline habitat's details page shows what the
 // post-intervention habitats keep, enhance and lose of it, as the import
 // saved it (BMD-1083, BMD-1206): the same figures as the habitat's row on its
-// baseline grid. A legacy upload names no parents, so it has none.
+// baseline grid.
 test.describe(
   'Baseline habitat details — Retained, Enhanced and Lost after a post-intervention upload (BMD-1205)',
-  { tag: ['@habitat-details', '@regression', SERVICE_TEMPLATE_ONLY] },
+  { tag: ['@habitat-details', '@regression'] },
   () => {
     test.use({ storageState: STORAGE_STATE })
     test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
@@ -87,7 +86,7 @@ test.describe(
         'area habitat',
         'areaBaselinePage',
         UNITS_HECTARES,
-        getServiceTemplateRetainedEnhancedLostProject,
+        getAreaRetainedEnhancedLostProject,
         'H008'
       ],
       // HG018 and R007: partly Retained, partly lost, nothing Enhanced.
@@ -95,14 +94,14 @@ test.describe(
         'hedgerow',
         'hedgerowsBaselinePage',
         UNITS_KILOMETRES,
-        getRunAllUnitTypesPostInterventionProject,
+        getDefaultSiteProject,
         'HG018'
       ],
       [
         'watercourse',
         'watercoursesBaselinePage',
         UNITS_KILOMETRES,
-        getRunAllUnitTypesPostInterventionProject,
+        getDefaultSiteProject,
         'R007'
       ]
     ]
@@ -158,8 +157,7 @@ test.describe(
       baselineHabitatDetailsPage,
       page
     }) => {
-      const project =
-        await getServiceTemplateIncompleteEnhancementsProject(browser)
+      const project = await getAreaEnhancedIncompleteProject(browser)
       await areaBaselinePage.open(project.id)
       const refs = await areaBaselinePage.columnValues('ref')
       const rows = []
@@ -206,8 +204,7 @@ test.describe(
       baselineHabitatDetailsPage,
       page
     }) => {
-      const project =
-        await getServiceTemplatePartlyLostIncompleteEnhancementProject(browser)
+      const project = await getAreaSplitEnhancedIncompleteProject(browser)
       await areaBaselinePage.open(project.id)
       const outcomes = await gridOutcomes(areaBaselinePage, SPLIT_PARCEL)
       const href = await areaBaselinePage
@@ -242,7 +239,7 @@ test.describe(
       watercoursesBaselinePage,
       baselineHabitatDetailsPage
     }) => {
-      const project = await getRunAllUnitTypesProject(browser)
+      const project = await getDefaultSiteBaselineProject(browser)
       const grids = [
         [areaBaselinePage, UNITS_HECTARES],
         [hedgerowsBaselinePage, UNITS_KILOMETRES],
@@ -272,7 +269,7 @@ test.describe(
       areaBaselinePage,
       baselineHabitatDetailsPage
     }) => {
-      const project = await getRunAllUnitTypesProject(browser)
+      const project = await getDefaultSiteBaselineProject(browser)
       await openFirstHabitat(
         areaBaselinePage,
         baselineHabitatDetailsPage,

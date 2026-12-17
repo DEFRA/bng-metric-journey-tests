@@ -5,6 +5,10 @@ import { test, expect } from '@fixtures'
 import { projectIdFromHref } from '@utils/project-helpers.js'
 import { STORAGE_STATE } from '@utils/env.js'
 import { PROJECT_DETAILS } from '@pages/project-details.page.js'
+import {
+  DEFAULT_SITE,
+  DEFAULT_SITE_BASELINE
+} from '@utils/service-template-files.js'
 
 /**
  * Happy-path screenshot capture for UCD (Mural UI flow).
@@ -22,8 +26,8 @@ const OUTPUT_DIR = path.resolve(
 
 const PROJECT_LABEL = 'Happy path screenshots'
 const UPLOAD_TIMEOUT = 120_000
-const BASELINE_FILE = 'Baseline - complete with area refs.gpkg'
-const POST_INTERVENTION_FILE = 'Post-intervention - complete.gpkg'
+const BASELINE_FILE = DEFAULT_SITE_BASELINE
+const POST_INTERVENTION_FILE = DEFAULT_SITE
 const INTERVENTION_TABS = ['Retained', 'Enhanced', 'Created']
 
 // Journey-order index shared by both tests below (the signed-out home capture

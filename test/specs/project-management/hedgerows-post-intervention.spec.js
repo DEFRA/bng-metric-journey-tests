@@ -4,19 +4,12 @@ import { HEDGEROWS_TRADING_SUMMARY_PATH } from '@pages/hedgerows-trading-summary
 import { STORAGE_STATE, skipInE2e } from '@utils/env.js'
 import { uploadFileHref } from '@utils/upload-file-navigation.js'
 import {
-  getRunAllUnitTypesPostInterventionProject,
-  getRunHedgerowInterventionTypesProject,
-  getRunHedgerowNoCreatedProject,
-  getRunHedgerowTradingNotMetProject,
-  getRunLinearInterventionTypesProject,
-  getServiceTemplateHedgerowInvalidEnhancementProject,
-  getServiceTemplateHedgerowSignificanceBlankProject
+  getDefaultSiteProject,
+  getHedgerowInvalidEnhancementProject,
+  getHedgerowSignificanceBlankProject,
+  getSmallSiteProject,
+  getTradingAllMetProject
 } from '@utils/run-projects.js'
-import {
-  LEGACY_ONLY,
-  SERVICE_TEMPLATE_ONLY,
-  isServiceTemplateRun
-} from '@utils/template-run.js'
 import { expectStatusTag, STATUS_NOT_MET } from '@utils/unit-type-tiles.js'
 import {
   AREA_HABITATS,
@@ -131,89 +124,31 @@ const PROPOSED_COLUMNS = TARGET_COLUMNS.slice(
   TARGET_COLUMNS.indexOf('Habitat type')
 )
 
-// Each run's hedgerow rows per tab, in the ascending order AC7 requires, and the
-// rows its tests read. Pinned rather than counted loosely: a partial render is
-// exactly the failure a `> 0` check would wave through.
+// The hedgerow rows per tab, in the ascending order AC7 requires, and the rows
+// the tests read. Pinned rather than counted loosely: a partial render is
+// exactly the failure a `> 0` check would wave through. An Enhanced or Created
+// hedgerow is priced at its Proposed Strategic Significance, and the Created
+// hedgerows show their file's Low or High.
 //
-// Legacy: the Retained and Created rows are `Post-intervention - created
-// linear features.gpkg`'s (its other 5 hedgerows are Lost, which the backend
-// drops at import, BMD-531/534); its Enhanced hedgerows (HG006) are
-// uncalculated, so the Enhanced grid's values come from `Post-intervention -
-// all unit and intervention types.gpkg`, whose HG018 is the one Enhanced
-// hedgerow with a real uplift. BMD-1038: an Enhanced or Created hedgerow is
-// priced at its Proposed Strategic Significance; HG018's is "Formally
-// identified in local strategy", which the metric's G-3 table prices at High
-// (×1.15). BMD-1051 AC3: the Created hedgerows show their file's Low or High;
-// HG013 is the only Created feature in any legacy fixture carrying High, and
-// is on-site.
-//
-// BNG Service template: the default site for every grid. Its Enhanced and
+// The default site for every grid. Its Enhanced and
 // Created hedgerows are all priced; HG018 is split into a Retained part (a)
 // and a Created part (b); HG017 is the hedgerow that gets worse, Created
 // again in a lower condition 30+ years in advance. HG008 is a Created
 // hedgerow at High.
-const GRID = isServiceTemplateRun()
-  ? {
-      retainedRefs: ['HG001', 'HG003', 'HG010', 'HG012', 'HG018a'],
-      createdRefs: [
-        'HG008',
-        'HG009',
-        'HG014',
-        'HG015',
-        'HG016',
-        'HG017',
-        'HG018b'
-      ],
-      enhancedOnGridRef: 'HG002',
-      enhancedRefs: ['HG002', 'HG005', 'HG013'],
-      enhancedCalculated: { ref: 'HG002', significance: 'High (1.15)' },
-      createdSignificance: { HG008: 'High (1.15)', HG009: 'Low (1)' },
-      createdHighRef: 'HG008'
-    }
-  : {
-      retainedRefs: [
-        'HG004',
-        'HG007',
-        'HG008',
-        'HG012',
-        'HG015',
-        'HG016',
-        'HG017'
-      ],
-      createdRefs: ['HG005', 'HG010', 'HG013', 'HG018'],
-      enhancedOnGridRef: 'HG006',
-      enhancedRefs: [
-        'HG011',
-        'HG012',
-        'HG018',
-        'HG026',
-        'HG030',
-        'HG031',
-        'HG032',
-        'HG034',
-        'HG040'
-      ],
-      enhancedCalculated: { ref: 'HG018', significance: 'High (1.15)' },
-      createdSignificance: { HG013: 'High (1.15)', HG018: 'Low (1)' },
-      createdHighRef: 'HG013'
-    }
-// BMD-1051: HG032 (Moderate→Good, a valid enhancement) carries a Medium
-// Proposed Strategic Significance, which the backend rejects and prices at
-// zero. fixture-mutations.py sets its Good; the harness's copy has Poor, which
-// BMD-820 would reject first. Legacy only: the BNG Service template offers no
-// Medium.
-const ENHANCED_REJECTED_SIGNIFICANCE_REF = 'HG032'
-// BMD-820: HG031 (Moderate→Moderate; recut from Good→Moderate for BMD-1182,
-// which refuses a Good Medium baseline) breaks the medium-hedgerow rule,
-// so every proposed field is nulled before BMD-1051 is checked. Legacy only:
-// its file is cut by fixture-mutations.py.
-const ENHANCED_INVALID_ENHANCEMENT_REF = 'HG031'
+const GRID = {
+  retainedRefs: ['HG001', 'HG003', 'HG010', 'HG012', 'HG018a'],
+  createdRefs: ['HG008', 'HG009', 'HG014', 'HG015', 'HG016', 'HG017', 'HG018b'],
+  enhancedOnGridRef: 'HG002',
+  enhancedRefs: ['HG002', 'HG005', 'HG013'],
+  enhancedCalculated: { ref: 'HG002', significance: 'High (1.15)' },
+  createdSignificance: { HG008: 'High (1.15)', HG009: 'Low (1)' },
+  createdHighRef: 'HG008'
+}
 // The default site's hedgerow significances, its degraded hedgerow, and the
 // baseline hedgerows it removes: they have no post-intervention row (AC5).
 const SERVICE_TEMPLATE_SIGNIFICANCES = ['Low (1)', 'High (1.15)']
 const DEGRADED_HEDGEROW_REF = 'HG017'
 const REMOVED_HEDGEROW_REFS = ['HG004', 'HG006', 'HG007', 'HG011']
-const LABEL_ONLY = /^[^()]+$/
 // invalid-hedgerow-medium-type-change.gpkg: HG001, a Native hedgerow with
 // trees Enhanced into a Species-rich native hedgerow, a move the metric's G-6
 // table does not allow.
@@ -333,7 +268,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     let project
     test.beforeAll(async ({ browser }) => {
-      project = await getRunHedgerowInterventionTypesProject(browser)
+      project = await getDefaultSiteProject(browser)
     })
 
     test(
@@ -474,14 +409,11 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       await expect(
         hedgerowsPostInterventionPage.navLink(AREA_HABITATS)
       ).toBeVisible()
-      // The conditional Watercourses item follows the project. Legacy: absent —
-      // the baseline file has rivers, but since BMD-1056/BMD-1066 the PI upload
-      // replaces that baseline with one derived from `hedgerows mixed
-      // retention`, which has no Rivers layer, so neither document carries
-      // watercourses. The BNG Service template's default site has them.
+      // The conditional Watercourses item follows the project: the default
+      // site has watercourses.
       await expect(
         hedgerowsPostInterventionPage.navLink(WATERCOURSES)
-      ).toHaveCount(isServiceTemplateRun() ? 1 : 0)
+      ).toHaveCount(1)
     })
   })
 
@@ -512,7 +444,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunHedgerowInterventionTypesProject(browser)
+        project = await getDefaultSiteProject(browser)
       })
 
       test(
@@ -582,14 +514,14 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       test.use({ storageState: STORAGE_STATE })
       test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
 
-      // Hedgerows are Retained, Enhanced and Lost — the backend drops Lost at
-      // import (BMD-531/534), so the page renders exactly two tabs. The cache
+      // Hedgerows are Retained and Enhanced only — a lost hedgerow has no
+      // post-intervention row — so the page renders exactly two tabs. The cache
       // in @utils/summary-projects.js is module state, so this pairing is free
       // whenever project-summary.spec.js has already built it in the same
       // worker — always in CI (workers: 1), never when this file runs alone.
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunHedgerowNoCreatedProject(browser)
+        project = await getTradingAllMetProject(browser)
       })
 
       // The other half of AC6's condition. `visibleInterventionTabs` filters
@@ -626,7 +558,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunHedgerowInterventionTypesProject(browser)
+        project = await getDefaultSiteProject(browser)
       })
 
       // AC2a and AC2b. Two separate view-model paths that happen to share a
@@ -677,8 +609,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       // section's Baseline, Post intervention
       // and Trading rules children from that section's own summary page (the
       // "both triggers" and entry-point tests in each destination's spec).
-      // Four since BMD-1056/BMD-1066: the conditional
-      // Watercourses item is gone, as the derived baseline has no rivers either.
+      // The conditional Watercourses item is not listed here: this test
+      // checks the links every project's navigation has.
       test('each left-navigation link points at its target page', async ({
         hedgerowsPostInterventionPage
       }) => {
@@ -725,19 +657,15 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       test.use({ storageState: STORAGE_STATE })
       test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
 
-      // Two projects in the legacy run. The first is the grid fixture: several
-      // hedgerows in each of the three tabs, which is what a totals row, a
-      // default ordering and a re-sort all need. The second is free —
-      // `project-summary.spec.js` builds it in the same module-scope cache —
-      // and is here for one row only, see GRID.enhancedCalculated. In the BNG
-      // Service template run both are the default site, whose Enhanced
-      // hedgerows are priced.
+      // The grid fixture: several hedgerows in each of the three tabs, which is
+      // what a totals row, a default ordering and a re-sort all need, and the
+      // project GRID.enhancedCalculated is read from. Both are the default
+      // site, whose Enhanced hedgerows are priced.
       let project
       let enhancedProject
       test.beforeAll(async ({ browser }) => {
-        project = await getRunLinearInterventionTypesProject(browser)
-        enhancedProject =
-          await getRunAllUnitTypesPostInterventionProject(browser)
+        project = await getDefaultSiteProject(browser)
+        enhancedProject = await getDefaultSiteProject(browser)
       })
 
       // AC4a, AC5, AC7 on the Retained grid — the only tab with a Condition
@@ -881,9 +809,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       // for either and their Units, Distinctiveness and whole target/time
       // block render empty — the case BMD-998's AC
       // preconditions exclude ("units were successfully calculated on import").
-      // HG018 in the all-unit-types fixture is the only Enhanced hedgerow in
-      // any shipped fixture with a real uplift (Poor -> Moderate), so it is the
-      // only row that can witness AC4b's column VALUES.
+      // GRID.enhancedCalculated is a priced Enhanced hedgerow, the row that
+      // witnesses AC4b's column VALUES.
       test('the Enhanced grid carries the same columns, populated on a calculated row', async ({
         hedgerowsPostInterventionPage
       }) => {
@@ -916,60 +843,6 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
         await expectTotalsRow(grid, ENHANCED)
       })
-
-      // BMD-1051 AC4, backend PR #465: a Medium Proposed Strategic Significance
-      // is nulled on import, every engine-derived field with it, and (since
-      // BMD-1070, backend PR #498) the feature saved with null units. Units
-      // shows 0.00 since BMD-1046 (frontend PR #532), display only. The user's own proposed condition and years survive, which
-      // is what sets it apart from a BMD-820 rejection below.
-      test(
-        'an Enhanced hedgerow with a rejected strategic significance is left unpriced',
-        { tag: LEGACY_ONLY },
-        async ({ hedgerowsPostInterventionPage }) => {
-          const grid = hedgerowsPostInterventionPage
-          await grid.open(enhancedProject.id)
-          await grid.tab(ENHANCED).click()
-
-          const row = await targetRow(
-            grid,
-            ENHANCED,
-            ENHANCED_REJECTED_SIGNIFICANCE_REF
-          )
-          expect(row.Units).toBe('0.00')
-          expect(row.Distinctiveness).toBe('')
-          expect(row['Strategic significance']).toBe('')
-          expect(row['Target condition']).toMatch(LABEL_ONLY)
-          expect(row.Advance).toMatch(YEARS)
-          expect(row.Delay).toMatch(YEARS)
-          expect(row['Standard difficulty']).toBe('')
-        }
-      )
-
-      // BMD-820, backend PR #477: an enhancement that is not valid for its
-      // baseline has every proposed field nulled on import. Since BMD-1070
-      // (backend PR #498) its units are null too. Only the shape-derived Size
-      // and, since BMD-1046 (frontend PR #532), a display-only 0.00 Units
-      // render.
-      test(
-        'an Enhanced hedgerow that is not a valid enhancement of its baseline is left unpriced with no proposed values',
-        { tag: LEGACY_ONLY },
-        async ({ hedgerowsPostInterventionPage }) => {
-          const grid = hedgerowsPostInterventionPage
-          await grid.open(enhancedProject.id)
-          await grid.tab(ENHANCED).click()
-
-          const row = await targetRow(
-            grid,
-            ENHANCED,
-            ENHANCED_INVALID_ENHANCEMENT_REF
-          )
-          expect(row.Units).toBe('0.00')
-          expect(row.Size).toMatch(KILOMETRES)
-          for (const column of PROPOSED_COLUMNS) {
-            expect(row[column], column).toBe('')
-          }
-        }
-      )
 
       // AC8 and AC9. The `aria-sort` toggle itself is MOJ's own component
       // behaviour, already witnessed by real clicks in
@@ -1093,21 +966,20 @@ test.describe('project-management', { tag: '@project-management' }, () => {
   // ─── BNG Service template values (BMD-1088 AC5) ───────────────────────────────
   //
   // What only a BNG Service template project shows on this grid: strategic
-  // significance Low or High, the two the template offers (a legacy file could
-  // give Medium, which the service rejects, tested above); a hedgerow that
+  // significance Low or High, the two the template offers; a hedgerow that
   // gets worse, recorded as Created again in its own type; and a hedgerow the
   // file removes, which has no post-intervention row at all.
 
   test.describe(
     'Hedgerows post-intervention — BNG Service template values',
-    { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
+    { tag: '@regression' },
     () => {
       test.use({ storageState: STORAGE_STATE })
       test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunHedgerowInterventionTypesProject(browser)
+        project = await getDefaultSiteProject(browser)
       })
 
       test('Enhanced and Created hedgerows carry a Low or High strategic significance, and never Medium', async ({
@@ -1157,15 +1029,14 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         expect(row['Final time to target']).toMatch(YEARS_AND_SCORE)
       })
 
-      // The BNG Service template's own file for the rule the legacy test above
-      // reads: an enhancement not valid for its baseline has every proposed
+      // An enhancement not valid for its baseline has every proposed
       // field nulled on import and its units left null.
       test('an Enhanced hedgerow that is not a valid enhancement of its baseline is left unpriced with no proposed values', async ({
         browser,
         hedgerowsPostInterventionPage
       }) => {
         const invalidProject =
-          await getServiceTemplateHedgerowInvalidEnhancementProject(browser)
+          await getHedgerowInvalidEnhancementProject(browser)
         const grid = hedgerowsPostInterventionPage
         await grid.open(invalidProject.id)
         await grid.tab(ENHANCED).click()
@@ -1191,8 +1062,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         browser,
         hedgerowsPostInterventionPage
       }) => {
-        const blankProject =
-          await getServiceTemplateHedgerowSignificanceBlankProject(browser)
+        const blankProject = await getHedgerowSignificanceBlankProject(browser)
         const grid = hedgerowsPostInterventionPage
         await grid.open(blankProject.id)
         await grid.tab(ENHANCED).click()
@@ -1243,7 +1113,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         hedgerowsPostInterventionPage,
         browser
       }) => {
-        const project = await getRunHedgerowTradingNotMetProject(browser)
+        const project = await getSmallSiteProject(browser)
         await hedgerowsPostInterventionPage.open(project.id)
 
         await expectStatusTag(

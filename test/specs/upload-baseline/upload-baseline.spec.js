@@ -16,12 +16,11 @@ import {
   SERVICE_PROBLEM_HEADING,
   problem
 } from '@pages/error-file.page.js'
-import { AREA_HABITATS } from '@utils/unit-type-labels.js'
 import {
-  LEGACY_ONLY,
-  SERVICE_TEMPLATE_ONLY,
-  isServiceTemplateRun
-} from '@utils/template-run.js'
+  expectStoredProjectUnchanged,
+  readStoredUnits
+} from '@utils/stored-project.js'
+import { AREA_HABITATS } from '@utils/unit-type-labels.js'
 import {
   AREA_HABITATS_MISSING_COLUMNS,
   AREA_HABITATS_WRONG_GEOMETRY_TYPE,
@@ -49,6 +48,7 @@ import {
   REDLINE_MULTIPLE,
   REDLINE_NOT_IN_ENGLAND,
   REDLINE_SELF_INTERSECTING,
+  SMALL_SITE,
   SMALL_SITE_BASELINE,
   VERTICAL_AREA_MISSING
 } from '@utils/service-template-files.js'
@@ -68,48 +68,25 @@ const UPLOAD_TIMEOUT = 120_000
 const UPLOADER_REJECTION_FILE = 'Uploader rejected - virus.gpkg'
 const UPLOADER_REJECTION_SKIP_REASON =
   'Relies on the mock uploader rejecting filenames containing "virus" — CDP runs the real scanner'
-const COMPLETE_BASELINE_FILE = 'Baseline - complete with area refs.gpkg'
-const COMPLETE_POST_INTERVENTION_FILE = 'Post-intervention - complete.gpkg'
-// A second valid baseline whose hedgerow refs differ from COMPLETE_BASELINE_FILE
-// (HR1/HR2 vs H1/H2). Uploading one over the other is what makes a replacement
-// distinguishable from a no-op — re-uploading the same fixture is not.
-const ALTERNATE_BASELINE_FILE = 'Baseline - complete with hedgerow refs.gpkg'
-const ALTERNATE_HEDGEROW_REFS = ['HR1', 'HR2']
-const COMPLETE_BASELINE_HEDGEROW_REF = 'H1'
-// Trips PARCEL_OVERLAPS and AREA_SUM_MISMATCH, but its shared base data also
-// holds out-of-scope (High) distinctiveness habitats, HG001 and R001. The
-// drop-out page shows only an eligibility problem when there is one (BMD-1110),
-// so the page is the service eligibility section alone.
-const INVALID_BASELINE_FILE = 'Baseline - overlapping parcels.gpkg'
-// BMD-958. A byte-identical copy of COMPLETE_BASELINE_FILE differing only in its
-// name, so anything that goes wrong here is provably about the filename. The
-// name is the strict case for the widened rule: it both STARTS with punctuation
-// and contains round brackets.
-const PUNCTUATED_BASELINE_FILE = '(Baseline) - complete with area refs.gpkg'
-// Two parcels share the ref DUP-1. Accepted since BMD-1058.
-const DUPLICATE_REF_FILE = 'Baseline - duplicate habitat ref.gpkg'
 const DUPLICATE_REF = 'DUP-1'
+// A baseline in the legacy Natural England template, kept to show the service
+// refuses one.
+const LEGACY_BASELINE_FILE = 'legacy-template/baseline.gpkg'
+// A baseline hedgerow of the small site, and one of the parts it is split into
+// post intervention.
+const SMALL_SITE_HEDGEROW = 'HG005'
+const SMALL_SITE_SPLIT_HEDGEROW = 'HG005a'
 // Where the drop-out page's Back link and "upload a new file" go.
 const uploadHref = (id) => `/projects/${id}/upload-baseline-file`
-// What the eligibility problems for INVALID_BASELINE_FILE and the other legacy
-// files built on the same base data list: its out-of-scope habitats.
-const BASE_DATA_OUT_OF_SCOPE = ['HG001', 'R001']
-// The words of problems an eligibility problem hides, to show they are gone.
-const PARCELS_OVERLAPPING = 'are overlapping'
-const OUTSIDE_THE_RED_LINE = 'outside the red line boundary'
 const SLIVER = 'a thin strip of land (a sliver)'
-const RED_LINE_NOT_VALID = 'The red line boundary is not a valid shape.'
 const COMMENT_INVALID =
   'Your file contains a comment which uses invalid characters.'
 
-// A valid baseline in the template this run tests.
-const VALID_BASELINE_FILE = isServiceTemplateRun()
-  ? SMALL_SITE_BASELINE
-  : COMPLETE_BASELINE_FILE
+// A valid baseline.
+const VALID_BASELINE_FILE = SMALL_SITE_BASELINE
 
-// The describes tagged LEGACY_ONLY upload legacy-template files to show the
-// legacy template's own file checks. The BNG Service template's are in
-// describeServiceTemplateChecks below, one harness corpus file to a check;
+// The file checks are in describeServiceTemplateChecks below, one harness
+// corpus file to a check;
 // the corpus itself is held to its expected outcomes by npm run test:uploads
 // in the harness.
 
@@ -190,43 +167,6 @@ function describeHappyPath() {
   )
 }
 
-// ─── Filename character rule (BMD-958) ───────────────────────────────────────
-
-function describeFilenameAcceptance() {
-  test.describe(
-    'Upload baseline — accepted filename characters (BMD-958)',
-    { tag: ['@regression', LEGACY_ONLY] },
-    () => {
-      // Sole end-to-end witness that the widened SAFE_FILENAME_RE actually
-      // admits a file. The rule is unit-tested on both sides (backend
-      // src/validation/project.test.js '#filename validation'; frontend
-      // src/client/javascripts/file-validation-rules.test.js), but both check
-      // the pattern against strings — neither proves an upload with such a name
-      // survives the browser, the CDP Uploader and the backend metadata gate to
-      // reach the project summary. The filename gate runs BEFORE a byte of
-      // content is read, so a regression here rejects a perfectly valid file.
-      //
-      // This suite has been burned by that exact gap: see the REMOVED note in
-      // upload-post-intervention.spec.js, where a renamed fixture was rejected
-      // on its name for months while the test appeared to prove content
-      // validation. Do not delete without an equivalent real-upload witness.
-      test('a filename with leading punctuation and brackets is accepted and reaches the project summary', async ({
-        createProjectFlow,
-        projectDashboardPage,
-        uploadBaselineFileFlow,
-        projectSummaryPage
-      }) => {
-        await uploadToProjectSummary(
-          { createProjectFlow, projectDashboardPage, uploadBaselineFileFlow },
-          PUNCTUATED_BASELINE_FILE
-        )
-
-        await expect(projectSummaryPage.heading).toBeVisible()
-      })
-    }
-  )
-}
-
 // ─── Baseline replacement discards post-intervention data ────────────────────
 
 // Backend BMD-850 (PR#219) made setProjectBaseline delete the postIntervention
@@ -241,24 +181,16 @@ function describeFilenameAcceptance() {
 // changed and the row counts match — nothing anywhere proved the *new file's*
 // habitats are what end up on the page. The hedgerow refs below are that proof.
 
-// The files the replacement uploads, in the run's template: a first baseline
+// The files the replacement uploads: a first baseline
 // with a hedgerow the second lacks, a post-intervention file over it, and the
 // second baseline.
-const REPLACEMENT = isServiceTemplateRun()
-  ? {
-      first: DEFAULT_SITE_BASELINE,
-      firstOnlyHedgerow: 'HG010',
-      postIntervention: DEFAULT_SITE,
-      second: SMALL_SITE_BASELINE,
-      secondHedgerows: ['HG001', 'HG005']
-    }
-  : {
-      first: COMPLETE_BASELINE_FILE,
-      firstOnlyHedgerow: COMPLETE_BASELINE_HEDGEROW_REF,
-      postIntervention: COMPLETE_POST_INTERVENTION_FILE,
-      second: ALTERNATE_BASELINE_FILE,
-      secondHedgerows: ALTERNATE_HEDGEROW_REFS
-    }
+const REPLACEMENT = {
+  first: DEFAULT_SITE_BASELINE,
+  firstOnlyHedgerow: 'HG010',
+  postIntervention: DEFAULT_SITE,
+  second: SMALL_SITE_BASELINE,
+  secondHedgerows: ['HG001', 'HG005']
+}
 
 function describeBaselineReplacement() {
   test.describe(
@@ -283,8 +215,7 @@ function describeBaselineReplacement() {
 
         // The first file's hedgerows are what is stored right now. Checked
         // before the post-intervention upload, because since BMD-1056/BMD-1066
-        // that upload replaces the baseline with one derived from its own rows,
-        // and the legacy post-intervention file has no hedgerows.
+        // that upload replaces the baseline with the file's own.
         await hedgerowsBaselinePage.open(id)
         await expect(
           hedgerowsBaselinePage.refLink(REPLACEMENT.firstOnlyHedgerow)
@@ -340,37 +271,24 @@ function describeBaselineReplacement() {
 // test asserts the non-write, and no frontend unit test can see it. Do not
 // delete without an integration test that re-uploads an invalid GeoPackage into
 // a populated project and asserts the stored document is untouched.
-// The failed replacement's files, in the run's template: a stored baseline and
+// The failed replacement's files: a stored baseline and
 // its hedgerows, then a file the baseline upload refuses, a hedgerow only the
 // refused file has (so a write of it would show), and how the page says so. A
 // BNG Service template file is read for its Baseline tables here, so its fault
 // is in one: a vertical area habitat with no Area.
-const FAILED_REPLACEMENT = isServiceTemplateRun()
-  ? {
-      stored: SMALL_SITE_BASELINE,
-      storedHedgerows: ['HG001', 'HG005'],
-      refused: VERTICAL_AREA_MISSING,
-      refusedOnlyHedgerow: 'HG010',
-      intro: 'one',
-      problems: [
-        problem('VERTICAL_HABITAT_AREA_NOT_POSITIVE', {
-          ref: 'V004',
-          items: []
-        })
-      ]
-    }
-  : {
-      stored: ALTERNATE_BASELINE_FILE,
-      storedHedgerows: ALTERNATE_HEDGEROW_REFS,
-      refused: INVALID_BASELINE_FILE,
-      refusedOnlyHedgerow: 'HG001',
-      intro: null,
-      problems: [
-        problem('HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE', {
-          items: BASE_DATA_OUT_OF_SCOPE
-        })
-      ]
-    }
+const FAILED_REPLACEMENT = {
+  stored: SMALL_SITE_BASELINE,
+  storedHedgerows: ['HG001', 'HG005'],
+  refused: VERTICAL_AREA_MISSING,
+  refusedOnlyHedgerow: 'HG010',
+  intro: 'one',
+  problems: [
+    problem('VERTICAL_HABITAT_AREA_NOT_POSITIVE', {
+      ref: 'V004',
+      items: []
+    })
+  ]
+}
 
 function describeFailedReplacement() {
   test.describe(
@@ -577,198 +495,7 @@ function describeFormatError() {
   )
 }
 
-// ─── Structural validation errors ────────────────────────────────────────────
-
-function describeStructuralErrors() {
-  test.describe(
-    'Upload baseline — structural validation errors',
-    { tag: ['@regression', LEGACY_ONLY] },
-    () => {
-      // The fixture trips PARCEL_OVERLAPS and AREA_SUM_MISMATCH, but also an
-      // out-of-scope distinctiveness error from its shared base data. An
-      // eligibility problem is shown alone (BMD-1110): nothing else in the
-      // file matters until the service can calculate it, so there is no line
-      // about uploading a new file.
-      test('uploading a .gpkg file with content errors and out-of-scope habitats shows only the eligibility problem', async ({
-        createProjectFlow,
-        projectDashboardPage,
-        uploadBaselineFileFlow,
-        errorFilePage,
-        page
-      }) => {
-        const { id } = await setupProject(
-          createProjectFlow,
-          projectDashboardPage,
-          PROJECT_LABEL
-        )
-
-        await uploadBaselineFileFlow.uploadFile(id, INVALID_BASELINE_FILE)
-
-        await page.waitForURL('/error-file', { timeout: UPLOAD_TIMEOUT })
-
-        await errorFilePage.expectDropout({
-          backHref: uploadHref(id),
-          intro: null,
-          problems: [
-            problem('HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE', {
-              items: BASE_DATA_OUT_OF_SCOPE
-            })
-          ]
-        })
-        await errorFilePage.expectMetricToolLink()
-        await expect(errorFilePage.main).not.toContainText(PARCELS_OVERLAPPING)
-      })
-    }
-  )
-}
-
-// ─── AREA_PARCELS_TOO_SMALL (BMD-882) ────────────────────────────────────────
-
-// BMD-882 removed the derived SLIVERS_INSIDE_REDLINE check. Both sides of that
-// change are pinned in the backend against a real PostGIS — a sub-tolerance gap
-// is accepted ("accepts a small gap left between the parcels and the redline")
-// and an oversize one is still caught ("detects area sum mismatch"), both in
-// ../bng-metric-backend/integration-tests/geometry-validate-baseline-layers.test.js.
-// The browser-level pair that used to sit here added only a second assertion of
-// the same two rules, so it was retired; the rendering of the replacement check
-// is still covered by describeParcelTooSmall() below.
-
-function describeParcelTooSmall() {
-  test.describe(
-    'Upload baseline — parcel below the minimum area',
-    { tag: ['@regression', LEGACY_ONLY] },
-    () => {
-      // The replacement for the removed derived-sliver check: a parcel supplied
-      // in the file whose own footprint is under 1 m². The fixture leaves the
-      // shortfall uncompensated, so AREA_SUM_MISMATCH co-fires, under the red
-      // line boundary's own subheading.
-      test('a parcel under 1 square metre is rejected, naming the parcel', async ({
-        createProjectFlow,
-        projectDashboardPage,
-        uploadBaselineFileFlow,
-        errorFilePage,
-        page
-      }) => {
-        const id = await uploadToErrorFile(
-          {
-            createProjectFlow,
-            projectDashboardPage,
-            uploadBaselineFileFlow,
-            page
-          },
-          'Baseline - parcel too small.gpkg'
-        )
-
-        await errorFilePage.expectDropout({
-          backHref: uploadHref(id),
-          intro: 'several',
-          problems: [
-            problem('AREA_PARCELS_TOO_SMALL', { ref: 'H002', items: [] }),
-            problem('AREA_SUM_MISMATCH', { items: [] })
-          ]
-        })
-      })
-    }
-  )
-}
-
-// ─── SLIVERS_OUTSIDE_REDLINE suppression ─────────────────────────────────────
-
-function describeSuppression() {
-  test.describe(
-    'Upload baseline — SLIVERS_OUTSIDE_REDLINE suppression',
-    { tag: ['@regression', LEGACY_ONLY] },
-    () => {
-      // The fixture trips AREA_PARCELS_OUTSIDE_REDLINE and its slivers, but its
-      // shared base data also holds out-of-scope habitats, and an eligibility
-      // problem is shown alone (BMD-1110). So this legacy file no longer shows
-      // the parcel or its slivers; the suppression itself is shown by the BNG
-      // Service template's 'a parcel outside the redline boundary is listed
-      // once, without its slivers', below.
-      test('when out-of-scope habitats are present, neither the parcel outside the redline boundary nor its slivers is shown', async ({
-        createProjectFlow,
-        projectDashboardPage,
-        uploadBaselineFileFlow,
-        errorFilePage,
-        page
-      }) => {
-        const { id } = await setupProject(
-          createProjectFlow,
-          projectDashboardPage,
-          PROJECT_LABEL
-        )
-
-        await uploadBaselineFileFlow.uploadFile(
-          id,
-          'Baseline - parcel outside redline.gpkg'
-        )
-
-        await page.waitForURL('/error-file', { timeout: UPLOAD_TIMEOUT })
-
-        await errorFilePage.expectDropout({
-          backHref: uploadHref(id),
-          intro: null,
-          problems: [
-            problem('HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE', {
-              items: BASE_DATA_OUT_OF_SCOPE
-            })
-          ]
-        })
-        await expect(errorFilePage.main).not.toContainText(OUTSIDE_THE_RED_LINE)
-        await expect(errorFilePage.main).not.toContainText(SLIVER)
-      })
-    }
-  )
-}
-
-// ─── High distinctiveness validation error ────────────────────────────────────
-
-function describeDistinctivenessError() {
-  test.describe(
-    'Upload baseline — high distinctiveness habitat',
-    { tag: ['@smoke', LEGACY_ONLY] },
-    () => {
-      test('uploading a file with High/Very High distinctiveness habitat shows the service eligibility problem', async ({
-        createProjectFlow,
-        projectDashboardPage,
-        uploadBaselineFileFlow,
-        errorFilePage,
-        page
-      }) => {
-        const { id } = await setupProject(
-          createProjectFlow,
-          projectDashboardPage,
-          PROJECT_LABEL
-        )
-
-        await uploadBaselineFileFlow.uploadFile(
-          id,
-          'Baseline - habitat distinctiveness out of scope.gpkg'
-        )
-
-        await page.waitForURL('/error-file', { timeout: UPLOAD_TIMEOUT })
-
-        // BMD-405 AC6a: HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE sends the user to
-        // the metric tool. An eligibility problem has nothing to fix in the
-        // file, so the page says nothing about uploading a new one. The file
-        // has 33 such habitats, all listed below the sentence (the backend
-        // sends up to 50), so the list is checked by its size and first one.
-        await errorFilePage.expectDropout({
-          backHref: uploadHref(id),
-          intro: null,
-          problems: [problem('HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE')]
-        })
-        await expect(errorFilePage.listItems).toHaveCount(33)
-        await expect(errorFilePage.listItem('H001')).toBeVisible()
-        await expect(errorFilePage.more).toHaveCount(0)
-        // BMD-405 AC6b: the statutory metric link opens in a new window
-        await errorFilePage.expectMetricToolLink()
-      })
-    }
-  )
-}
-
-// ─── Field and combination validation ─────────────────────────────────────────
+// ─── Refused uploads ─────────────────────────────────────────────────────────
 
 async function uploadToErrorFile(fixtures, fixture) {
   const {
@@ -785,408 +512,6 @@ async function uploadToErrorFile(fixtures, fixture) {
   await uploadBaselineFileFlow.uploadFile(id, fixture)
   await page.waitForURL('/error-file', { timeout: UPLOAD_TIMEOUT })
   return id
-}
-
-function describeFieldValidation() {
-  test.describe(
-    'Upload baseline — field and combination validation',
-    { tag: ['@regression', LEGACY_ONLY] },
-    () => {
-      // All three gates are built (backend validation) and route to /error-file.
-      // Each test uploads a fixture that violates one rule and asserts the
-      // problems the drop-out page shows for it.
-      async function expectRejection(
-        {
-          createProjectFlow,
-          projectDashboardPage,
-          uploadBaselineFileFlow,
-          errorFilePage,
-          page
-        },
-        fixture,
-        expected
-      ) {
-        const id = await uploadToErrorFile(
-          {
-            createProjectFlow,
-            projectDashboardPage,
-            uploadBaselineFileFlow,
-            page
-          },
-          fixture
-        )
-        await errorFilePage.expectDropout({
-          backHref: uploadHref(id),
-          ...expected
-        })
-      }
-
-      // This fixture's incorrect habitat geometry surfaces as a geometry-column
-      // schema mismatch: its registered geometry type, and its geometry
-      // column's type, two problems.
-      //
-      // It used to report "Zero area habitat parcels" alongside the "baseline
-      // mismatch": the readable area parcels came back empty, so the
-      // parcel-count gate fired too. BMD-910 (backend PR#268, 2026-08-20)
-      // rewrote the parse layer into a single-pass reader whose geometry
-      // counting depends on the layer opening successfully, so a
-      // geometry-column mismatch now short-circuits before that gate runs and
-      // only the root-cause mismatch is reported. The file is still rejected —
-      // what went away is the derived consequence, not the rejection. Same
-      // change as the RLB wrong-geometry-type case in
-      // test/specs/upload-post-intervention/upload-post-intervention.spec.js.
-      test('rejects a habitats layer with incorrect geometry', async ({
-        createProjectFlow,
-        projectDashboardPage,
-        uploadBaselineFileFlow,
-        errorFilePage,
-        page
-      }) => {
-        await expectRejection(
-          {
-            createProjectFlow,
-            projectDashboardPage,
-            uploadBaselineFileFlow,
-            errorFilePage,
-            page
-          },
-          'Baseline - habitats with incorrect geometry.gpkg',
-          {
-            intro: 'several',
-            problems: [
-              problem('GPKG_BASELINE_GEOMETRY_TYPE_NAME', {
-                ref: 'Habitats',
-                items: []
-              }),
-              problem('GPKG_BASELINE_COLUMN_SQLITE_TYPE', {
-                items: ['Habitats']
-              })
-            ]
-          }
-        )
-      })
-
-      // Two missing columns, one problem: the page names the layer once.
-      test('rejects a habitats layer with a missing column', async ({
-        createProjectFlow,
-        projectDashboardPage,
-        uploadBaselineFileFlow,
-        errorFilePage,
-        page
-      }) => {
-        await expectRejection(
-          {
-            createProjectFlow,
-            projectDashboardPage,
-            uploadBaselineFileFlow,
-            errorFilePage,
-            page
-          },
-          'Baseline - missing columns in Habitats.gpkg',
-          {
-            intro: 'one',
-            problems: [
-              problem('GPKG_BASELINE_MISSING_COLUMN', { items: ['Habitats'] })
-            ]
-          }
-        )
-      })
-
-      // BMD-1058 AC4: habitats may share a ref. Backend PR#475 deleted the
-      // DUPLICATE_HABITAT_REF check, so this fixture, which used to land on the
-      // catch-all dropout page, now uploads. Both DUP-1 parcels are listed.
-      test('accepts a file with duplicate habitat references', async ({
-        createProjectFlow,
-        projectDashboardPage,
-        uploadBaselineFileFlow,
-        areaBaselinePage
-      }) => {
-        const { id } = await uploadToProjectSummary(
-          { createProjectFlow, projectDashboardPage, uploadBaselineFileFlow },
-          DUPLICATE_REF_FILE
-        )
-
-        await areaBaselinePage.open(id)
-        await expect(areaBaselinePage.refLink(DUPLICATE_REF)).toHaveCount(2)
-      })
-
-      // BMD-1058 AC1/AC2: one collated error for every habitat it applies to,
-      // under the Habitat parcels subheading, listing each habitat by its fid
-      // (it has no ref to name it by). Nothing from the file is saved.
-      async function expectHabitatRefDropout(fixtures, fixture, expected) {
-        const { errorFilePage, projectSummaryPage, page } = fixtures
-        const id = await uploadToErrorFile(fixtures, fixture)
-
-        await errorFilePage.expectDropout({
-          backHref: uploadHref(id),
-          intro: 'one',
-          problems: [expected]
-        })
-
-        // Nothing was saved, so the summary still redirects the project to the
-        // upload-type page (BMD-1076).
-        await projectSummaryPage.open(id)
-        await expect(page).toHaveURL(noBaselineSummaryRedirectHref(id))
-      }
-
-      // The only check that a real upload reaches HABITAT_REF_INVALID_CHARACTERS
-      // and its page. Backend habitat-ref-check.test.js:124 reads a real
-      // GeoPackage, but calls the check directly, not through the upload route.
-      // No integration fixture carries the code. Do not delete without one.
-      test('rejects a file whose habitat ref is not valid UTF-8', async ({
-        createProjectFlow,
-        projectDashboardPage,
-        uploadBaselineFileFlow,
-        errorFilePage,
-        projectSummaryPage,
-        page
-      }) => {
-        await expectHabitatRefDropout(
-          {
-            createProjectFlow,
-            projectDashboardPage,
-            uploadBaselineFileFlow,
-            errorFilePage,
-            projectSummaryPage,
-            page
-          },
-          'Baseline - habitat ref invalid UTF-8 bytes.gpkg',
-          problem('HABITAT_REF_INVALID_CHARACTERS', { items: ['fid 1'] })
-        )
-      })
-
-      // The only check that a real upload reaches HABITAT_REF_MISSING. Two
-      // habitats (NULL and empty), a hedgerow (spaces) and a watercourse (NULL)
-      // have no ref, and the page shows ONE error for all four. The collation
-      // is covered by backend habitat-ref-check.test.js:68 against made-up
-      // layers only. Do not delete without an integration fixture for the code.
-      test('rejects a file with missing habitat refs on every layer as one error', async ({
-        createProjectFlow,
-        projectDashboardPage,
-        uploadBaselineFileFlow,
-        errorFilePage,
-        projectSummaryPage,
-        page
-      }) => {
-        await expectHabitatRefDropout(
-          {
-            createProjectFlow,
-            projectDashboardPage,
-            uploadBaselineFileFlow,
-            errorFilePage,
-            projectSummaryPage,
-            page
-          },
-          'Baseline - missing habitat refs on every layer.gpkg',
-          problem('HABITAT_REF_MISSING', {
-            several: true,
-            items: ['fid 1', 'fid 2', 'fid 106', 'fid 94']
-          })
-        )
-      })
-    }
-  )
-}
-
-// ─── Geometric validation gates ───────────────────────────────────────────────
-
-// The gate fixture trips its named geometric check, but also carries side
-// errors from the shared base data: out-of-scope distinctiveness and
-// area-sum-mismatch. Since BMD-1110 an eligibility problem is shown alone, so
-// the page shows the out-of-scope habitats and not the gate's own problem. The
-// BNG Service template's 'a self-intersecting redline boundary is refused',
-// below, shows REDLINE_INVALID_GEOMETRY's words on the page.
-//
-// Only the redline-level gate is exercised here. The per-rule detection for
-// the parcel, hedgerow, watercourse, tree and outside-England gates lives in
-// ../bng-metric-backend/integration-tests/geometry-validate-baseline-layers.test.js.
-const GEOMETRIC_GATE_CASES = [
-  {
-    title:
-      'a self-intersecting redline boundary with out-of-scope habitats shows only the eligibility problem',
-    fixture: 'Baseline - self intersecting redline.gpkg',
-    hidden: RED_LINE_NOT_VALID
-  }
-]
-
-function describeGeometricGateErrors() {
-  test.describe(
-    'Upload baseline — geometric validation errors',
-    { tag: ['@regression', LEGACY_ONLY] },
-    () => {
-      for (const { title, fixture, hidden } of GEOMETRIC_GATE_CASES) {
-        test(
-          title,
-          async ({
-            createProjectFlow,
-            projectDashboardPage,
-            uploadBaselineFileFlow,
-            errorFilePage,
-            page
-          }) => {
-            const id = await uploadToErrorFile(
-              {
-                createProjectFlow,
-                projectDashboardPage,
-                uploadBaselineFileFlow,
-                page
-              },
-              fixture
-            )
-
-            await errorFilePage.expectDropout({
-              backHref: uploadHref(id),
-              intro: null,
-              problems: [
-                problem('HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE', {
-                  items: BASE_DATA_OUT_OF_SCOPE
-                })
-              ]
-            })
-            await expect(errorFilePage.main).not.toContainText(hidden)
-          }
-        )
-      }
-    }
-  )
-}
-
-// ─── One validation error (BMD-405, BMD-1110) ─────────────────────────────────
-
-// Each fixture below trips exactly one backend validation error (verified by
-// uploading and inspecting the rendered page), so the drop-out page shows one
-// problem under its subheading, and says to fix "the error below".
-//
-// One case per kind of wording, not one per error code. The code → words map
-// itself is unit-tested in ../bng-metric-frontend/src/server/error-file/
-// (controller.test.js, template.test.js); these uploads exist to prove the
-// page is wired to it and that a real GeoPackage reaches it.
-const SINGLE_ERROR_CASES = [
-  {
-    // BMD-405 AC13: this case also asserts the inline "upload a new file"
-    // link navigates (not just carries the href), folding what was a
-    // dedicated nav test into this upload rather than running its own.
-    title:
-      'missing redline boundary shows the "red line boundary is missing" problem',
-    fixture: 'Baseline - no rlb polygons.gpkg',
-    expected: problem('GPKG_RLB_NO_POLYGON', { items: [] }),
-    assertNavigation: true
-  },
-  {
-    // One of two single-error fixtures whose defect is structural rather than
-    // topological — it exercises the GeoPackage parse path, which the
-    // backend's synthetic-geometry PostGIS tests never touch. The page names
-    // the layer.
-    title:
-      'wrong column names shows the template column problem, naming the layer',
-    fixture: 'Baseline - wrong column names in Habitats.gpkg',
-    expected: problem('GPKG_BASELINE_MISSING_COLUMN', { items: ['Habitats'] })
-  },
-  {
-    // KEEP — the legacy template's only journey proof that the service refuses
-    // a GeoPackage carrying more than one red line boundary polygon. Its BNG
-    // Service template counterpart is 'a file with two red line boundaries
-    // shows the "more than one red line boundary" problem', below.
-    // GPKG_RLB_TOO_MANY_POLYGONS is raised in the parse layer
-    // (src/validation/geopackage/geopackage-internals-validate-features.js).
-    // The backend's unit test (validate-and-read-gpkg.test.js) builds its
-    // file in code, and the integration suite has no fixture with more than
-    // one boundary: it ships baseline-no-rlb.gpkg for the *missing* case only.
-    // The frontend unit test covers the copy for this code but is handed a
-    // hand-written error object, so it cannot prove the code is ever emitted.
-    // Do not delete without adding a >1-polygon RLB fixture to
-    // ../bng-metric-backend/integration-tests/fixtures/ first.
-    title:
-      'multiple redline boundaries shows the "more than one red line boundary" problem',
-    fixture: 'Baseline - three rlb polygons.gpkg',
-    expected: problem('GPKG_RLB_TOO_MANY_POLYGONS', { items: [] })
-  },
-  {
-    // Personalised: the sentence names the offending parcel. Generated by
-    // mutating the known-valid "Baseline - complete with area refs.gpkg" so
-    // it trips exactly one backend error.
-    title: 'self-intersecting parcel alone shows the problem naming the parcel',
-    fixture: 'Baseline - only bowtie parcel.gpkg',
-    expected: problem('AREA_PARCELS_INVALID_GEOMETRY', {
-      ref: 'H2',
-      items: []
-    })
-  }
-]
-
-function singleErrorTest({ title, fixture, expected, assertNavigation }) {
-  test(
-    title,
-    async ({
-      createProjectFlow,
-      projectDashboardPage,
-      uploadBaselineFileFlow,
-      errorFilePage,
-      page
-    }) => {
-      const id = await uploadToErrorFile(
-        {
-          createProjectFlow,
-          projectDashboardPage,
-          uploadBaselineFileFlow,
-          page
-        },
-        fixture
-      )
-
-      await errorFilePage.expectDropout({
-        backHref: uploadHref(id),
-        intro: 'one',
-        problems: [expected]
-      })
-
-      // BMD-405 AC13: the inline link navigates, not just carries the href.
-      if (assertNavigation) {
-        await errorFilePage.uploadNewFileLink.click()
-        await expect(page).toHaveURL(new RegExp(uploadHref(id)))
-      }
-    }
-  )
-}
-
-function describeSingleErrorDropout() {
-  test.describe(
-    'Upload baseline — single validation error dropout (BMD-405)',
-    { tag: ['@regression', LEGACY_ONLY] },
-    () => {
-      for (const singleErrorCase of SINGLE_ERROR_CASES) {
-        singleErrorTest(singleErrorCase)
-      }
-
-      // REDLINE_OUTSIDE_ENGLAND is an eligibility problem: the service cannot
-      // calculate a site outside England, so the page sends the user to the
-      // metric tool and says nothing about uploading a new file.
-      test('redline outside England alone shows the service eligibility problem', async ({
-        createProjectFlow,
-        projectDashboardPage,
-        uploadBaselineFileFlow,
-        errorFilePage,
-        page
-      }) => {
-        const id = await uploadToErrorFile(
-          {
-            createProjectFlow,
-            projectDashboardPage,
-            uploadBaselineFileFlow,
-            page
-          },
-          'Baseline - only redline not in england.gpkg'
-        )
-
-        await errorFilePage.expectDropout({
-          backHref: uploadHref(id),
-          intro: null,
-          problems: [problem('REDLINE_OUTSIDE_ENGLAND', { items: [] })]
-        })
-        await errorFilePage.expectMetricToolLink()
-      })
-    }
-  )
 }
 
 // ─── Uploader-level rejection (reachability unconfirmed) ──────────────────────
@@ -1242,8 +567,7 @@ function describeUploaderRejection() {
 
 // ─── BNG Service template file checks ───────────────────────────────────────
 
-// The BNG Service template's counterparts of the legacy file checks above,
-// one corpus file to a check. Each problem's wording is the frontend's
+// The file checks, one corpus file to a check. Each problem's wording is the frontend's
 // (src/server/common/error-text/error-text.yaml) and each habitat it names is
 // the backend's, as the drop-out page shows them. Most spatial faults also
 // leave the parcels short of the red line boundary, so AREA_SUM_MISMATCH comes
@@ -1273,7 +597,7 @@ async function expectEligibility(errorFilePage, id, eligibility) {
 function describeServiceTemplateChecks() {
   test.describe(
     'Upload baseline — BNG Service template file checks',
-    { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
+    { tag: '@regression' },
     () => {
       // A byte-for-byte copy of the small site's baseline-stage file under
       // another name, so a refusal here is about the name alone.
@@ -1306,8 +630,82 @@ function describeServiceTemplateChecks() {
         await expect(areaBaselinePage.refLink(DUPLICATE_REF)).toHaveCount(2)
       })
 
-      // The same problem as the legacy template's, one error for every
-      // habitat it applies to, listed by fid, and nothing from the file is
+      // The service takes only the BNG Service template. A file in the legacy
+      // Natural England template is refused before anything in it is read,
+      // and the page says how to convert it.
+      test('a file in the legacy template is refused, saying to convert it, and nothing is saved', async ({
+        createProjectFlow,
+        projectDashboardPage,
+        uploadBaselineFileFlow,
+        errorFilePage,
+        projectSummaryPage,
+        page
+      }) => {
+        const id = await uploadToErrorFile(
+          {
+            createProjectFlow,
+            projectDashboardPage,
+            uploadBaselineFileFlow,
+            page
+          },
+          LEGACY_BASELINE_FILE
+        )
+
+        await expectProblems(errorFilePage, id, [
+          problem('LEGACY_TEMPLATE_NOT_ACCEPTED', { items: [] })
+        ])
+
+        await projectSummaryPage.open(id)
+        await expect(page).toHaveURL(noBaselineSummaryRedirectHref(id))
+      })
+
+      // The same refusal over a project that already holds both documents,
+      // which a baseline upload would replace. A refusal that cleared or
+      // replaced them would still end on this page, so only the stored project
+      // shows that nothing changed.
+      test('a file in the legacy template is refused over a stored project, which keeps both its documents', async ({
+        createProjectFlow,
+        projectDashboardPage,
+        uploadBaselineFileFlow,
+        uploadPostInterventionFileFlow,
+        errorFilePage,
+        projectSummaryPage,
+        hedgerowsBaselinePage,
+        page
+      }) => {
+        // Two real uploads back this test.
+        test.setTimeout(UPLOAD_TIMEOUT * 2)
+
+        const { id } = await setupProject(
+          createProjectFlow,
+          projectDashboardPage,
+          PROJECT_LABEL
+        )
+        // The post-intervention upload stores both documents from one file.
+        await uploadPostInterventionFileFlow.uploadFileAndWaitForSummary(
+          id,
+          SMALL_SITE
+        )
+        const before = await readStoredUnits(projectSummaryPage, id)
+
+        await uploadBaselineFileFlow.uploadFile(id, LEGACY_BASELINE_FILE)
+        await page.waitForURL('/error-file', { timeout: UPLOAD_TIMEOUT })
+        await expectProblems(errorFilePage, id, [
+          problem('LEGACY_TEMPLATE_NOT_ACCEPTED', { items: [] })
+        ])
+
+        await expectStoredProjectUnchanged(
+          { page, projectSummaryPage, hedgerowsBaselinePage },
+          id,
+          {
+            before,
+            baselineRef: SMALL_SITE_HEDGEROW,
+            piRef: SMALL_SITE_SPLIT_HEDGEROW
+          }
+        )
+      })
+
+      // One error for every habitat it applies to, listed by fid, and nothing from the file is
       // saved. The invalid reference is on one area habitat; the missing ones
       // are on an area habitat, a hedgerow and a watercourse.
       for (const { title, file, expected } of [
@@ -1480,10 +878,8 @@ function describeServiceTemplateChecks() {
       })
 
       // Its only problem: the template's checks refuse a second boundary
-      // before any shape is read, as the legacy template's do (BMD-1172), so
-      // the parcels falling short of its area are never reported. The
-      // legacy test it matches is the only other journey proof of this
-      // refusal.
+      // before any shape is read, so the parcels falling short of its area
+      // are never reported.
       test('a file with two red line boundaries shows the "more than one red line boundary" problem', async ({
         createProjectFlow,
         projectDashboardPage,
@@ -1848,19 +1244,11 @@ test.describe('upload-baseline', { tag: '@upload-baseline' }, () => {
   test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
 
   describeHappyPath()
-  describeFilenameAcceptance()
   describeBaselineReplacement()
   describeFailedReplacement()
   describeNoPendingUpload()
   describeCrossUserAccess()
   describeFormatError()
-  describeStructuralErrors()
-  describeParcelTooSmall()
-  describeSuppression()
-  describeDistinctivenessError()
-  describeFieldValidation()
-  describeGeometricGateErrors()
-  describeSingleErrorDropout()
   describeUploaderRejection()
   describeServiceTemplateChecks()
 })

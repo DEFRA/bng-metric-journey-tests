@@ -5,10 +5,11 @@ import {
   assertErrorPage,
   TOXIPROXY_SKIP_REASON
 } from '@utils/resilience-checks.js'
+import { SMALL_SITE_BASELINE } from '@utils/service-template-files.js'
 
 const S3 = 's3'
 const PROJECT_LABEL = 'Resilience S3'
-const BASELINE_FILE = 'Baseline - complete with area refs.gpkg'
+const BASELINE_FILE = SMALL_SITE_BASELINE
 
 // Includes the status polling before the file check starts, plus the frontend's
 // 25s budget for the check itself.

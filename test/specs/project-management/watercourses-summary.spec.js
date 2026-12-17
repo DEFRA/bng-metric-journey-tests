@@ -13,12 +13,17 @@ import {
   WATERCOURSES
 } from '@utils/unit-type-labels.js'
 import {
-  getRunAllUnitTypesPostInterventionProject,
-  getRunAllUnitTypesProject,
-  getRunTargetMetProject,
-  getRunWatercourseGainProject
+  getDefaultSiteBaselineProject,
+  getDefaultSiteProject,
+  getNetGainMetProject,
+  getTradingAllMetProject,
+  getWatercoursesCreatedOnlyProject
 } from '@utils/run-projects.js'
-import { expectStatusTag, STATUS_MET } from '@utils/unit-type-tiles.js'
+import {
+  expectStatusTag,
+  STATUS_MET,
+  STATUS_NOT_MET
+} from '@utils/unit-type-tiles.js'
 import { uploadFileHref } from '@utils/upload-file-navigation.js'
 
 const E2E_SKIP_REASON = 'Requires stub auth — not available in e2e mode'
@@ -70,7 +75,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     let project
     test.beforeAll(async ({ browser }) => {
-      project = await getRunAllUnitTypesProject(browser)
+      project = await getDefaultSiteBaselineProject(browser)
     })
 
     test(
@@ -234,7 +239,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunAllUnitTypesPostInterventionProject(browser)
+        project = await getDefaultSiteProject(browser)
       })
 
       test('the five Results tiles agree with the project summary', async ({
@@ -341,7 +346,6 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
   test.describe(
     'Watercourses summary — post-intervention-only watercourses',
-    // Both runs: the BNG Service template run's project is
     // watercourses-created-only.gpkg, whose one watercourse is Created.
     { tag: '@regression' },
     () => {
@@ -350,7 +354,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunWatercourseGainProject(browser)
+        project = await getWatercoursesCreatedOnlyProject(browser)
       })
 
       // hedgerows-summary.spec.js witnesses this variant for hedgerows. It
@@ -467,9 +471,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
   //
   // Sole real-data witness for THIS page's wiring: the controller passes
   // `watercourseTradingRulesStatus(project)` itself, and the mocked
-  // watercourses-summary/controller.test.js hands it a fabricated verdict. The
-  // project's area verdict is Not met, so a tile wired to the area function by
-  // mistake would read "Not met" and fail here.
+  // watercourses-summary/controller.test.js hands it a fabricated verdict.
 
   test.describe(
     'Watercourses summary — trading rules status',
@@ -482,12 +484,36 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         watercoursesSummaryPage,
         browser
       }) => {
-        const project = await getRunTargetMetProject(browser)
+        const project = await getTradingAllMetProject(browser)
         await watercoursesSummaryPage.open(project.id)
 
         await expectStatusTag(
           watercoursesSummaryPage.tradingRulesTag(),
           STATUS_MET
+        )
+      })
+
+      // The project above is Met for both, so it cannot tell the two verdicts
+      // apart. net-gain-met.gpkg's watercourses are Met while its area
+      // habitats break their trading rules: a tag wired to the area function
+      // by mistake would read "Not met" here.
+      test('watercourses show "Met" while the same project\'s area habitats show "Not met"', async ({
+        watercoursesSummaryPage,
+        projectSummaryPage,
+        browser
+      }) => {
+        const project = await getNetGainMetProject(browser)
+
+        await watercoursesSummaryPage.open(project.id)
+        await expectStatusTag(
+          watercoursesSummaryPage.tradingRulesTag(),
+          STATUS_MET
+        )
+
+        await projectSummaryPage.open(project.id)
+        await expectStatusTag(
+          projectSummaryPage.tradingRulesTag(AREA_HABITATS),
+          STATUS_NOT_MET
         )
       })
     }

@@ -53,9 +53,9 @@ with a tab anchor (`#area-habitats`, `#hedgerows`, `#watercourses`).
 
 The controller calls `resolveViewOnlyPage(type, retentionCategory)`, where `type` is the
 backend's discriminator (`habitat`, `tree`, `hedgerow`, `watercourse`) and
-`retentionCategory` is `normaliseRetentionCategory(feature.retentionCategory)` — a leading
-`"N. "` list prefix and surrounding whitespace are stripped ("1. Enhanced" → "Enhanced"),
-`null` when there is no usable value.
+`retentionCategory` is `normaliseRetentionCategory(feature.retentionCategory)` — surrounding
+whitespace trimmed, `null` when there is no usable value. A list prefix such as "1. Enhanced"
+is not stripped: the upload refuses it (`VALUE_NOT_ALLOWED`).
 
 | Feature type   | `Enhanced`                                       | `Created`                                                   | anything else (incl. `Retained`, unrecognised, absent) |
 | -------------- | ------------------------------------------------ | ----------------------------------------------------------- | ------------------------------------------------------ |
@@ -68,8 +68,7 @@ backend's discriminator (`habitat`, `tree`, `hedgerow`, `watercourse`) and
 The Created **area and hedgerow** cases, and the Enhanced **area** case (BMD-1045), are checked in
 the GET handler _before_ `resolveViewOnlyPage` is called, so they never reach the view-only map.
 An Enhanced area falls back to `pi-habitat-details-enhanced` only while the backend does not serve
-`/reference/area-enhancement`. A Lost area parcel is persisted as Created
-(BMD-534), so it gets the edit form too.
+`/reference/area-enhancement`.
 
 A category the map does not know (the backend only persists `Retained`/`Created`/`Enhanced`,
 so this is defensive) falls through to the retained page for its type, with the Intervention
@@ -109,35 +108,27 @@ The **Intervention** row shows the normalised retention category, defaulting to
 
 ### "View baseline details" link
 
-Resolved by matching the parcel `ref` across the baseline habitat, hedgerow and watercourse
-layers — baseline and post-intervention are independent uploads with
-independent `featureId`s, so `ref` is the only stable join key. Hidden when no baseline
-feature shares the ref (e.g. no baseline uploaded).
+Resolved by the feature's `parentFeatureId`: the baseline feature, in any baseline layer,
+with that feature ID (`baseline-feature-link.js`). Refs play no part. Hidden when the feature
+names no parent, or the baseline no longer holds it.
 
 **Shown only for a Retained or Enhanced feature, of any type, trees included (BMD-1218).**
-A Created feature's page never shows it, a degraded one's included: Natural England's
+A Created feature's page never shows it, a degraded one's included: the BNG Service
 template records a habitat that gets worse as Created, so though it names the baseline
 feature it degrades as its parent, it links to none (`isUnlinked` in
 `baseline-feature-link.js`). This replaces BMD-1184's rule that no tree page shows it.
 
-**Since BMD-1056/BMD-1066 (backend PR#478, 2026-10-13) a fresh upload always matches a
-Retained or Enhanced feature.** The post-intervention upload derives the baseline from the
-file's own rows, so every Retained or Enhanced feature gets a baseline feature with the same
-ref. The "hidden" branch is no longer reached by a pairing of separate baseline and
-post-intervention files (which is how `complete-project` H2-2 and H2-3 reached it). It now
-needs a baseline ref changed after upload, or a Created feature. On a read-only or
+A Retained or Enhanced row normally names its parent, so it links. On a read-only or
 Retained sections page the link renders **after the first section**, before the units row.
-Enhanced edit forms render the link before Intervention and size. An explicit null parent
-suppresses the link. Service-template projects require that parent link. Legacy
-non-template features without a parent field still resolve by ref.
+Enhanced edit forms render the link before Intervention and size. Journey checks:
+`post-intervention-habitat-details.spec.js` › _BNG Service template features_ (the link opens
+each feature's parent; no link on a Created feature or one with no parent).
 
-**Matched on the cleaned ref (BMD-1058) `[IMPLEMENTED]`.** `comparableRef` in
-`post-intervention-habitat-details/controller.js` trims both refs and cuts them to 100
-characters before comparing them. That way a baseline saved before BMD-1058, which may still
-hold `' H001'`, matches too. The heading is the PI ref as saved, untrimmed by the frontend. The
-journey check is in `post-intervention-habitat-details.spec.js` › _habitat reference cleaning_.
-The long-and-padded PI file's `"␣Café–Ω H003"` is headed exactly `"Café–Ω H003"` and shows the
-link, matching the baseline's unpadded ref.
+**Not matched by ref (BMD-1058) `[IMPLEMENTED]`.** The heading is the PI ref as saved,
+untrimmed by the frontend, and the link follows the parent whatever either ref holds. The
+journey check is in `post-intervention-habitat-details.spec.js` › _BNG Service template
+habitat reference cleaning_: `long-and-padded-refs.gpkg`'s `"   H034   "` is headed exactly
+`"Habitat H034"` and links to its parent, as do its 99-character and non-ASCII refs.
 
 ### "Supporting information" on Retained pages (BMD-1187) `[IMPLEMENTED]`
 
@@ -145,8 +136,8 @@ Backend PR#648 / frontend PR#519, 2026-11-13. A Retained habitat has no comment 
 it shows the comment saved on the baseline habitat it is joined to. The backend adds
 `baselineComment` to the GET response for a **Retained** feature only
 (`utilities/features/retained-baseline-comment.js`). It reads only the feature's own baseline
-layer. A legacy upload joins by ref; a BNG Service template upload joins by the parent the row
-names, and the row's own imported comment is not used. The value is `null` when the baseline
+layer, joined by the parent the row names (`parentFeatureId`). The row's own imported comment
+is not used. The value is `null` when the baseline
 habitat has no comment or no single parcel can be identified.
 
 - **Rendering:** the last read-only row of the first section, after **Strategic significance**
@@ -157,21 +148,20 @@ habitat has no comment or no single parcel can be identified.
 - **No comment:** the fixed text **"No data"** (also for a blank or whitespace-only comment).
   It has no effect on the habitat's units or status.
 - **Scope:** the retained area page (trees included), hedgerow page and watercourse page. Created,
-  Enhanced and Lost rows get no `baselineComment`, so the row is left off their pages.
+  and Enhanced rows get no `baselineComment`, so the row is left off their pages.
 - **Editing** happens on the baseline habitat details page (BMD-1112), whose save is reflected
   on the Retained page.
-- **Journey checks:** `baseline-habitat-details.spec.js` › _supporting information_ (imported
-  comment, "No data", line breaks, clearing) and › _supporting information on a tree_ (tree,
-  long watercourse comment).
+- **Journey checks:** `baseline-habitat-details.spec.js` › _BNG Service template supporting
+  information_: Retained area (H003, and H039 with "No data"), hedgerow (HG010), tree (T008)
+  and watercourse (the small site's R001, and the default site's R001 with "No data"), each
+  showing its parent's comment and never its own.
 
 ### "Supporting information" on Created edit forms (BMD-1153) `[IMPLEMENTED]`
 
 Backend PR#667 / frontend PR#527, 2026-11-17. A **Created** area habitat, hedgerow, watercourse
 or individual tree has its own comment, kept on the post-intervention row and separate from
-any baseline, Retained or Enhanced comment. It is edited on the Created edit form. This is not
-behind `SERVICE_TEMPLATE_ENABLED`. A legacy upload imports a Created row's own comment (e.g.
-R4 in `Post-intervention - comments are valid.gpkg`). A Lost area row becomes Created, but its
-comment stays on the baseline habitat only.
+any baseline, Retained or Enhanced comment. It is edited on the Created edit form. The upload imports a Created row's own comment
+from its row (e.g. the default site's R004).
 
 - **Rendering:** a GOV.UK textarea (`#comment`, 5 rows), labelled **Supporting information**
   (`govuk-label--m`). Its hint reads "Add any information that will help support your
@@ -188,8 +178,8 @@ comment stays on the baseline habitat only.
 - **Not on:** Retained pages (read-only, BMD-1187) or IGGIs. Enhanced habitats have their own
   box (BMD-1190, below).
 - **Journey checks:**
-  - `baseline-habitat-details.spec.js` › _supporting information_: R4's imported comment, the
-    empty box on H3 and on Lost-as-Created H2-1, and a hedgerow round trip.
+  - `baseline-habitat-details.spec.js` › _BNG Service template supporting information_: R004's
+    imported comment, the empty boxes on HG009 and H007, and a Created hedgerow round trip.
   - `post-intervention-habitat-details.spec.js`: the Created area and watercourse complete-edit
     saves, the area's Cancel and both-rules refusal, and the Created tree save.
 
@@ -199,9 +189,8 @@ Backend PR#676 / frontend PR#536, 2026-11-19. An **Enhanced** area habitat, hedg
 individual tree has its own comment, kept on the post-intervention row and separate from the
 comment of the baseline habitat it enhances. Editing either one leaves the other alone. The
 box, its save and its refusals are the Created ones above, on the Step 5 and Step 6 forms and
-the Enhanced tree form. A legacy upload imports an Enhanced row's own comment onto the
-post-intervention habitat, not the baseline (e.g. area H3 in
-`Post-intervention - comments are valid.gpkg`).
+the Enhanced tree form. The upload imports an Enhanced row's own comment onto the
+post-intervention habitat, not the baseline (e.g. the default site's R006).
 
 - **Enhanced watercourses** have had the box since BMD-1047 (frontend PR#541) gave them the
   Created watercourse form (Step 9), whose box they inherit.
@@ -209,9 +198,9 @@ post-intervention habitat, not the baseline (e.g. area H3 in
 - The Enhanced tree form has a "View baseline details" link to its baseline tree (BMD-1218).
 - The ticket's ACs say the limit is 999,999 characters. The service uses 999, the BMD-1112
   limit, for every comment box.
-- **Journey checks:** `baseline-habitat-details.spec.js` › _supporting information_ (H3's
-  imported comment, an empty box on hedgerow H1, area H2-3 and hedgerow H1 saves) and ›
-  _supporting information on a tree_ (Enhanced tree T005 save). Refusals and the 999 boundary
+- **Journey checks:** `baseline-habitat-details.spec.js` › _BNG Service template supporting
+  information_ (R006's imported comment, an empty box on HG005, the H006 and HG005 saves, and
+  the Enhanced tree T013 save). Refusals and the 999 boundary
   share the Created form and its rule, and are left to the Created and baseline tests.
 
 ### Error panel — watercourse enhancement unit loss (BMD-1073 / BMD-1228) `[IMPLEMENTED]`
@@ -232,8 +221,8 @@ your metric.` No error, no panel.
   `src/server/common/helpers/habitat-errors.js`), whatever any other feature's field says.
 - **Saved, not typed:** the panel reads the stored feature. A successful save of the Enhanced
   watercourse form (Step 9, Step 11) re-runs the check for that one watercourse in the backend
-  (`recomputeEnhancedWatercourseEdit`, and the whole document is re-derived for a BNG Service
-  template upload), and the reopened page shows the result. A save that leaves the watercourse
+  (`recomputeEnhancedWatercourseEdit`, and the whole document is re-derived for an upload),
+  and the reopened page shows the result. A save that leaves the watercourse
   Incomplete cannot work out its units, so it is not checked and holds no error (BMD-1228 AC3
   Scenario C).
 - **The comparison (backend only):** the baseline units are the baseline watercourse's units ×
@@ -342,10 +331,9 @@ Every GET step below shares this contract, so it is stated once rather than repe
   **Supporting information** (BMD-1187). Then the "View baseline details" link, the bordered **"Habitat units delivered"** row, and
   **Save** and **Cancel** (Step 12). There is **no "Units in this habitat" row** (replaced by the
   units summary row) and no trading-rules row. An individual tree (BMD-1172) adds **Tree size** between
-  Intervention and Size (BMD-1129 AC7, frontend PR#600), and a legacy tree **Number of trees** after
-  Tree size; a BNG Service template tree has no Count, so shows
-  no number of trees. A Retained tree has the "View baseline details" link (BMD-1218); journey checks in
-  `post-intervention-habitat-details.spec.js` › _retained individual tree_ (legacy and BNG Service template). Size uses `formatAreaHectaresValue`
+  Intervention and Size (BMD-1129 AC7, frontend PR#600); a BNG Service template tree has no Count, so
+  there is no Number of trees. A Retained tree has the "View baseline details" link (BMD-1218); journey checks in
+  `post-intervention-habitat-details.spec.js` › _a Retained individual tree renders the area details page with its tree rows_. Size uses `formatAreaHectaresValue`
   (10 significant figures, **no `ha` suffix** — the label carries the unit). Broad habitat
   and habitat type read `proposed.broadType` / `proposed.type`. Back link to
   the area habitats post-intervention page (see Back link above).
@@ -398,14 +386,13 @@ Every GET step below shares this contract, so it is stated once rather than repe
 
 ### Step 4 — Edit Created area habitat details (form, BMD-1048) `[IMPLEMENTED]`
 
-- **Route:** shared GET contract (area feature whose normalised `retentionCategory === "Created"`,
-  including a Lost area parcel, which is persisted as Created)
+- **Route:** shared GET contract (area feature whose normalised `retentionCategory === "Created"`)
 - **Template:** `src/server/habitat-details/pi-habitat-details-created-edit.njk` (extends
   `layouts/page.njk`; BMD-1048, frontend PR#418, 2026-10-28). It replaced the read-only
   `pi-habitat-details-created.njk` (BMD-736, frontend PR#180), which was deleted.
 - **Backend endpoints:** shared GET contract, plus `GET /reference/area-creation` (backend
   PR#539) for the dropdown options and derived values, cached in the frontend process
-- **Description:** A form with H1 = parcel ref and caption = project name, an **"Upload
+- **Description:** A form with H1 = habitat reference and caption = project name, an **"Upload
   file"** button in the header (to the upload-file page) and a GOV.UK error summary when
   Step 11 re-renders it with errors. Values come from `feature.proposed`.
   - **Section 1 — "Post-intervention habitat details":** a **Habitat reference** text input,
@@ -437,16 +424,14 @@ type`, `Choose target condition`, `Choose strategic significance`, `Choose advan
     broad habitat or type also clears the choices under it. There is no "(imported value)"
     option or hint on any edit page.
     A reference over 99 characters shows a "Shorten it" hint.
-  - The "View baseline details" link resolves through `parentFeatureId` when the feature
-    carries one (BNG Service template, BMD-1083), otherwise by ref as above. It shows on an
-    Enhanced feature's edit page only: a Created feature's never shows it (BMD-1218); journey
-    check in `post-intervention-habitat-details.spec.js` › _Created individual tree_.
+  - The "View baseline details" link resolves through `parentFeatureId` (BMD-1083). It shows
+    on an Enhanced feature's edit page only: a Created feature's never shows it (BMD-1218);
+    journey check in `post-intervention-habitat-details.spec.js` › _BNG Service template
+    features_ › _a Created feature, and one with no parent, has no "View baseline details" link_.
   - **A Created tree's Standard time to target condition names only the target condition**
     (e.g. `"Poor - 10 years"`), even when its baseline tree has one (BMD-1184, frontend
-    PR #528, `namesBaselineCondition: false` on the Created tree kind). Only a BNG Service
-    template tree whose condition gets worse (Category Existing, Created) has a baseline
-    condition, so this needs the service-template flag to observe (BMD-1088); a legacy
-    Created tree is Newly Planted with an N/A baseline and shows the short form anyway.
+    PR #528, `namesBaselineCondition: false` on the Created tree kind). Only a tree whose
+    condition gets worse (Category Existing, Created) has a baseline condition.
   - **A Created or Enhanced tree's broad habitat is fixed `[IMPLEMENTED]`** (BMD-1211;
     built by BMD-1172's `fixedBroadHabitat` in `tree-edit-kinds.js`, tested by frontend
     PR #592). Broad habitat reads "Individual trees" as read-only text, styled like
@@ -463,7 +448,7 @@ type`, `Choose target condition`, `Choose strategic significance`, `Choose advan
     significance saves for the tree rows' broad habitat.
   - **A Created or Enhanced tree's Tree size `[IMPLEMENTED]`** (BMD-1129; frontend PR#600,
     backend PRs #771 and #785). It sits between Intervention and Size (hectares), with no
-    Number of trees on a BNG Service template tree. On a Created tree it is a **Tree size**
+    Number of trees. On a Created tree it is a **Tree size**
     dropdown: "Choose tree size", then Small (0.0041), Medium (0.0163), Large (0.0366) and
     Very large (0.0765), the area per tree in hectares, with the saved size chosen. Changing
     it changes nothing else on the page: no other dropdown resets, and Size, units and the
@@ -488,7 +473,7 @@ type`, `Choose target condition`, `Choose strategic significance`, `Choose advan
     The read-only value it reuses, `formatStandardTimeToTarget`
     (`post-intervention-habitat-details/view-only-shared.js`), renders the condition
     _transition_ `"<baseline condition> to <proposed condition> - N years"` (frontend
-    PR#193), with any `"N. "` prefix stripped from both conditions. **Frontend PR#211
+    PR#193). **Frontend PR#211
     (2026-08-12) changed the missing-baseline case:** when the baseline condition is absent
     or empty the row now renders the target alone — `"<proposed condition> - N years"` — in
     place of the previous empty string. It renders **empty** only when the **target
@@ -496,40 +481,28 @@ type`, `Choose target condition`, `Choose strategic significance`, `Choose advan
 
     **Frontend PR#206 (BMD-706, 2026-08-13) widened "absent":** the GeoPackage sentinels
     `"N/A"` and any `"N/A - …"` value count as _no_ baseline condition, so they take the
-    short form too rather than reading `"N/A - Other to Good - 5 years"`. Natural England
-    files commonly populate a created parcel's baseline condition with those sentinels
-    instead of leaving the column blank, so this is the branch most real uploads hit.
+    short form too rather than reading `"N/A - Other to Good - 5 years"`.
 
     This matters most on the Created pages (Steps 4, 7, 8): a created feature has no
     baseline counterpart, so `feature.baseline.condition` is typically absent and this row
     is exactly the short form. A test asserting an empty cell for a Created feature with a
     target condition and year count is now wrong.
 
-    Coverage note: a **Lost**-sourced Created parcel keeps its baseline condition and so
-    takes the _transition_ branch — which is why the two-week PR#193 regression (row blank
-    on every genuinely created feature, BMD-736) passed the suite unnoticed. Reaching the
-    created branch needs a parcel whose Retention Category is literally `Created`. Two
-    fixtures do it, one per absent-baseline flavour:
-
-    - **Cleared columns** — `Post-intervention - created area habitat.gpkg` (H2-7,
-      `Good - 5 years`), generated by `test/example-files/fixture-mutations.py`, covers the
-      Created **area** page (Step 4).
-    - **`N/A` sentinels** — `Post-intervention - created linear features.gpkg` (HG005,
-      HG010, HG013, HG018, all `Baseline Condition = "N/A"`) covers the Created
-      **hedgerow** page (Step 7) via HG013, `Good - 20 years` (BMD-737). The same file's
-      **R003** covers the Created **watercourse** page (Step 8), `Fairly Poor - 2 years`
-      (BMD-739). This is the branch real Natural England uploads hit.
+    Coverage note: a Created feature over a parent takes the _transition_ branch, so the
+    short form needs one with no parent. The default site's Created hedgerow HG015
+    (`Good - 20 years`, Step 7) and Created watercourse R003 (`Poor - 1 years`, Step 8) reach
+    it. No journey test reaches the short form on a Created **area** page.
 
   - There is **no separate Condition row** on this page: the proposed condition is the
     Target condition dropdown's selected option (its prefix stripped, no multiplier).
   - Back link and Cancel go to the area habitats post-intervention page (see Back link above).
-- **Journey coverage (BMD-1048):** `post-intervention-habitat-details.spec.js`. The H2-7 test
-  checks the saved selections and every option list (AC1). "Created area habitats — editing"
-  covers an incomplete habitat from `Post-intervention - created area partly blank.gpkg`
-  (AC2, including the list row's `0.00`, Distinctiveness and Strategic significance). It also
-  covers the in-browser previews against the real `/reference/area-creation`: Broad habitat
-  (AC4), Habitat type including a "Not Possible" exclusion (AC6), Target condition (AC8),
-  and Advance / Delay (AC10). AC3, AC5, AC7 and AC9 are left to
+- **Journey coverage (BMD-1048):** `post-intervention-habitat-details.spec.js`. In "BNG
+  Service template area habitats", the default site's H014 test checks the saved selections
+  and every option list (AC1), and the in-browser previews against the real
+  `/reference/area-creation`: Broad habitat (AC4), Habitat type (AC6), Target condition
+  (AC8), and Advance / Delay (AC10). "BNG Service template incomplete Created area habitat"
+  covers an incomplete habitat from `area-created-no-condition-or-timing.gpkg` (AC2). AC3,
+  AC5, AC7 and AC9 are left to
   `src/client/javascripts/created-area-details.test.js` in the frontend.
 - **Validation:** shared GET contract on load; the form's own rules are in Step 11
 - **On success:** Renders the Created area edit form
@@ -559,21 +532,18 @@ type`, `Choose target condition`, `Choose strategic significance`, `Choose advan
     and Fairly Good. A Mixed scrub (Poor) baseline offers only Heathland and shrub, and no Poor.
   - **Standard time to target condition** is the enhancement time, as the transition
     `"<baseline condition> to <target condition> - N years"`.
-  - **"View baseline details"** finds the baseline as the read-only Enhanced page did
-    (`viewOnlyBaselineFeatureId`), not by `parentFeatureId`.
+  - **"View baseline details"** opens the parent named by `parentFeatureId`.
   - A stored proposal the list no longer offers shows the default option (frontend PR#532,
     see Step 4). An IGGI habitat type is never offered, so a save clears it and leaves the
     habitat Incomplete with zero units.
   - Advance and Delay are labelled as on the Created form, as per Figma.
   - The Supporting information box sits below the units, holding the Enhanced habitat's own
     comment (BMD-1190).
-- **Journey coverage (BMD-1045):** `post-intervention-habitat-details.spec.js`, "Enhanced area
-  habitats — editing". H2-3 and H3 of `Post-intervention - complete.gpkg` cover the saved
-  values, the option lists of two baselines and "View baseline details" (AC1, AC11). An
-  import-incomplete H2-3 from `Post-intervention - missing proposed habitat data.gpkg` covers
-  AC2: the import nulls its significance with its type, so only the reference and Broad
-  habitat are filled. One test covers the enhancement lists as Broad habitat, Habitat type and
-  Target condition change (AC4, AC6, AC8). The previews and buttons it shares with the Created
+- **Journey coverage (BMD-1045):** `post-intervention-habitat-details.spec.js`, "BNG Service
+  template area habitats". The default site's H001 covers the saved values, the option lists
+  and "View baseline details" (AC1, AC11), and one test covers the enhancement lists as Broad
+  habitat, Habitat type and Target condition change (AC4, AC6, AC8). "BNG Service template
+  incomplete Enhanced area habitat" covers AC2 on H004 of `invalid-data-incomplete.gpkg`. The previews and buttons it shares with the Created
   form (AC3, AC5, AC7, AC9, AC10, AC13–AC15) are left to the Step 4 and Step 11 tests.
 - **Validation:** shared GET contract on load; the form's own rules are in Step 11
 - **On success:** Renders the Enhanced area edit form
@@ -599,21 +569,21 @@ type`, `Choose target condition`, `Choose strategic significance`, `Choose advan
     without a unit suffix), as per Figma.
   - **Habitat type** lists only the types with a valid enhancement of the baseline; **Target
     condition** only the conditions that make one with the chosen type. A Poor Line of trees
-    (HG018) offers Line of trees and Line of trees - associated with bank or ditch (Moderate
+    offers Line of trees and Line of trees - associated with bank or ditch (Moderate
     and Good), and Native hedgerow with trees (Poor, Moderate and Good).
   - **Standard time to target condition** is the enhancement time, as the transition
     `"<baseline condition> to <target condition> - N years"`. A move to a type of higher
     distinctiveness takes the G-6 type-to-type time whatever the condition (12 years for
     Line of trees to Native hedgerow with trees).
   - Strategic significance offers only High (1.15) and Low (1). A significance rejected on
-    import (HG032) shows the default option (frontend PR#532, see Step 4).
+    import shows the default option (frontend PR#532, see Step 4).
   - **"View baseline details"** is shown, with the Supporting information box below the units
     (BMD-1190).
-- **Journey coverage (BMD-1046):** `post-intervention-habitat-details.spec.js`, "Enhanced
-  hedgerow habitats — editing", on the all-unit-types pair. HG018 covers the saved values, the
-  option lists and "View baseline details" (AC1, AC9), and the enhancement lists and times as
-  Habitat type, Target condition and Advance / Delay change (AC4-AC6, AC8). HG032 covers the
-  incomplete form (AC2). The saves are in Step 11. The previews and buttons it shares with
+- **Journey coverage (BMD-1046):** `post-intervention-habitat-details.spec.js`, "BNG Service
+  template hedgerows". HG002 of `trading-all-met.gpkg` covers the saved values, the option
+  lists and "View baseline details" (AC1, AC9), and the enhancement lists and times as Habitat
+  type, Target condition and Advance / Delay change (AC4-AC6, AC8). HG001 of
+  `invalid-hedgerow-low-not-possible.gpkg` covers the incomplete form (AC2). The saves are in Step 11. The previews and buttons it shares with
   the Created hedgerow form (AC3, AC7, AC11-AC13) are left to the Step 7 tests.
 - **Validation:** shared GET contract on load; the form's own rules are in Step 11
 - **On success:** Renders the Enhanced hedgerow edit form
@@ -629,7 +599,8 @@ type`, `Choose target condition`, `Choose strategic significance`, `Choose advan
   `/projects/{projectId}/post-intervention/hedgerows/{featureId}` (backend #564)
 - **Description:** BMD-1049 uses the shared Created edit form, with fixed imported
   Length (km), no broad-habitat field and hedgerow-only habitat/target-condition choices.
-  HR3 retains its baseline-to-target time wording; HG013 shows the target alone.
+  A hedgerow that gets worse (HG018b) keeps its baseline-to-target time wording; one with
+  no parent (HG015) shows the target alone.
   Editable fields start from the saved feature. Imported timing outside the new-choice
   range shows the default option (frontend PR#532, see Step 4). Stored final-time
   text remains visible while its calculation inputs are unchanged.
@@ -639,13 +610,13 @@ type`, `Choose target condition`, `Choose strategic significance`, `Choose advan
   advance/delay values and strict validation of newly selected years.
 - **On success:** Save persists the edits, recalculated units/status and returns to the
   hedgerow list. Cancel and Upload discard local edits.
-- **Journey coverage (BMD-1049):** `post-intervention-habitat-details.spec.js`. The HG013 test
-  checks the derived values and the Strategic significance, Advance and Delay option lists
-  (AC1, AC7). "Created hedgerow habitats — editing" covers an incomplete hedgerow from
-  `Post-intervention - created hedgerow partly blank.gpkg` (AC2), and the in-browser
-  previews against the real `/reference/hedgerow-creation`: Habitat type including a
-  "Not Possible" exclusion and clearing it (AC4, AC5), Target condition (AC6), and Advance /
-  Delay (AC8). AC3 is covered by the Cancel test. AC2 without a habitat type and AC7's
+- **Journey coverage (BMD-1049):** `post-intervention-habitat-details.spec.js`, "BNG Service
+  template hedgerows". The default site's HG015 test checks the derived values and the
+  Strategic significance, Advance and Delay option lists (AC1, AC7). An incomplete hedgerow
+  from `hedgerow-created-no-condition-or-timing.gpkg` covers AC2. HG015 also covers the
+  in-browser previews against the real `/reference/hedgerow-creation`: Habitat type and
+  clearing it (AC4, AC5), Target condition (AC6), and Advance / Delay (AC8). AC3 is covered
+  by the Cancel test. AC2 without a habitat type and AC7's
   dropdown change are left to `src/client/javascripts/created-hedgerow-details.test.js`.
 - **On error:** Field errors redisplay the form. A 404 from the creation-reference endpoint
   during rollout renders the previous read-only page; other backend failures propagate.
@@ -661,8 +632,8 @@ type`, `Choose target condition`, `Choose strategic significance`, `Choose advan
 > goes through Step 11. The read-only description below is kept as the BMD-739 record: the
 > same values (km length, proposed-side encroachments, the short-form time to target)
 > still show on the form. Journey coverage: `post-intervention-habitat-details.spec.js`,
-> "non-retained watercourse habitats" (WC3 form shape, saved values and option lists, WC3
-> transition values, R003 short form) and "Created watercourse habitats — editing" (Step 11).
+> "BNG Service template watercourses" (the default site's R004 form shape, saved values,
+> option lists and transition values; R003 short form) and Step 11.
 
 - **Route:** shared GET contract (watercourse feature whose normalised `retentionCategory === "Created"`)
 - **Template (read-only fallback):** `src/server/habitat-details/pi-watercourse-details-created.njk` (extends `layouts/pi-view-only-sections-page.njk`; BMD-739, frontend PR#187). Since PR#444 it renders only during rollout, when `GET /reference/watercourse-creation` answers 404 (`CREATED_EDIT_KINDS.watercourse.readOnlyTemplate`), the same fallback Created hedgerows use
@@ -682,12 +653,9 @@ type`, `Choose target condition`, `Choose strategic significance`, `Choose advan
     This is the opposite of the retained watercourse page (Step 3).
   - Back link to the watercourses post-intervention page.
 
-  Fixture note: the `created linear features` pair supplies the `N/A`-sentinel
-  time-to-target case for watercourses (see Step 4's coverage note) through **R003** —
-  Created, `Baseline Condition = "N/A"`, target `Fairly Poor`, so the row reads the short
-  form `Fairly Poor - 2 years` (BMD-739 re-work). WC3 in `watercourses mixed retention`
-  cannot stand in: it is Created _with_ a real baseline condition (`Moderate`), so it takes
-  the transition branch and never reaches that code.
+  Fixture note: the default site's **R003**, Created with no parent, gives the short form
+  `Poor - 1 years`. **R004**, Created over a parent, takes the transition branch
+  (`Fairly Poor to Fairly Poor - 2 years`).
 
 - **Validation:** shared GET contract
 - **On success:** Renders the Created watercourse edit form
@@ -736,8 +704,7 @@ type`, `Choose target condition`, `Choose strategic significance`, `Choose advan
   saved selections are checked in `watercourses-post-intervention.spec.js` (BNG Service template
   blank proposed encroachment, BMD-1088). The save is in Step 11. Significance, the
   encroachments, Cancel, validation and Upload file (AC7-AC9, AC13-AC15) share the Created
-  watercourse form and are left to the Step 8 tests. On the legacy run, the all-unit-types R007
-  and mixed-retention WC2 tests check the same form.
+  watercourse form and are left to the Step 8 tests.
 - **Validation:** shared GET contract on load; the form's own rules are in Step 11
 - **On success:** Renders the Enhanced watercourse edit form
 - **On error:** shared GET contract
@@ -831,40 +798,39 @@ type`, `Choose target condition`, `Choose strategic significance`, `Choose advan
   covers a complete save that changes R006's condition and both encroachments (AC12 Scenario A:
   row, units and total). Scenario B, Cancel, validation and Upload file share the Created
   watercourse code and tests, and the `0.00` display is witnessed by the Step 9 incomplete tests.
-- **Journey coverage (BMD-1045, Enhanced area):** "Enhanced area habitats — editing" covers a
-  complete save that changes the habitat type, condition, significance and delay (AC12
-  Scenario A: row, units and total). Scenario B awaits the list-display ruling above. Cancel,
+- **Journey coverage (BMD-1045, Enhanced area):** "BNG Service template area habitat and tree
+  saves" covers a complete save (AC12 Scenario A: row, units and total). Scenario B awaits the list-display ruling above. Cancel,
   validation and Upload file share the Created area code and tests.
-- **Journey coverage (BMD-1046, Enhanced hedgerow):** "Enhanced hedgerow habitats — editing"
-  covers a complete save that renames HG018 and changes its type, condition, significance and
-  delay (AC10 Scenario A: row, units and total), and a save with Strategic significance
+- **Journey coverage (BMD-1046, Enhanced hedgerow):** "BNG Service template hedgerow and
+  watercourse saves" covers a complete save (AC10 Scenario A: row, units and total), and a
+  save with Strategic significance
   cleared (AC10 Scenario B: Incomplete, `0.00`, the total drops; the list's other derived
   columns await the same ruling as the Created hedgerow's). Scenario B with a null Advance,
   Cancel, validation and Upload file share the Created hedgerow code and tests.
-- **Journey coverage (BMD-1048, Created area):** `post-intervention-habitat-details.spec.js`,
-  "Created area habitats — editing". It covers a complete save (AC11 Scenario A), completing
-  an import-incomplete habitat whose units go from null to calculated, a save with
-  Target condition cleared (AC11 Scenario B), Cancel (AC12), both validation rules failing
-  together (AC13) and Upload file with unsaved changes (AC14). Each save gets its own project.
-  The other tests reuse the read-only `created-area` project and never save.
-- **Journey coverage (BMD-1049, Created hedgerow):** `post-intervention-habitat-details.spec.js`,
-  "Created hedgerow habitats — editing". It covers a complete save that moves the hedgerow
-  total (AC9 Scenario A), a save with Target condition cleared (AC9 Scenario B, page and
-  total only: the stored `units: null` differs from the AC's "zero is saved" and awaits a
-  ruling), Cancel (AC10, with an AC3 reference change), both validation rules failing
-  together (AC11), a duplicate reference saving (AC11, the only witness) and Upload file
-  with unsaved changes (AC12). Each save gets its own project; the rest reuse the
-  read-only `created-linear` project.
+- **Journey coverage (BMD-1048, Created area):** `post-intervention-habitat-details.spec.js`.
+  "BNG Service template area habitat and tree saves", on its own copy of the default site,
+  covers a complete save (AC11 Scenario A) and a save with Target condition cleared (AC11
+  Scenario B). "BNG Service template incomplete Created area habitat" covers completing an
+  import-incomplete habitat whose units go from null to calculated. "BNG Service template area
+  habitats", on the shared default site, covers Cancel (AC12), both validation rules failing
+  together (AC13) and Upload file with unsaved changes (AC14), and never saves.
+- **Journey coverage (BMD-1049, Created hedgerow):** `post-intervention-habitat-details.spec.js`.
+  "BNG Service template hedgerow and watercourse saves" covers a reference and target condition
+  save, a complete save that moves the hedgerow total (AC9 Scenario A), a save with Target
+  condition cleared (AC9 Scenario B, page and total only: the stored `units: null` differs from
+  the AC's "zero is saved" and awaits a ruling) and a duplicate reference saving (AC11, the
+  only witness). "BNG Service template hedgerows" covers Cancel (AC10, with an AC3 reference
+  change), both validation rules failing together (AC11) and Upload file with unsaved changes
+  (AC12) on the shared default site.
 - **Journey coverage (BMD-1050, Created watercourse):** `post-intervention-habitat-details.spec.js`,
-  "Created watercourse habitats — editing", on WC3. It covers an import-incomplete
-  watercourse (AC2, form and list), type and condition previews (AC4-AC6), the two
-  independent encroachments and significance (AC7-AC9), timing (AC10), a complete save with
-  both encroachment multipliers (AC11 Scenario A), a save with Riparian encroachment cleared
-  (AC11 Scenario B: Incomplete, `0.00`, the total drops), Cancel (AC12, with AC3), both
-  validation rules (AC13), a duplicate reference saving (AC13, the only witness) and Upload
-  file with unsaved changes (AC14). AC1's saved values and option lists are on the "non-retained
-  watercourse habitats" form test. Each save gets its own project; the rest reuse the
-  read-only `watercourses` project.
+  on the default site's R004. "BNG Service template watercourses" covers type and condition
+  previews (AC4-AC6), the two independent encroachments and significance (AC7-AC9), timing
+  (AC10), Cancel (AC12), both validation rules (AC13) and Upload file with unsaved changes
+  (AC14), plus R005, imported with no advance or delay and saved at 0 years (BMD-1207). "BNG
+  Service template hedgerow and watercourse saves" covers a complete save with both
+  encroachment multipliers (AC11 Scenario A), a save with Riparian encroachment cleared (AC11
+  Scenario B: Incomplete, `0.00`, the total drops) and a duplicate reference saving (AC13, the
+  only witness). No journey test opens an import-incomplete Created watercourse (AC2).
 
 ---
 
@@ -877,10 +843,9 @@ type`, `Choose target condition`, `Choose strategic significance`, `Choose advan
   takes `{ ref }` only.
 - **Description:** The handler checks the payload against `retainedRefPayloadSchema`
   (`projectId`, `featureId`, `habitatRef`, optional `returnUrl`). An unchanged reference redirects
-  without a backend call. Otherwise it sends the trimmed reference. The backend renames the
-  baseline parcel the row is joined to and carries the new reference onto every post-intervention
-  row joined to that parcel. A row with no resolvable parcel, or a service-template row, is
-  renamed alone.
+  without a backend call. Otherwise it sends the trimmed reference. The backend renames the row
+  alone: it joins its baseline parent by `parentFeatureId`, so the parent keeps its own
+  reference (`apply-retained-ref-edit.js`).
 - **Validation:** A blank, whitespace-only or non-UTF-8 reference shows the error summary "You
   have entered an invalid habitat reference." and the inline message "Enter a valid habitat
   reference.", keeping what was typed. The input stops at 99 characters. A longer changed reference
@@ -888,33 +853,23 @@ type`, `Choose target condition`, `Choose strategic significance`, `Choose advan
   BMD-1175); until then the backend truncated it.
 - **On success:** 302 to the feature type's post-intervention page, respecting a safe `returnUrl`.
 - **On error:** 400 for a malformed payload or a refused reference.
-- **Duplicate references depend on the template (decision 17 Nov 2026, backend PR#620, frontend
-  PR#482):**
-  - **Legacy (Natural England) template project:** a rename onto a reference another baseline
-    habitat in the same layer carries (hedgerows and watercourses count as one layer) is refused
-    with 422 `HABITAT_REF_IN_USE`, shown as 400 with the summary "Another habitat already has this
-    habitat reference." and the inline message "Enter a habitat reference that no other habitat
-    has." Nothing is saved; the input keeps what was typed and the H1 the saved reference.
-  - **BNG Service template project:** no uniqueness check (`isTemplateUpload` in backend
-    `apply-retained-ref-edit.js`); the row is renamed alone, since it joins its baseline habitat by
-    feature ID and parent ID. Reachable only with `SERVICE_TEMPLATE_ENABLED=true`, so no journey
-    test covers it here (BMD-1088).
-  - Error wording for both rules is in frontend `error-text.yaml`, marked interim for UCD review.
+- **Duplicate references are saved** (BMD-1180 AC7): there is no uniqueness check, since rows
+  join by feature ID and parent ID, not by ref. Journey checks in
+  `post-intervention-habitat-details.spec.js` › _a reference another area habitat carries is
+  saved on a Retained area habitat_; › _saving a new reference on a Retained hedgerow renames
+  it alone …_ and its watercourse equivalent check that the parent keeps its reference.
 
 ---
 
 ## Notes on retention categories
 
 - The backend persists only `Retained`, `Created` and `Enhanced` on the feature root
-  (`feature.retentionCategory`). A **Lost area habitat** is a baseline habitat that was
-  removed and replaced, so the backend maps it to **Created** at import — it reaches Step 4
-  with its Intervention row showing "Created". **Lost hedgerows, watercourses and trees are
-  excluded at import** and never reach this route or the post-intervention grids.
-- Both the frontend (`normaliseRetentionCategory` in
-  `post-intervention-habitat-details/retention.js`) and the backend
-  (`utilities/baseline/retention-category.js`) strip a `"N. "` list prefix. The project
-  document keeps whatever the upload carried, so the frontend must normalise before
-  comparing or displaying.
+  (`feature.retentionCategory`). A **Lost** Retention Category is refused at import
+  (`INTERVENTION_TYPE_INVALID`), so no Lost row reaches this route or the post-intervention
+  grids. What a baseline habitat loses is shown on the baseline pages (BMD-1206).
+- A list prefix such as `"3. Retained"` is refused at import (`VALUE_NOT_ALLOWED`), not
+  stripped. The frontend's `normaliseRetentionCategory`
+  (`post-intervention-habitat-details/retention.js`) only trims the value.
 
 ## BMD-1049 review update — Created hedgerow editing [IMPLEMENTED]
 
@@ -930,7 +885,6 @@ returns to the hedgerow list. Incomplete units use the same null persistence as
 import/resync. Created reference edits preserve the baseline parent separately.
 
 Coverage: frontend unit tests cover dropdown previews, nulls, validation and the
-rollout fallback; backend tests cover calculations and persistence. The two existing
-HR3/HG013 journeys must witness the new form with real uploaded data and assert
-the fixture lengths (24 m = 0.024km; 175.1389248737094 m geometry = 0.1751389km); a dedicated
-project witnesses reference save/reload without mutating shared read-only fixtures.
+rollout fallback; backend tests cover calculations and persistence. The default site's
+HG018b and HG015 journeys witness the new form with real uploaded data, and a dedicated
+project witnesses reference save/reload without mutating the shared read-only project.

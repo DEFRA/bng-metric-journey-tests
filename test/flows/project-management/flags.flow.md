@@ -92,12 +92,12 @@ Added by **BMD-1137** (frontend PR#575, 2026-12-02). **BMD-1202** (frontend PR#5
 
 The BNG Service template projects the specs already share give both states without an upload of their own:
 
-| State                       | Project (`@utils/run-projects.js`)          | File                                                          | Flags                                                                                                                           |
-| --------------------------- | ------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| A few flags, both stages    | `getRunNoHedgerowsPostInterventionProject`  | `watercourse-degraded.gpkg`                                   | 4: Baseline R003 Ditches (FLAG7, no comment); Created R003 Ditches (FLAG1, FLAG6, FLAG7, comment); Retained H001/R001/R002 none |
-| One flag, baseline only     | `getRunNoHedgerowsBaselineProject`          | `watercourse-degraded-baseline.gpkg`                          | 1: Baseline R003 (FLAG7) — the singular "1 flag to review"                                                                      |
-| Many flags, every unit type | `getRunAllUnitTypesPostInterventionProject` | `default-site.gpkg`                                           | ~65 rows: Area, Hedgerow and Watercourse; Baseline, Created and Enhanced                                                        |
-| No flags                    | `getRunNoWatercoursesProject`               | `trading-higher-deficit-not-covered-from-below-baseline.gpkg` | none — every habitat has an empty `orangeFlags` (the small site's baseline is **not** flag-free: 9 rows)                        |
+| State                       | Project (`@utils/run-projects.js`)      | File                                                          | Flags                                                                                                                           |
+| --------------------------- | --------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| A few flags, both stages    | `getWatercourseDegradedProject`         | `watercourse-degraded.gpkg`                                   | 4: Baseline R003 Ditches (FLAG7, no comment); Created R003 Ditches (FLAG1, FLAG6, FLAG7, comment); Retained H001/R001/R002 none |
+| One flag, baseline only     | `getWatercourseDegradedBaselineProject` | `watercourse-degraded-baseline.gpkg`                          | 1: Baseline R003 (FLAG7) — the singular "1 flag to review"                                                                      |
+| Many flags, every unit type | `getDefaultSiteProject`                 | `default-site.gpkg`                                           | ~65 rows: Area, Hedgerow and Watercourse; Baseline, Created and Enhanced                                                        |
+| No flags                    | `getAreaTradingDeficitBaselineProject`  | `trading-higher-deficit-not-covered-from-below-baseline.gpkg` | none — every habitat has an empty `orangeFlags` (the small site's baseline is **not** flag-free: 9 rows)                        |
 
 ## Testing notes
 

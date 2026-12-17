@@ -6,10 +6,11 @@ import {
   assertRecovers,
   TOXIPROXY_SKIP_REASON
 } from '@utils/resilience-checks.js'
+import { SMALL_SITE_BASELINE } from '@utils/service-template-files.js'
 
 const CDP_UPLOADER = 'cdp-uploader'
 const PROJECT_LABEL = 'Resilience Uploader'
-const BASELINE_FILE = 'Baseline - complete with area refs.gpkg'
+const BASELINE_FILE = SMALL_SITE_BASELINE
 
 // The frontend gives up after 3 failed status checks in a row, not at its 120s
 // MAX_WAIT_SECONDS. The holding page refreshes every 5 to 8s, and a

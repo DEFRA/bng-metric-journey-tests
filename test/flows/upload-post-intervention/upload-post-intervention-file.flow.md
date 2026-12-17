@@ -34,8 +34,8 @@ PR#377) and is redirected into Step 1 with a `returnUrl` query param. See
 **No baseline is needed first** (BMD-1056, frontend PR#377, 2026-10-13). The selection page
 used to reject post-intervention for a project with no baseline ("Upload a baseline file before
 uploading a post intervention file"). That check is gone: the post-intervention file carries
-the baseline, and the backend derives it on import. See
-[A post-intervention upload derives and replaces the baseline](#a-post-intervention-upload-derives-and-replaces-the-baseline--bmd-1056bmd-1066-implemented)
+its own Baseline tables, which the upload saves as the baseline. See
+[A post-intervention upload replaces the baseline](#a-post-intervention-upload-replaces-the-baseline--bmd-1056bmd-1088-implemented)
 below.
 
 ## Steps
@@ -81,12 +81,12 @@ below.
   - `POST /post-intervention/validate/{uploadId}` (body: `{ projectId }`) — triggered once status is `ready`; validates and persists the post-intervention data; forwards the user's Defra ID bearer via `backendRequest`
 - **Backend content validation (post-intervention specifics):** the validate route runs the same pipeline as baseline but with `projectDocumentKey: 'postIntervention'`, which changes:
   - **Filename rule (BMD-958, frontend PR#236 / backend PR#280, 2026-08-24)** — checked before any content validation, and identical for both upload types. Filename must be **≤ 255 characters** and match `/^[a-z0-9][a-z0-9 ._()-]*\.gpkg$/i` — starting alphanumeric, ending `.gpkg`, otherwise letters, digits, spaces, dots, underscores, hyphens and **brackets**. BMD-958 **added `(` and `)`**, so `site survey (final).gpkg` is now accepted where it previously rejected. Failure yields the new `INVALID_FILENAME` code rather than `INVALID_FILE_METADATA`, split out by `makeMetadataError` so the one problem the user can actually fix — rename the file — gets its own copy.
-  - **Distinctiveness scope** — `checkHabitatDistinctiveness` reads the **Proposed\*** columns (not Baseline\*); High / V.High area habitats, hedgerows or watercourses reject with `HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE`. The BMD-1058 habitat reference rules apply unchanged: `HABITAT_REF_MISSING` and `HABITAT_REF_INVALID_CHARACTERS` reject, while refs are trimmed and may be shared. A ref over 99 characters is refused with `TEXT_TOO_LONG` (BMD-1175), and the BMD-1175 text-value check runs first on this file too (see _Step 3_ in `test/flows/upload-baseline/upload-baseline-file.flow.md`). `DUPLICATE_HABITAT_REF` no longer exists (backend PR#475). See _Habitat reference rules — BMD-1058_ in `test/flows/upload-baseline/upload-baseline-file.flow.md`. A post-intervention feature links to its baseline on the cleaned ref.
-  - **Advance and delay timing (BMD-1060, backend PR #498)** — `ADVANCE_AND_DELAY_BOTH_SET` no longer exists, so a file is no longer rejected for its timing. On import, a Created or Enhanced feature with **both** advance and delay above 0 has both saved as null (BMD-1060 AC3). Since BMD-1207 (backend PR #778), a null, whitespace-only or missing advance or delay is saved as 0, so a feature with both blank is saved 0/0 and priced. The exception is any Created or Enhanced row on any layer with no recognised habitat type (none given, or one its broad habitat does not have): the import nulls its timing along with its other dependent values (`clearDependentAttributes`, backend `normalise-imported-attributes.js`), so blank timing stays null. Timing on Retained and Lost features is redundant and is cleared (AC5). An explicit 0/0 is valid and still priced. A Created/Enhanced feature whose timing is still null (BMD-1060 AC3 conflict, or the BMD-1207 exception) cannot be priced, so it is saved with `units: null` and status `Incomplete` (BMD-1070). Its grid Units cell shows `0.00` on a Created area, hedgerow or watercourse (BMD-1048 PO ruling, frontend PRs #465 and #502) on an Enhanced area or hedgerow (BMD-1046, frontend PR #532) and on an Enhanced watercourse (BMD-1047, frontend PR #541), display only with the stored units null.
-  - **Retention Category (BMD-534)** — values are normalised (a leading "N. " list prefix is stripped). Area habitats with `Lost` are mapped to `Created`; hedgerows, watercourses and trees with `Lost` are **excluded** from the saved document and from sizing. Any other value derives to `null`, which fails `postInterventionDataSchema` (`retentionCategory` required, one of Retained / Created / Enhanced) → `INVALID_FILE_METADATA` with `valid: false` → structured-error branch → `/error-file`, where it hits the catch-all "layer names and column names" copy.
+  - **Distinctiveness scope** — `checkHabitatDistinctiveness` reads the **Proposed\*** columns (not Baseline\*); High / V.High area habitats, hedgerows or watercourses reject with `HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE`. The BMD-1058 habitat reference rules apply unchanged: `HABITAT_REF_MISSING` and `HABITAT_REF_INVALID_CHARACTERS` reject, while refs are trimmed and may be shared. A ref over 99 characters is refused with `TEXT_TOO_LONG` (BMD-1175), and the BMD-1175 text-value check runs first on this file too (see _Step 3_ in `test/flows/upload-baseline/upload-baseline-file.flow.md`). `DUPLICATE_HABITAT_REF` no longer exists (backend PR#475). See _Habitat reference rules — BMD-1058_ in `test/flows/upload-baseline/upload-baseline-file.flow.md`. A post-intervention feature links to its baseline habitat only by its `parentFeatureId`, never by ref.
+  - **Advance and delay timing (BMD-1060, backend PR #498)** — `ADVANCE_AND_DELAY_BOTH_SET` no longer exists, so a file is no longer rejected for its timing. On import, a Created or Enhanced feature with **both** advance and delay above 0 has both saved as null (BMD-1060 AC3). Since BMD-1207 (backend PR #778), a null, whitespace-only or missing advance or delay is saved as 0, so a feature with both blank is saved 0/0 and priced. The exception is any Created or Enhanced row on any layer with no recognised habitat type (none given, or one its broad habitat does not have): the import nulls its timing along with its other dependent values (`clearDependentAttributes`, backend `normalise-imported-attributes.js`), so blank timing stays null. Timing on Retained features is redundant and is cleared (AC5). An explicit 0/0 is valid and still priced. A Created/Enhanced feature whose timing is still null (BMD-1060 AC3 conflict, or the BMD-1207 exception) cannot be priced, so it is saved with `units: null` and status `Incomplete` (BMD-1070). Its grid Units cell shows `0.00` on a Created area, hedgerow or watercourse (BMD-1048 PO ruling, frontend PRs #465 and #502) on an Enhanced area or hedgerow (BMD-1046, frontend PR #532) and on an Enhanced watercourse (BMD-1047, frontend PR #541), display only with the stored units null.
+  - **Retention Category (BMD-847)** — each post-intervention row must be Retained, Created or Enhanced, case and surrounding spaces aside. Anything else — a blank, `Lost`, a value with a list number (`3. Retained`) or a value in no list — refuses the file with `INTERVENTION_TYPE_INVALID`, naming each habitat (`refuse-invalid-interventions.js`). A Lost habitat is a baseline row with no post-intervention row. No journey test uploads a file with an invalid Retention Category `[NOT COVERED]`.
   - **Unenhanceable baseline (BMD-1182, backend PR #544, frontend PR #420)** — on import, any Enhanced feature whose baseline (its linked parent, or its own Baseline columns) is a Medium habitat in Good condition (area, hedgerow, watercourse; individual trees have their own code, below), a Very Low hedgerow, or a Low hedgerow in Good condition with no Medium target rejects the **whole file** with `BASELINE_NOT_ENHANCEABLE` → `/error-file`. The error's `details.sample` carries every offender (capped at 50, with the total in `details.count`), including its proposed side (backend PR #572). Since BMD-1110 the drop-out page lists each by its ref under "Service eligibility". It runs before the per-feature nulling of invalid enhancements, which still applies to enhancements that are merely not valid for their baseline. All rules except Very Low hedgerow are `mvsOnly` (they go once the service takes High / Very High habitats). An individual tree in Good condition is refused with its own code, `TREE_NOT_ENHANCEABLE` (BMD-1172, backend PR #651, frontend PR #520): a Good tree has no better condition and no higher-distinctiveness type, so the page lists each tree and says to record it as Retained, or lost and Created in a lower condition. A file with both gets both errors (backend `refuse-unenhanceable-baselines.test.js` › _refuses a file with both with an error for each_). Since BMD-1110 `BASELINE_NOT_ENHANCEABLE` is an eligibility problem, shown alone, so such a file's page shows only it, not the tree. No journey fixture breaks both rules, so the journey tests cover each code alone.
-  - **Incomplete baseline (BMD-1195, backend PR #624, frontend PR #487)** — once the baseline is derived from the file and enriched, any area habitat, hedgerow or watercourse in it with status `Incomplete` rejects the **whole file** with `BASELINE_HABITATS_INCOMPLETE` → `/error-file`, and nothing is saved. Incomplete means a value its units need is missing, or one the import nulls as invalid for its type: a Culvert accepts only Poor condition, so a Culvert in Good condition is refused. Created rows have no baseline and are not checked. A baseline-only upload still saves incomplete habitats as `Incomplete` (BMD-482). Since #624 the shared-pair PI fixtures carry Culverts in Poor condition (`recut_culvert_baseline_conditions()` in `fixture-mutations.py`); their Baseline files keep their original condition.
-  - **Enrichment against the stored baseline** — post-intervention units are enriched using the project's stored `baseline` (watercourse/hedgerow lengths by ref, and baseline unit totals for net change). Uploading post-intervention **before** a baseline is not blocked; features that cannot be calculated are marked `Incomplete`.
+  - **Incomplete baseline (BMD-1195, backend PR #624, frontend PR #487)** — once the file's baseline is read and enriched, any area habitat, hedgerow or watercourse in it with status `Incomplete` rejects the **whole file** with `BASELINE_HABITATS_INCOMPLETE` → `/error-file`, and nothing is saved. Incomplete means a value its units need is missing, or one the import nulls as invalid for its type: a Culvert accepts only Poor condition, so a Culvert in Good condition is refused. Created rows have no baseline and are not checked. A baseline-only upload still saves incomplete habitats as `Incomplete` (BMD-482).
+  - **Enrichment against the file's baseline** — post-intervention units are enriched against the baseline the same file brings (watercourse/hedgerow lengths by `parentFeatureId`, and baseline unit totals for net change). Uploading post-intervention **before** a baseline is not blocked.
 - **Backend failure statuses:** 4xx from the backend (404 unknown project, 409 concurrent persist for the same project, 413 file > 100 MB, 422 upload rejected) are surfaced as structured errors — the backend's `errors` array when present, otherwise a single `VALIDATION_FAILED` carrying the backend message — and land on `/error-file`. 5xx / 504 / network errors instead throw `Boom.badGateway`, so the user gets the shared 502 error page ("Something went wrong"), **not** a redirect. File metadata that fails `habitatDataSchema` (over-long filename or size) returns `INVALID_FILE_METADATA` the same way as a content failure.
 - **Description:** Rendered by the shared `createUploadReceivedController(HABITAT_UPLOAD_TYPES.postIntervention, validatePostIntervention)` factory. The template renders a "Checking your file" message with a `<meta http-equiv="refresh" content="5">` tag so the browser re-hits the handler every 5 seconds. On each request the handler checks `postInterventionPendingUploadId` from the session, polls upload status, and tracks elapsed time in `postInterventionUploadStartedAt`. Once status is `ready` it calls post-intervention validation and clears both session keys. Possible outcomes are listed below.
 - **Validation / branching:**
@@ -113,29 +113,29 @@ below.
 
 #### Layout (BMD-1110, `error-file/controller.js` `dropoutPage`)
 
-The same page as the baseline flow's, described in full in [the baseline flow, Step 4](../upload-baseline/upload-baseline-file.flow.md). In short: a GOV.UK **Back** link to the upload page; H1 **"There is a problem with your file"** ("There is a problem with the service" for a service fault); the intro "You will need to fix the error(s) below and upload a new file to proceed." unless every problem shown is an eligibility problem or a service fault; then each problem under its H2 subheading, sections divided by a visible break, with a bulleted list of refs when its words are for several habitats or name none and the backend's details name the habitats (`BASELINE_TYPE_MISSING` details carry only `rowCount`, so it lists none). Each code's words are in the `upload:` section of the frontend's `src/server/common/error-text/error-text.yaml`, copied into `test/pages/error-file.page.js` (`UPLOAD_ERRORS`). The metric tool link always opens in a new tab.
+The same page as the baseline flow's, described in full in [the baseline flow, Step 4](../upload-baseline/upload-baseline-file.flow.md). In short: a GOV.UK **Back** link to the upload page; H1 **"There is a problem with your file"** ("There is a problem with the service" for a service fault); the intro "You will need to fix the error(s) below and upload a new file to proceed." unless every problem shown is an eligibility problem or a service fault; then each problem under its H2 subheading, sections divided by a visible break, with a bulleted list of refs when its words are for several habitats or name none and the backend's details name the habitats. Each code's words are in the `upload:` section of the frontend's `src/server/common/error-text/error-text.yaml`, copied into `test/pages/error-file.page.js` (`UPLOAD_ERRORS`). The metric tool link always opens in a new tab.
 
 Codes the post-intervention journey tests reach, as the page shows them:
 
-| Error code                                                          | H2                    | Words                                                                                                                                            |
-| ------------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `BASELINE_TYPE_MISSING`                                             | Habitat parcels       | "This retained or enhanced habitat does not have a baseline habitat type.", or for several "These retained or enhanced habitats …", with no list |
-| `HABITAT_REF_MISSING`                                               | Habitat parcels       | "Your file contains a habitat with no habitat reference.", or for several "These habitats have no habitat reference.", each listed by its fid    |
-| `BASELINE_HABITATS_INCOMPLETE`                                      | Habitat parcels       | One: "Baseline habitat {ref} cannot be processed ...". Several: "These baseline habitats cannot be processed ...", then the refs                 |
-| `POST_INTERVENTION_TABLES_EMPTY`                                    | Habitat parcels       | "Your file does not contain any post-intervention habitats."                                                                                     |
-| `GPKG_MISSING_LAYER`                                                | Geopackage layers     | "A required feature layer is missing from your Geopackage file.", the layer listed                                                               |
-| `GPKG_BASELINE_GEOMETRY_TYPE_NAME`, `..._MULTIPLE_GEOMETRY_COLUMNS` | Geopackage layers     | "The layer {layer} has a shape column that is missing, misnamed, duplicated or of the wrong type."                                               |
-| `GPKG_RLB_NO_GEOMETRY_COLUMN`                                       | Red line boundary     | "The red line boundary layer has no shapes, or shapes that cannot be read."                                                                      |
-| `TEXT_TOO_LONG`                                                     | Template              | "One or more values are longer than their column allows. Shorten them and upload the file again.", the habitat listed                            |
-| `COMMENT_INVALID_CHARACTERS`                                        | Comments              | "Your file contains a comment which uses invalid characters.", listed by fid                                                                     |
-| `TREE_NOT_ENHANCEABLE`                                              | Trees                 | "One or more trees are enhanced, but their baseline tree is in Good condition ...", the tree listed                                              |
-| `STAGED_BASELINE_DRIFTED`, `STAGED_HABITAT_DEGRADE_NOT_VALID`       | Links to the baseline | "{ref} has been changed since ...", "{ref} is recorded as created, in the same habitat type as its baseline habitat ..."                         |
-| `HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE`, `BASELINE_NOT_ENHANCEABLE`  | Service eligibility   | Eligibility: shown alone, no intro, the habitats listed, with the metric tool link                                                               |
-| `VALIDATION_FAILED` (e.g. a 404 for another user's project)         | Service error         | "The service is not currently working as expected. Try again later."                                                                             |
+| Error code                                                          | H2                    | Words                                                                                                                                         |
+| ------------------------------------------------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `HABITAT_REF_MISSING`                                               | Habitat parcels       | "Your file contains a habitat with no habitat reference.", or for several "These habitats have no habitat reference.", each listed by its fid |
+| `BASELINE_HABITATS_INCOMPLETE`                                      | Habitat parcels       | One: "Baseline habitat {ref} cannot be processed ...". Several: "These baseline habitats cannot be processed ...", then the refs              |
+| `POST_INTERVENTION_TABLES_EMPTY`                                    | Habitat parcels       | "Your file does not contain any post-intervention habitats."                                                                                  |
+| `GPKG_BASELINE_GEOMETRY_TYPE_NAME`, `..._MULTIPLE_GEOMETRY_COLUMNS` | Geopackage layers     | "The layer {layer} has a shape column that is missing, misnamed, duplicated or of the wrong type."                                            |
+| `GPKG_RLB_NO_GEOMETRY_COLUMN`                                       | Red line boundary     | "The red line boundary layer has no shapes, or shapes that cannot be read."                                                                   |
+| `GPKG_BASELINE_COLUMN_SQLITE_TYPE`                                  | Template              | "A column is missing or set up differently from the template.", the table listed                                                              |
+| `LEGACY_TEMPLATE_NOT_ACCEPTED`                                      | Template              | "Your file is using the legacy Natural England template. … Use the BNG service template's QGIS plugin to convert your file …"                 |
+| `TEXT_TOO_LONG`                                                     | Template              | "One or more values are longer than their column allows. Shorten them and upload the file again.", the habitat listed                         |
+| `COMMENT_INVALID_CHARACTERS`                                        | Comments              | "Your file contains a comment which uses invalid characters.", listed by fid                                                                  |
+| `TREE_NOT_ENHANCEABLE`                                              | Trees                 | "One or more trees are enhanced, but their baseline tree is in Good condition ...", the tree listed                                           |
+| `STAGED_BASELINE_DRIFTED`, `STAGED_HABITAT_DEGRADE_NOT_VALID`       | Links to the baseline | "{ref} has been changed since ...", "{ref} is recorded as created, in the same habitat type as its baseline habitat ..."                      |
+| `HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE`, `BASELINE_NOT_ENHANCEABLE`  | Service eligibility   | Eligibility: shown alone, no intro, the habitats listed, with the metric tool link                                                            |
+| `VALIDATION_FAILED` (e.g. a 404 for another user's project)         | Service error         | "The service is not currently working as expected. Try again later."                                                                          |
 
 - **Validation:**
   - Session error array absent or empty → H1 "There is a problem with your file" and "We couldn't accept your file. Please try again."
-  - Any eligibility problem present → only eligibility problems shown, no intro. So `HABITAT_REF_MISSING` beside an out-of-scope habitat (`Post-intervention - habitat distinctiveness out of scope and missing habitat ref.gpkg`) is not shown; beside a comment that is not valid UTF-8 (`missing-habitat-ref-and-comment-invalid.gpkg`) it is, once, listed by fid `[COVERED]`
+  - Any eligibility problem present → only eligibility problems shown, no intro. So `HABITAT_REF_MISSING` beside an out-of-scope habitat is not shown (frontend `error-file/controller.test.js`; no journey fixture); beside a comment that is not valid UTF-8 (`missing-habitat-ref-and-comment-invalid.gpkg`) it is, once, listed by fid `[COVERED]`
   - `projectId` absent → Back link to `/`, and "upload a new file" shown as plain words
 - **On success:** Renders the error dropout page
 - **On error:** N/A
@@ -149,124 +149,91 @@ rather than merging into it: `setProjectPostIntervention` writes the new `postIn
 key wholesale and the upload transaction clears the previous `post_intervention_*` geometry
 rows, so features present in the old file and absent from the new one disappear entirely —
 along with their units, net-change figures and any trading-rule warnings derived from them.
-Since BMD-1056/BMD-1066 the stored `baseline` is replaced too, derived from the new file (see
-the next section).
+The stored `baseline` is replaced too, by the new file's own Baseline tables (see the next
+section).
 
 Visible effects: the unit-type post-intervention pages list only the new file's features, so a
 feature type the new file omits has nothing left to list. Because both uploads land on the same
 page, a replacement test needs **two files that differ in a visible way** —
 re-uploading the same fixture cannot distinguish a replace from a no-op.
 
-Backend counterpart: `../bng-metric-backend/integration-tests/post-intervention-persistence.test.js`
-("AC6 replaces an existing baseline with the one derived from the PI file", renamed by backend
-PR#478) pins the document and row-count side at the service level; it never renders, so the
-tab-level consequence needs a journey witness. The journey test
-(`upload-post-intervention.spec.js` › _replacing an existing upload_) checks HR3 leaves both the
-post-intervention document and the derived baseline when the second file has no hedgerows.
+Backend counterpart: `../bng-metric-backend/integration-tests/service-template-combined.test.js`
+("replaces a baseline already stored for the project") pins the document side at the service
+level; it never renders, so the tab-level consequence needs a journey witness. The journey test
+(`upload-post-intervention.spec.js` › _re-uploading replaces the post-intervention habitats and
+re-derives the baseline from the new file_) uploads `default-site.gpkg`, then `small-site.gpkg`,
+and checks HG010 leaves both the post-intervention document and the baseline.
 
 ---
 
-### A post-intervention upload derives and replaces the baseline — BMD-1056/BMD-1066 `[IMPLEMENTED]`
+### A post-intervention upload replaces the baseline — BMD-1056/BMD-1088 `[IMPLEMENTED]`
 
-Backend PR#478 (2026-10-13) made a post-intervention GeoPackage a **combined** file. Each row
-describes one post-intervention feature and carries its pre-development habitat in the
-`Baseline*` columns. On import (`save-upload-for-project.js`, `baseline-rows.js`):
+A BNG Service template file holds both stages, in Baseline tables and Post-Intervention tables.
+A post-intervention upload saves the file's Baseline tables as the baseline, as the baseline
+upload would (feature ids carried forward from the stored baseline), and its Post-Intervention
+tables as the post-intervention document (`save-upload-for-project.js`). Each post-intervention
+row links to its baseline habitat only by `parentFeatureId`. A Lost habitat is a baseline row
+with no post-intervention row; a Created habitat with no parent is a post-intervention row only.
 
-- **Every row except Created becomes a baseline feature**, with its own geometry and ref:
-  Retained, Enhanced, and Lost rows whose Baseline type is real. A Lost row whose Baseline type
-  is blank or a placeholder (`null`, `n/a`, `(no selection)`, `to be created`) is dropped.
-- A Retained or Enhanced row with no Baseline type rejects the upload with
-  `BASELINE_TYPE_MISSING`. A derived baseline with no area habitats rejects it with
-  `NO_DERIVED_BASELINE_HABITATS`. See the table in Step 4. Since BMD-1175
-  (backend PR#615) a placeholder that its column's list does not offer (`N/A` in Baseline
-  Habitat Type, `(no selection)` in Baseline Hedge Type) is refused earlier with
-  `VALUE_NOT_ALLOWED`, so only a blank (`NULL`, `''`, `Null`) reaches `BASELINE_TYPE_MISSING`.
-  The AC10 fixture, `blank and placeholder baseline types on every layer`, now carries blanks
-  only (`recut_placeholder_baseline_types()` in `fixture-mutations.py`).
-- The derived baseline and the post-intervention document, plus their geometry rows, are
-  written together in one transaction (`setProjectBaselineAndPostIntervention`). **Any baseline
-  uploaded earlier is replaced**, along with any edits made to its features.
+- Both documents and their geometry rows are written together in one transaction
+  (`setProjectBaselineAndPostIntervention`). **Any baseline uploaded earlier is replaced**,
+  along with any edits made to its features.
+- A file whose Baseline tables hold no area habitats is refused with
+  `NO_DERIVED_BASELINE_HABITATS`; a baseline-stage file, its Post-Intervention tables empty,
+  with `POST_INTERVENTION_TABLES_EMPTY`.
 
-Consequences for tests:
+Journey coverage (`upload-post-intervention.spec.js`):
 
-- A project's baseline is whatever the **post-intervention file's** Baseline columns say. A
-  baseline fixture uploaded first no longer survives a post-intervention upload.
-- A unit type is **post-intervention-only** only when every feature of that type in the file is
-  Created. A Retained or Enhanced feature puts the unit type in the baseline too.
-- A unit type the post-intervention file does not carry is absent from the derived baseline,
-  even if the baseline file had it.
-
-Journey coverage (`upload-post-intervention.spec.js`, BMD-1056 automated validation, 2026-10-16):
-
-- **Derived baseline replaces an uploaded baseline** (BMD-1056 AC6) `[COVERED]`. In the
-  _happy path_ test, the baseline file's hedgerows HR1/HR2 are gone after the PI upload,
-  because `Post-intervention - complete.gpkg` has no Hedgerows layer.
-- **Derived baseline replaces the previous PI upload's** (AC5/AC7) `[COVERED]`. See
-  _replacing an existing upload_.
-- **`BASELINE_TYPE_MISSING` leaves an existing project untouched** (AC10) `[COVERED]`. See
-  _failed replacement_. This is the sole witness that a **post-intervention** upload rejected at
-  this step writes neither document; _unenhanceable baseline_ covers the same outcome for a refusal
-  later in the import. The baseline equivalent lives in `upload-baseline.spec.js`.
-- **`NO_DERIVED_BASELINE_HABITATS`** `[NOT COVERED]`. There is no fixture, and the ticket's
-  ACs are happy-path only.
+- **The file's baseline replaces a stored one** `[COVERED]`. See _re-uploading replaces the
+  post-intervention habitats and re-derives the baseline from the new file_, above.
+- **Lost features are in the baseline, Created ones only in the post-intervention grids**
+  `[COVERED]`. _Lost features are in the baseline the file brings, and Created ones only in the
+  post-intervention grids_, on the shared default-site project: the Lost hedgerows,
+  watercourses and trees are on the baseline grids, one of each checked against the file; the
+  Created ones are not; the Created tree T005 is on the Created grid and no Lost tree is on any
+  grid. That a Lost hedgerow or watercourse is on no post-intervention tab is checked in
+  `hedgerows-post-intervention.spec.js` and `watercourses-post-intervention.spec.js`.
+- **`NO_DERIVED_BASELINE_HABITATS`** `[NOT COVERED]`. There is no fixture.
 
 Journey coverage of `BASELINE_HABITATS_INCOMPLETE` (BMD-1195):
 
 - **One incomplete habitat: refusal, drop-out page and untouched project** (AC1) `[COVERED]`.
-  See _incomplete baseline_. `Post-intervention - incomplete baseline area habitat.gpkg` is the
-  all-met trading PI file with H002's Baseline Condition blank, uploaded onto
-  `Baseline - complete with area refs.gpkg` (5.67 area units). The page reads "There is a
-  problem with your file", then "Habitat parcels", then "Baseline habitat H002 cannot be
-  processed…". The test then opens the project summary and checks that the baseline tile is unchanged and that no
+  _a file whose baseline has an incomplete area habitat is refused, naming it, and leaves the
+  stored project as it was_: `baseline-area-incomplete.gpkg` (H002 with no Baseline Condition),
+  uploaded over `small-site-baseline.gpkg`. The page reads "There is a problem with your file",
+  then "Habitat parcels", then "Baseline habitat H002 cannot be processed…". The test then
+  opens the project summary and checks that the baseline tile is unchanged and that no
   post-intervention document was saved.
 - **Several habitats on different layers** (AC1–AC3 "one or more") `[COVERED]`.
-  `Baseline - incomplete habitat on every layer.gpkg` (H002, HG001 and R001 incomplete) uploaded
-  as a post-intervention file shows "These baseline habitats cannot be processed…" under
-  "Habitat parcels", listing H002, HG001 and R001 (BMD-1110).
-- **Hedgerow and watercourse refusals** (AC2, AC3) `[NOT COVERED]` here on purpose. They use the
-  same check, page and outcome as the area test, and only the subheading changes. Backend
-  `import-upload-file.test.js` refuses each layer from a real file, and frontend
-  `error-file/controller.test.js` words each layer's subheading. The single-defect fixtures
-  `Post-intervention - incomplete baseline hedgerow.gpkg` and `… watercourse.gpkg` are kept for
-  manual evidence.
+  `baseline-incomplete-every-layer.gpkg` (H002, HG001 and R007 incomplete) shows "These
+  baseline habitats cannot be processed…" under "Habitat parcels", listing all three (BMD-1110).
+- **Hedgerow and watercourse refusals alone** (AC2, AC3) `[NOT COVERED]` here on purpose. They
+  use the same check, page and outcome as the area test, and only the subheading changes.
+  Backend `import-upload-file.test.js` refuses each layer from a real file, and frontend
+  `error-file/controller.test.js` words each layer's subheading.
 - **`BASELINE_HABITATS_INCOMPLETE` beside another error** `[NOT COVERED]`.
   There is no fixture, and the wording is interim.
-- **Created rows are not checked** (AC5) `[COVERED]` indirectly. Every shared project built from
-  `created area habitat` or `created linear features` uploads successfully.
-- **A baseline-only upload with incomplete habitats is accepted** (AC6) `[COVERED]` indirectly.
-  The all-unit-types shared project's baseline file keeps R001/R008 Culverts in Good condition,
-  so both are Incomplete (see the note on `ALL_UNIT_TYPES_FILE` in `summary-projects.js`). The
-  Status column that would show them is parked under BMD-1101.
-
-The four BMD-1195 fixtures are built by `build_bmd1195_incomplete_baseline_fixtures()` in
-`fixture-mutations.py`. No harness file has a single incomplete baseline area habitat.
+- **Created rows are not checked** (AC5) `[COVERED]` indirectly. Every accepted upload of a file
+  with Created features, such as `default-site.gpkg`, passes the check.
+- **A baseline-only upload with incomplete habitats is accepted** (AC6) `[COVERED]`.
+  `baseline-incomplete-every-layer-baseline.gpkg` uploads at the baseline upload, and
+  `watercourses-baseline.spec.js` lists its R007 as Incomplete.
 
 Journey coverage of `BASELINE_NOT_ENHANCEABLE` (`upload-post-intervention.spec.js` › _unenhanceable
-baseline_, BMD-1182 automated validation, 2026-11-02). The check sits apart from `BASELINE_TYPE_MISSING`,
-later in the import, so _failed replacement_ does not cover it:
+baseline_, BMD-1182 automated validation, 2026-11-02). The check runs late in the import, so its
+area test checks the stored project again:
 
 - **Area, tree, watercourse and Very Low hedgerow refusals** `[COVERED]`. One real file per
   extraction path, each proving that file type is refused. Since BMD-1110 the page lists the
   habitat that caused it, and each test asserts that habitat (`H001`, `R001`, `HG001`). These are
   the only tests that run a real GeoPackage through this check; no backend integration test
   mentions the code.
-- **A refused file leaves an existing project untouched** `[COVERED]`. The area test uploads onto
-  a different baseline (5.67 area units, against 641.73 for the refused file's matching baseline
-  file), so replacing it should change the tile.
+- **A refused file leaves an existing project untouched** `[COVERED]`. The area test uploads over
+  a stored `small-site-baseline.gpkg` and checks its area baseline units and hedgerows HG001
+  and HG005 are unchanged.
 - **Medium + Good and Low + Good hedgerows (AC2, AC5)** `[NOT COVERED]` here on purpose. They share
   the hedgerow path and page with the Very Low test, and the backend's
   `refuse-unenhanceable-baselines` tests run their rules with real `bng-library` data.
-- **Lost hedgerows, watercourses and trees stay in the derived baseline; Created ones never
-  enter it** (BMD-1066 AC1–AC3) `[COVERED]`. See _Lost/Created split_. The project uploads
-  `Baseline - created linear features.gpkg` first, which carries the Created refs too, so
-  their absence proves the baseline was replaced. The Lost refs that remain can only have come
-  from the derivation. The test also checks one Lost row per type against the file's
-  Baseline columns.
-- **Retained, Enhanced and Created linear features reach the post-intervention grids, and
-  Lost ones do not** (BMD-1066 AC4–AC6) `[COVERED]`. Hedgerows:
-  `hedgerows-post-intervention.spec.js`. Watercourses: `watercourses-post-intervention.spec.js`.
-  Retained/Enhanced trees: `area-post-intervention.spec.js`. The **Created** tree (T005) is
-  checked in _Lost/Created split_, the only journey test that does so.
 
 ---
 
@@ -286,13 +253,13 @@ upload — in the same project — must expect the post-intervention side to be 
 
 ---
 
-### The BNG Service template run — BMD-1088 `[IMPLEMENTED]`
+### The BNG Service template — BMD-1088 `[IMPLEMENTED]`
 
-With `SERVICE_TEMPLATE_ENABLED=true` the service takes only BNG Service template files, which hold both stages, and the post-intervention upload is a **baseline + post-intervention** upload: it writes both documents from the one file, with or without a baseline already stored. The run uploads the copies in `test/example-files/service-template/` (named in `@utils/service-template-files.js`).
+The service takes only BNG Service template files, which hold both stages, and the post-intervention upload is a **baseline + post-intervention** upload: it writes both documents from the one file, with or without a baseline already stored. The suite uploads the copies in `test/example-files/service-template/` (named in `@utils/service-template-files.js`).
 
-- **Same in both runs, with the run's files:** the happy path (the small site's baseline-stage file, then `small-site.gpkg` over it; H002 listed), replacing an upload (`default-site.gpkg`, then `small-site.gpkg`: HG010 gone from both documents), cross-user access, no pending upload, the format error and CDP Uploader rejection. The upload timeout is a skipped placeholder in both runs.
-- **Legacy only (`@legacy-only`):** the Lost/Created split, the failed replacement, the content validation errors, conflicting timing, distinctiveness, unenhanceable and incomplete baselines. Each uploads a legacy file to show a legacy rule or check; the BNG Service template's checks are held by the harness corpus.
-- **BNG Service template only (`@service-template-only`, "BNG Service template file checks"):**
+- **The journey:** the happy path (the small site's baseline-stage file, then `small-site.gpkg` over it; H002 listed), replacing an upload (`default-site.gpkg`, then `small-site.gpkg`: HG010 gone from both documents), cross-user access, no pending upload, the format error and CDP Uploader rejection. The upload timeout is a skipped placeholder.
+- **"BNG Service template file checks":**
+  - a file in the legacy Natural England template (`legacy-template/post-intervention.gpkg`) → `/error-file`, `LEGACY_TEMPLATE_NOT_ACCEPTED` under "Template": the service takes only the BNG Service template, and its QGIS plugin converts the file; nothing is saved;
   - a baseline-stage file (`small-site-baseline.gpkg`) → `/error-file`, `POST_INTERVENTION_TABLES_EMPTY`: "Your file does not contain any post-intervention habitats.";
   - a changed parent shape (`lineage-parent-geom-mismatch.gpkg`), over a stored small site → `/error-file`, `STAGED_BASELINE_DRIFTED`: "H001 has been changed since its post-intervention habitats were created from it."; the stored project keeps HG005a;
   - a hedgerow that gets worse with no years in advance (`degrade-hedgerow-advance-missing.gpkg`) → `/error-file`, `STAGED_HABITAT_DEGRADE_NOT_VALID`: "HG017 is recorded as created, in the same habitat type as its baseline habitat. …";

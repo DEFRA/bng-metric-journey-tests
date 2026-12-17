@@ -6,20 +6,11 @@ import {
 import { STORAGE_STATE, skipInE2e } from '@utils/env.js'
 import { uploadFileHref } from '@utils/upload-file-navigation.js'
 import {
-  buildPostInterventionProject,
-  WATERCOURSE_REFS_BASELINE_FILE
-} from '@utils/summary-projects.js'
-import {
-  getRunAllUnitTypesPostInterventionProject,
-  getRunWatercourseInterventionTypesProject,
-  getServiceTemplateBlankProposedEncroachmentProject,
-  getServiceTemplateRemeanderedWatercourseProject
+  getDefaultSiteProject,
+  getNetGainMetProject,
+  getWatercourseProposedEncroachmentBlankProject,
+  getWatercourseRemeanderedProject
 } from '@utils/run-projects.js'
-import {
-  LEGACY_ONLY,
-  SERVICE_TEMPLATE_ONLY,
-  isServiceTemplateRun
-} from '@utils/template-run.js'
 import {
   AREA_HABITATS,
   BASELINE_NAV_CHILD,
@@ -190,45 +181,23 @@ const TARGET_COLUMNS = [
   'Standard difficulty'
 ]
 
-// Legacy: `Post-intervention - all unit and intervention types.gpkg` for the
-// multi-row grids. Its other four watercourses are Lost, which the backend
-// drops at import (BMD-531/534), so they reach no tab and it has no Created
-// tab at all. Pinned rather than counted loosely: a partial render is exactly
-// the failure a `> 0` check would wave through. R008 is `Good -> Good`, so the
-// engine calculates no units and its Units, Distinctiveness and whole target
-// block render empty — the case the BMD-999 preconditions exclude ("units were
-// successfully calculated on import"). R007 (`Fairly Poor -> Fairly Good`) is
-// the only enhanced watercourse in any legacy fixture with a real uplift, so
-// it is the only row that can witness AC4b's column VALUES.
-// `Post-intervention - watercourses mixed retention.gpkg` holds one
-// watercourse per intervention type, and is the only legacy pairing with a
-// Created tab at all.
+// The rows each grid lists. Pinned rather than counted loosely: a partial
+// render is exactly the failure a `> 0` check would wave through.
 //
-// BNG Service template: the default site for every grid. R003 is Created with
+// The default site for every grid. R003 is Created with
 // no parent at High significance, 30+ years delayed; R004 is Created from its
 // parent; R005 is Created with blank timing, saved as 0 and priced since
 // BMD-1207.
-const GRID = isServiceTemplateRun()
-  ? {
-      multiRetainedRefs: ['R001', 'R007'],
-      multiEnhancedRefs: ['R006'],
-      enhancedCalculatedRef: 'R006',
-      mixRetainedRef: 'R001',
-      mixEnhancedRef: 'R006',
-      mixCreatedRef: 'R004',
-      createdRefs: ['R003', 'R004', 'R005'],
-      createdPricedRefs: ['R003', 'R004', 'R005']
-    }
-  : {
-      multiRetainedRefs: ['R003', 'R005'],
-      multiEnhancedRefs: ['R007', 'R008'],
-      enhancedCalculatedRef: 'R007',
-      mixRetainedRef: 'WC1',
-      mixEnhancedRef: 'WC2',
-      mixCreatedRef: 'WC3',
-      createdRefs: ['WC3'],
-      createdPricedRefs: ['WC3']
-    }
+const GRID = {
+  multiRetainedRefs: ['R001', 'R007'],
+  multiEnhancedRefs: ['R006'],
+  enhancedCalculatedRef: 'R006',
+  mixRetainedRef: 'R001',
+  mixEnhancedRef: 'R006',
+  mixCreatedRef: 'R004',
+  createdRefs: ['R003', 'R004', 'R005'],
+  createdPricedRefs: ['R003', 'R004', 'R005']
+}
 const MULTI_RETAINED_REFS = GRID.multiRetainedRefs
 const MULTI_ENHANCED_REFS = GRID.multiEnhancedRefs
 const ENHANCED_CALCULATED_REF = GRID.enhancedCalculatedRef
@@ -277,13 +246,6 @@ const REMOVED_WATERCOURSE_REF = 'R002'
 const REMEANDERED_REF = 'R003'
 const REMEANDERED_BASELINE_KM = 0.1
 const REMEANDERED_KM = 0.13
-
-// `watercourses mixed retention uplift` with WC2's proposed watercourse
-// encroachment and WC3's proposed riparian encroachment emptied — built by
-// `build_null_proposed_encroachment_fixture()` in
-// test/example-files/fixture-mutations.py. WC1 is untouched.
-const NULL_PROPOSED_ENCROACHMENT_FILE =
-  'Post-intervention - null proposed encroachment.gpkg'
 
 const detailsHrefPattern = (projectId) =>
   new RegExp(
@@ -368,7 +330,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     let project
     test.beforeAll(async ({ browser }) => {
-      project = await getRunWatercourseInterventionTypesProject(browser)
+      project = await getDefaultSiteProject(browser)
     })
 
     // AC4 and AC8's href half.
@@ -427,17 +389,13 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       // BMD-1002. Sole real-data witness for this page's wiring:
       // `tradingRulesStatus` is per-page config to
       // createHabitatPostInterventionController, and the mocked
-      // controller.test.js hands it a fabricated verdict. This project's area
-      // verdict is Not met, so a mis-wiring to the area function fails here.
-      // WC2 is improved to Good in the uplift copy of the PI file (see
-      // fixture-mutations.py): with the derived baseline (BMD-1056/BMD-1066)
-      // the original file's WC2 Moderate to Moderate left the verdict Not met.
-      // The default site's watercourses are Not met (a Medium Ditches
-      // deficit), as are its area habitats, so that run proves the tag is
-      // shown and red but not that it reads the watercourse verdict.
+      // controller.test.js hands it a fabricated verdict. The default site's
+      // watercourses are Not met (a Medium Ditches deficit), as are its area
+      // habitats, so this proves the tag is shown and red but not that it
+      // reads the watercourse verdict: the next test does.
       await expectStatusTag(
         watercoursesPostInterventionPage.tradingRulesTag(),
-        isServiceTemplateRun() ? STATUS_NOT_MET : STATUS_MET
+        STATUS_NOT_MET
       )
 
       // AC5's exception. The baseline tile keeps its link while the
@@ -464,6 +422,29 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       ).toHaveAttribute(
         'href',
         `/projects/${project.id}/${WATERCOURSES_TRADING_SUMMARY_PATH}`
+      )
+    })
+
+    // BMD-1002. net-gain-met.gpkg's watercourses are Met while its area
+    // habitats break their trading rules, so a tag wired to the area function
+    // by mistake would read "Not met" here.
+    test('watercourses show "Met" while the same project\'s area habitats show "Not met"', async ({
+      watercoursesPostInterventionPage,
+      projectSummaryPage,
+      browser
+    }) => {
+      const netGainMet = await getNetGainMetProject(browser)
+
+      await watercoursesPostInterventionPage.open(netGainMet.id)
+      await expectStatusTag(
+        watercoursesPostInterventionPage.tradingRulesTag(),
+        STATUS_MET
+      )
+
+      await projectSummaryPage.open(netGainMet.id)
+      await expectStatusTag(
+        projectSummaryPage.tradingRulesTag(AREA_HABITATS),
+        STATUS_NOT_MET
       )
     })
 
@@ -496,9 +477,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
     // `unit-type-navigation.test.js` proves the builder as a pure function and
     // `watercourses-post-intervention/controller.test.js:219` proves the markup
     // against a mocked payload; neither shows the conditional items surviving a
-    // real import. The derived baseline carries WC1 and WC2 (so the Baseline
-    // child renders). The baseline file's two hedgerows no longer survive the
-    // PI upload (BMD-1056/BMD-1066), so the Hedgerows item is absent.
+    // real import. The default site's baseline has watercourses, so the
+    // Baseline child renders.
     test('the left navigation marks this page current under Watercourses', async ({
       watercoursesPostInterventionPage
     }) => {
@@ -510,13 +490,11 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           `nav link "${item}"`
         ).toBeVisible()
       }
-      // Since BMD-1056/BMD-1066 the PI upload replaces the baseline with one
-      // derived from its own rows, and the legacy PI file has no hedgerows, so
-      // the conditional Hedgerows item is absent from both documents. The
-      // default site has hedgerows, so there it is present.
+      // The conditional Hedgerows item follows the project: the default site
+      // has hedgerows.
       await expect(
         watercoursesPostInterventionPage.navLink(HEDGEROWS)
-      ).toHaveCount(isServiceTemplateRun() ? 1 : 0)
+      ).toHaveCount(1)
 
       await expect(
         watercoursesPostInterventionPage.navLink(BASELINE_NAV_CHILD)
@@ -575,7 +553,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunWatercourseInterventionTypesProject(browser)
+        project = await getDefaultSiteProject(browser)
       })
 
       // AC6.
@@ -588,8 +566,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           // Array form asserts the rendered ORDER as well as the labels, which
           // is what AC6's "the first visible tab, from Retained, Enhanced,
           // Created" rule rests on. Order comes from INTERVENTION_TAB_ORDER,
-          // not from the data — the fixture's WC1/WC2/WC3 are Retained,
-          // Enhanced and Created respectively.
+          // not from the data — the default site has watercourses of all
+          // three types.
           await expect(watercoursesPostInterventionPage.tabs).toHaveText(
             ALL_TABS
           )
@@ -623,7 +601,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunWatercourseInterventionTypesProject(browser)
+        project = await getDefaultSiteProject(browser)
       })
 
       // AC2a and AC2b. Two separate view-model paths that happen to share a
@@ -675,8 +653,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       // section's Baseline, Post intervention
       // and Trading rules children from that section's own summary page (the
       // "both triggers" and entry-point tests in each destination's spec).
-      // Four since BMD-1056/BMD-1066: the conditional Hedgerows item
-      // is gone, as the derived baseline has no hedgerows either.
+      // The conditional Hedgerows item is asserted in the left navigation
+      // test above.
       test('each left-navigation link points at its target page', async ({
         watercoursesPostInterventionPage
       }) => {
@@ -740,8 +718,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       let mixProject
       let multiProject
       test.beforeAll(async ({ browser }) => {
-        mixProject = await getRunWatercourseInterventionTypesProject(browser)
-        multiProject = await getRunAllUnitTypesPostInterventionProject(browser)
+        mixProject = await getDefaultSiteProject(browser)
+        multiProject = await getDefaultSiteProject(browser)
       })
 
       // AC4a, AC5, AC7 on the Retained grid — the only tab with a Condition
@@ -962,85 +940,19 @@ test.describe('project-management', { tag: '@project-management' }, () => {
     }
   )
 
-  // ─── Null proposed encroachment (BMD-1070 Developer Note) ───────────────────
-  //
-  // A null encroachment is no longer read as "no encroachment, x1" (backend
-  // PR#476), and PR#498 guards the calculators: a Created or Enhanced
-  // watercourse is priced from its PROPOSED encroachments, so a null one leaves
-  // it with null units and Incomplete. Retained is priced from the baseline.
-  //
-  // Sole witness that a real import reaches this rule. The backend proves it
-  // only on hand-built features (`null-unit-calculation.test.js:142`); its
-  // real-file case (`import-attributes.test.js:116`) nulls the proposed type
-  // and condition alongside both encroachments, so it cannot tell an
-  // encroachment alone from the rest. Redundant once an
-  // `integration-tests/import-combinations.test.js` case nulls ONE proposed
-  // encroachment on a Created/Enhanced watercourse and asserts null units.
-  //
-  // Legacy only: its file is cut by fixture-mutations.py.
-  test.describe(
-    'Watercourses post-intervention — null proposed encroachment',
-    { tag: ['@regression', LEGACY_ONLY] },
-    () => {
-      test.use({ storageState: STORAGE_STATE })
-      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
-
-      let project
-      test.beforeAll(async ({ browser }) => {
-        project = await buildPostInterventionProject(
-          browser,
-          WATERCOURSE_REFS_BASELINE_FILE,
-          NULL_PROPOSED_ENCROACHMENT_FILE
-        )
-      })
-
-      test('a null proposed encroachment lists an Enhanced and a Created watercourse at zero', async ({
-        watercoursesPostInterventionPage
-      }) => {
-        const grid = watercoursesPostInterventionPage
-        const unitsOf = async (label, reference) =>
-          (await grid.rowValues(label, reference))[
-            await grid.columnIndex(label, 'Units')
-          ]
-
-        await grid.open(project.id)
-
-        // The control: untouched, and priced from its baseline encroachments.
-        // Without it a zero assertion would pass on a grid that priced
-        // nothing.
-        const retainedUnits = await unitsOf(RETAINED, MIX_RETAINED_REF)
-        expect(retainedUnits).toMatch(GRID_UNITS_2DP)
-        expect(Number(retainedUnits)).toBeGreaterThan(0)
-
-        await grid.tab(ENHANCED).click()
-        await expect(grid.featureRow(ENHANCED, MIX_ENHANCED_REF)).toBeVisible()
-        expect(await unitsOf(ENHANCED, MIX_ENHANCED_REF)).toBe('0.00')
-
-        // An Incomplete Created watercourse lists 0.00, as a Created area does
-        // (BMD-1050 AC11 Scenario B, frontend PR #502), and so does an
-        // Incomplete Enhanced one, now that it has an edit page. Their stored
-        // units stay null, so this is display only.
-        await grid.tab(CREATED).click()
-        await expect(grid.featureRow(CREATED, MIX_CREATED_REF)).toBeVisible()
-        expect(await unitsOf(CREATED, MIX_CREATED_REF)).toBe('0.00')
-      })
-    }
-  )
-
-  // The same rule in the BNG Service template run. Its Enhanced watercourses
+  // A blank proposed encroachment. Enhanced watercourses
   // have an edit page, so an Incomplete Enhanced row lists 0.00 as a Created
   // one does (BMD-1047 AC2), display only: the stored units stay null.
   test.describe(
     'Watercourses post-intervention — BNG Service template blank proposed encroachment',
-    { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
+    { tag: '@regression' },
     () => {
       test.use({ storageState: STORAGE_STATE })
       test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project =
-          await getServiceTemplateBlankProposedEncroachmentProject(browser)
+        project = await getWatercourseProposedEncroachmentBlankProject(browser)
       })
 
       test('a blank proposed encroachment leaves an Enhanced and a Created watercourse unpriced, each listed at zero', async ({
@@ -1095,14 +1007,14 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
   test.describe(
     'Watercourses post-intervention — BNG Service template values',
-    { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
+    { tag: '@regression' },
     () => {
       test.use({ storageState: STORAGE_STATE })
       test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunWatercourseInterventionTypesProject(browser)
+        project = await getDefaultSiteProject(browser)
       })
 
       test('Enhanced and Created watercourses carry a Low or High strategic significance, and never Medium', async ({
@@ -1162,14 +1074,14 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
   test.describe(
     'Watercourses post-intervention — a re-meandered watercourse',
-    { tag: ['@regression', SERVICE_TEMPLATE_ONLY] },
+    { tag: '@regression' },
     () => {
       test.use({ storageState: STORAGE_STATE })
       test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getServiceTemplateRemeanderedWatercourseProject(browser)
+        project = await getWatercourseRemeanderedProject(browser)
       })
 
       test('a watercourse re-meandered to 130 m from a 100 m parent is accepted, listed at 130 m, and loses no length', async ({

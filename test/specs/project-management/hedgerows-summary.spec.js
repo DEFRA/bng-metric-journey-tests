@@ -2,11 +2,11 @@ import { test, expect } from '@fixtures'
 import { HEDGEROWS_TRADING_SUMMARY_PATH } from '@pages/hedgerows-trading-summary.page.js'
 import { STORAGE_STATE, skipInE2e } from '@utils/env.js'
 import {
-  getRunAllUnitTypesProject,
-  getRunHedgerowGainProject,
-  getRunHedgerowShortfallProject,
-  getRunNoHedgerowsBaselineProject,
-  getRunTargetMetProject
+  getDefaultSiteBaselineProject,
+  getNoRetainedAreaProject,
+  getSmallSiteProject,
+  getTradingAllMetProject,
+  getWatercourseDegradedBaselineProject
 } from '@utils/run-projects.js'
 import { uploadFileHref } from '@utils/upload-file-navigation.js'
 import {
@@ -66,7 +66,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
     let project
     test.beforeAll(async ({ browser }) => {
-      project = await getRunAllUnitTypesProject(browser)
+      project = await getDefaultSiteBaselineProject(browser)
     })
 
     test(
@@ -268,14 +268,14 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunAllUnitTypesProject(browser)
+        project = await getDefaultSiteBaselineProject(browser)
       })
 
       // Sole witness that the hedgerow route INTO this page works. The same two
       // links are asserted for area habitats and watercourses in
-      // project-summary.spec.js, but on NO_HEDGEROWS_FILE — a fixture with no
-      // Hedgerows section and no Hedgerows nav item at all — so neither entry
-      // point has ever been followed. Both render only when
+      // project-summary.spec.js, but on a project with no Hedgerows section and
+      // no Hedgerows nav item at all — so neither entry point is followed
+      // there. Both render only when
       // `projectHasHabitatData(project, 'hedgerows')` holds against real
       // uploaded data, which the mocked controller tests cannot establish. Do
       // not delete without moving the clicks onto another test that uploads a
@@ -353,7 +353,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunTargetMetProject(browser)
+        project = await getTradingAllMetProject(browser)
       })
 
       test('the deficit is clamped to zero, not a negative surplus', async ({
@@ -388,7 +388,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunHedgerowShortfallProject(browser)
+        project = await getSmallSiteProject(browser)
       })
 
       test('the deficit is the shortfall between units required and post-intervention', async ({
@@ -448,7 +448,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunHedgerowGainProject(browser)
+        project = await getNoRetainedAreaProject(browser)
       })
 
       // project-summary.spec.js witnesses this variant on the PROJECT SUMMARY.
@@ -573,7 +573,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
 
       let project
       test.beforeAll(async ({ browser }) => {
-        project = await getRunNoHedgerowsBaselineProject(browser)
+        project = await getWatercourseDegradedBaselineProject(browser)
       })
 
       // The nav entry is conditional on the project having hedgerow data; the
