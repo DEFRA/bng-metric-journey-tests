@@ -783,6 +783,39 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           AREA_TILE_TOLERANCE_HA
         )
       })
+
+      // Sole journey witness for the site size a baseline + post intervention
+      // upload writes. That upload sizes its Baseline tables on a path of its
+      // own (backend save-upload-for-project.js, `baselineHabitatSizes`), not
+      // the baseline upload's, so the tests above do not reach it. The default
+      // site's two files share one baseline, so both builds must show the same
+      // area; a combined upload that stores no site size shows "N/A" here.
+      // backend import-upload-file.test.js holds the sum on that path, but
+      // never renders it. Do not delete without another journey test reading
+      // the site details of a project built from a combined upload.
+      test('a project built from a baseline and post intervention upload shows the same site details', async ({
+        projectSummaryPage,
+        browser
+      }) => {
+        const combinedProject = await getDefaultSiteProject(browser)
+
+        await projectSummaryPage.open(treesProject.id)
+        const baselineOnlyArea = await projectSummaryPage.siteDetailsTileValue(
+          SITE_DETAILS_RED_LINE_AREA_LABEL
+        )
+
+        await projectSummaryPage.open(combinedProject.id)
+        expect(
+          await projectSummaryPage.siteDetailsTileValue(
+            SITE_DETAILS_TARGET_LABEL
+          )
+        ).toBe('10%')
+        const combinedArea = await projectSummaryPage.siteDetailsTileValue(
+          SITE_DETAILS_RED_LINE_AREA_LABEL
+        )
+        expect(combinedArea).toMatch(HECTARES_2DP)
+        expect(combinedArea).toBe(baselineOnlyArea)
+      })
     }
   )
 
