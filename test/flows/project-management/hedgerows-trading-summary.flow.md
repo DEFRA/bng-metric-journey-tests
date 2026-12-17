@@ -106,6 +106,15 @@ The overall status (`tradingRuleStatuses.hedgerows.overall`) shown in the Tradin
 
 The "band sections" describe is the sole real-data witness for `tradingRules.hedgerows.habitatTypes` (no integration test asserts it). Bold on the current nav item is styling and is not asserted; `aria-current="page"` is.
 
+**A band with no hedgerows, and Incomplete hedgerows (BMD-1263)** — added 2026-12-17. A band is listed only where the site has a hedgerow of it with a habitat type, in the baseline or in post-intervention, Complete or Incomplete; an Incomplete hedgerow counts at the units saved for it. The backend tests which hedgerow types it lists on documents it builds itself (`enrich-post-intervention-hedgerow-trading-rules.test.js`).
+
+| AC  | Test                                                                                 | Fixture                                        | Witnesses                                                                                                                           |
+| --- | ------------------------------------------------------------------------------------ | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| AC3 | the Very low section shows a Low deficit carried down as 0.00 … (existing)           | `trading-trade-down.gpkg`                      | status table `[Low, Very low]`: no Medium band                                                                                      |
+| AC3 | a site with no Low hedgerow lists the Medium and Very low bands, and no Low one      | `hedgerows-no-low.gpkg`                        | status table `[Medium, Very low]`; no Low section; Medium 3.76 Met; Very low 0.96 / 3.76 / 4.72, the Medium surplus carried through |
+| AC3 | a Medium deficit reads "Not met" and the Very low band is not listed (existing)      | higher-deficit                                 | status table `[Medium, Low]`                                                                                                        |
+| AC2 | an Incomplete hedgerow is counted with the Complete ones of its type, and not marked | `hedgerow-created-no-condition-or-timing.gpkg` | Native hedgerow with trees listed once, 1.91 (3.97 on the default site); Medium 1.70 Met; the page nowhere reads "Incomplete"       |
+
 **Not covered yet:**
 
 | Element                                                               | Coverage                                                                                                            |

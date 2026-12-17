@@ -9,6 +9,8 @@
 // documents from the one file.
 import {
   ADVANCE_AND_DELAY_EVERY_LAYER,
+  AREA_HABITATS_NO_LOW,
+  AREA_HABITATS_NO_MEDIUM,
   AREA_CREATED_INCOMPLETE,
   AREA_ENHANCED_INCOMPLETE,
   AREA_ENHANCED_SIGNIFICANCE_BLANK,
@@ -18,6 +20,7 @@ import {
   AREA_TRADING_DEFICIT_BASELINE,
   BASELINE_STAGE_INCOMPLETE,
   BASELINE_SIGNIFICANCE_HIGH,
+  CREATED_HEDGEROW_INCOMPLETE,
   DATA_COMPLETE,
   DEFAULT_SITE,
   DEFAULT_SITE_BASELINE,
@@ -25,6 +28,7 @@ import {
   HEDGEROW_INVALID_ENHANCEMENT,
   HEDGEROW_LOW_DEFICIT_VERY_LOW,
   HEDGEROW_SIGNIFICANCE_BLANK,
+  HEDGEROWS_NO_LOW,
   LONG_AND_PADDED_REFS,
   LONG_PADDED_REFS_BASELINE,
   LOW_LOSS_COVERED,
@@ -33,6 +37,7 @@ import {
   SMALL_SITE,
   SMALL_SITE_BASELINE,
   TRADING_ALL_MET,
+  TREE_CREATED_NO_HABITAT_TYPE,
   TREE_SIZES,
   VERY_LOW_HEDGEROW_LOST,
   WATERCOURSE_DEGRADED,
@@ -42,7 +47,9 @@ import {
   WATERCOURSE_LOW_DEFICIT,
   WATERCOURSE_PROPOSED_ENCROACHMENT_BLANK,
   WATERCOURSE_REMEANDERED,
-  WATERCOURSES_CREATED_ONLY
+  WATERCOURSES_CREATED_ONLY,
+  WATERCOURSES_CREATED_ONLY_INCOMPLETE,
+  WATERCOURSES_NO_MEDIUM
 } from '@utils/service-template-files.js'
 import {
   buildBaselineOnlyProject,
@@ -242,6 +249,64 @@ export function getWatercourseEnhancedShorterProject(browser) {
  */
 export function getWatercoursesCreatedOnlyProject(browser) {
   return getPostInterventionProject(browser, WATERCOURSES_CREATED_ONLY)
+}
+
+// ─── Trading summaries: a band missing, and Incomplete habitats (BMD-1263) ───
+
+/**
+ * area-habitats-no-medium.gpkg: the small site with no Medium area habitat in
+ * either stage: Low parcels and vertical area habitats, and no trees.
+ */
+export function getAreaHabitatsNoMediumProject(browser) {
+  return getPostInterventionProject(browser, AREA_HABITATS_NO_MEDIUM)
+}
+
+/**
+ * area-habitats-no-low.gpkg: the small site with no Low area habitat in
+ * either stage: Medium parcels and trees, and no vertical area habitats.
+ */
+export function getAreaHabitatsNoLowProject(browser) {
+  return getPostInterventionProject(browser, AREA_HABITATS_NO_LOW)
+}
+
+/** hedgerows-no-low.gpkg: the default site with no Low hedgerow in either stage. */
+export function getHedgerowsNoLowProject(browser) {
+  return getPostInterventionProject(browser, HEDGEROWS_NO_LOW)
+}
+
+/**
+ * watercourses-no-medium.gpkg: the default site with no Medium watercourse in
+ * either stage, and two Low culverts.
+ */
+export function getWatercoursesNoMediumProject(browser) {
+  return getPostInterventionProject(browser, WATERCOURSES_NO_MEDIUM)
+}
+
+/**
+ * watercourses-created-only-incomplete.gpkg: watercourses-created-only.gpkg
+ * with its one watercourse, the Created ditch R004, saved Incomplete.
+ */
+export function getWatercoursesCreatedOnlyIncompleteProject(browser) {
+  return getPostInterventionProject(
+    browser,
+    WATERCOURSES_CREATED_ONLY_INCOMPLETE
+  )
+}
+
+/**
+ * hedgerow-created-no-condition-or-timing.gpkg: the default site with HG015,
+ * a Created hedgerow, saved Incomplete beside Complete hedgerows of its type.
+ */
+export function getHedgerowCreatedIncompleteProject(browser) {
+  return getPostInterventionProject(browser, CREATED_HEDGEROW_INCOMPLETE)
+}
+
+/**
+ * tree-created-no-habitat-type.gpkg: the default site with T005, a newly
+ * planted tree, saved Incomplete with no habitat type.
+ */
+export function getTreeCreatedNoHabitatTypeProject(browser) {
+  return getPostInterventionProject(browser, TREE_CREATED_NO_HABITAT_TYPE)
 }
 
 // ─── The grids' Status column, and trading bands below zero ──────────────────

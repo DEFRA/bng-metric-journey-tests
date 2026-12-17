@@ -228,6 +228,21 @@ export const WATERCOURSE_PROPOSED_ENCROACHMENT_BLANK = `${DIR}/watercourse-propo
 // No baseline watercourses, and one Created post-intervention ditch, R004.
 export const WATERCOURSES_CREATED_ONLY = `${DIR}/watercourses-created-only.gpkg`
 
+// The same site with R004 saved Incomplete, for want of a Proposed
+// Encroachment into riparian zone: the Medium band's only watercourse is
+// Incomplete (BMD-1263 AC1).
+export const WATERCOURSES_CREATED_ONLY_INCOMPLETE = `${DIR}/watercourses-created-only-incomplete.gpkg`
+
+// A distinctiveness band missing from a unit type in both stages, so its
+// trading summary lists the other bands and not that one (BMD-1263 AC3): the small
+// site with no Medium area habitat (Low parcels, no trees) and with no Low one
+// (no vertical area habitats); the default site with no Low hedgerow, and with
+// no Medium watercourse.
+export const AREA_HABITATS_NO_MEDIUM = `${DIR}/area-habitats-no-medium.gpkg`
+export const AREA_HABITATS_NO_LOW = `${DIR}/area-habitats-no-low.gpkg`
+export const HEDGEROWS_NO_LOW = `${DIR}/hedgerows-no-low.gpkg`
+export const WATERCOURSES_NO_MEDIUM = `${DIR}/watercourses-no-medium.gpkg`
+
 // The Enhanced HG002 with no Proposed Strategic Significance.
 export const HEDGEROW_SIGNIFICANCE_BLANK = `${DIR}/hedgerow-enhanced-significance-blank.gpkg`
 

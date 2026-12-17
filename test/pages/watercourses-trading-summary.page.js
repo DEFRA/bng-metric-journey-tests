@@ -1,6 +1,6 @@
 import { readTileValue } from '@utils/tile-value.js'
 import { tagIn, tile } from '@utils/unit-type-tiles.js'
-import { readTradingGrid } from '@utils/trading-grid.js'
+import { readBandNames, readTradingGrid } from '@utils/trading-grid.js'
 
 import { BasePage } from './base.page.js'
 import { WATERCOURSES } from '@utils/unit-type-labels.js'
@@ -73,15 +73,8 @@ export class WatercoursesTradingSummaryPage extends BasePage {
   }
 
   /** The band names in the Trading summary table, in rendered order. */
-  async bandNames() {
-    const names = []
-    for (const row of await this.statusSection.getByRole('row').all()) {
-      const cells = await row.getByRole('cell').allInnerTexts()
-      if (cells.length > 0) {
-        names.push(cells[0].trim())
-      }
-    }
-    return names
+  bandNames() {
+    return readBandNames(this.statusSection)
   }
 
   /** The status cell of a band's row in the Trading summary table. */

@@ -13,7 +13,10 @@ import {
   getSmallSiteBaselineProject,
   getTradingAllMetProject,
   getWatercourseLowDeficitProject,
-  getWatercoursesCreatedOnlyProject
+  getWatercourseProposedEncroachmentBlankProject,
+  getWatercoursesCreatedOnlyIncompleteProject,
+  getWatercoursesCreatedOnlyProject,
+  getWatercoursesNoMediumProject
 } from '@utils/run-projects.js'
 import {
   expectStatusTag,
@@ -27,6 +30,7 @@ import {
 } from '@utils/unit-type-labels.js'
 
 const E2E_SKIP_REASON = 'Requires stub auth — not available in e2e mode'
+const INCOMPLETE = 'Incomplete'
 
 const UNIT_CHANGE_COLUMNS = ['Habitat type', 'Unit change']
 
@@ -364,6 +368,156 @@ test.describe('project-management', { tag: '@project-management' }, () => {
             `/projects/${project.id}/${WATERCOURSES_TRADING_SUMMARY_PATH}`
           )
         )
+      })
+    }
+  )
+
+  // ─── A band with no watercourses, and Incomplete watercourses (BMD-1263) ─────
+  //
+  // A band is listed only where the site has a watercourse of it with a
+  // habitat type, in the baseline or in post-intervention, Complete or
+  // Incomplete: the frontend renders that from a mocked figures list, and the
+  // backend tests which types it lists on documents it builds itself
+  // (enrich-post-intervention-watercourse-trading-rules.test.js). The "no Low
+  // band is listed" test above is the witness for a site with no Low
+  // watercourse. Figures are the backend's for the copies in
+  // test/example-files/service-template/, read on 2026-12-17.
+  test.describe(
+    'Watercourses trading summary — a band with no watercourses, and Incomplete watercourses',
+    { tag: '@regression' },
+    () => {
+      test.use({ storageState: STORAGE_STATE })
+      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+
+      // AC3. watercourses-no-medium.gpkg has two culverts, both Low: R001
+      // Retained and R003 Created.
+      test('a site with no Medium watercourse lists the Low band alone', async ({
+        browser,
+        watercoursesTradingSummaryPage
+      }) => {
+        const project = await getWatercoursesNoMediumProject(browser)
+        await watercoursesTradingSummaryPage.open(project.id)
+
+        expect(await watercoursesTradingSummaryPage.bandNames()).toEqual([LOW])
+        // No Medium heading, tile or grid.
+        await expect(
+          watercoursesTradingSummaryPage.bandSection(MEDIUM)
+        ).toHaveCount(0)
+        await expectStatusTag(
+          watercoursesTradingSummaryPage.statusTag(LOW),
+          STATUS_MET
+        )
+        expect(
+          await watercoursesTradingSummaryPage.bandTileValue(
+            LOW,
+            LOW_TILES.netChange
+          )
+        ).toBe('0.14 units')
+        // The tile stays, at 0.00, though the site has no Medium band to
+        // carry from.
+        expect(
+          await watercoursesTradingSummaryPage.bandTileValue(
+            LOW,
+            LOW_TILES.mediumSurplus
+          )
+        ).toBe('0.00 units')
+        expect(
+          await watercoursesTradingSummaryPage.bandTileValue(
+            LOW,
+            LOW_TILES.cumulativeSurplus
+          )
+        ).toBe('0.14 units')
+        await expectStatusTag(
+          watercoursesTradingSummaryPage.bandTileTag(
+            LOW,
+            LOW_TILES.cumulativeSurplus
+          ),
+          STATUS_MET
+        )
+        expect(await watercoursesTradingSummaryPage.readBandGrid(LOW)).toEqual({
+          headers: UNIT_CHANGE_COLUMNS,
+          rows: [['Culvert', '0.14']]
+        })
+      })
+
+      // AC1. watercourses-created-only-incomplete.gpkg: the site's one
+      // watercourse, the Created ditch R004, is Incomplete, saved at 0 units.
+      // Until BMD-1263 the page listed no band for it, and an empty Trading
+      // summary table. The band has no tag, as a site with no baseline
+      // watercourses has no verdict (the test above), and nothing on the page
+      // says the ditch is Incomplete.
+      test('a band whose only watercourse is Incomplete is listed, with its habitat type and saved units', async ({
+        browser,
+        page,
+        watercoursesTradingSummaryPage
+      }) => {
+        const project =
+          await getWatercoursesCreatedOnlyIncompleteProject(browser)
+        await watercoursesTradingSummaryPage.open(project.id)
+
+        expect(await watercoursesTradingSummaryPage.bandNames()).toEqual([
+          MEDIUM
+        ])
+        await expect(
+          watercoursesTradingSummaryPage.statusTag(MEDIUM)
+        ).toHaveCount(0)
+        await expect(
+          watercoursesTradingSummaryPage.bandSection(MEDIUM)
+        ).toBeVisible()
+        expect(
+          await watercoursesTradingSummaryPage.bandTileValue(
+            MEDIUM,
+            MEDIUM_DEFICIT_TILE
+          )
+        ).toBe('0.00 units')
+        expect(
+          await watercoursesTradingSummaryPage.readBandGrid(MEDIUM)
+        ).toEqual({
+          headers: UNIT_CHANGE_COLUMNS,
+          rows: [['Ditches', '0.00']]
+        })
+        await expect(page.getByRole('main')).not.toContainText(INCOMPLETE)
+      })
+
+      // AC2. watercourse-proposed-encroachment-blank.gpkg: the default site
+      // with the Enhanced canal R006 and the Created ditch R004 Incomplete,
+      // each saved at 0 units, beside Complete ditches. Canals and Ditches are
+      // each listed once: Canals at −0.35, its baseline units with nothing yet
+      // delivered against them (0.35 on the default site), and Ditches at
+      // −6.05 (−5.52 there).
+      test('Incomplete watercourses are counted with the Complete ones of their type, and not marked', async ({
+        browser,
+        page,
+        watercoursesTradingSummaryPage
+      }) => {
+        const project =
+          await getWatercourseProposedEncroachmentBlankProject(browser)
+        await watercoursesTradingSummaryPage.open(project.id)
+
+        expect(await watercoursesTradingSummaryPage.bandNames()).toEqual([
+          MEDIUM,
+          LOW
+        ])
+        expect(
+          await watercoursesTradingSummaryPage.readBandGrid(MEDIUM)
+        ).toEqual({
+          headers: UNIT_CHANGE_COLUMNS,
+          rows: [
+            ['Canals', '-0.35'],
+            ['Ditches', '-6.05']
+          ]
+        })
+        expect(
+          await watercoursesTradingSummaryPage.bandTileValue(
+            MEDIUM,
+            MEDIUM_DEFICIT_TILE
+          )
+        ).toBe('-6.40 units')
+        await expectStatusTag(
+          watercoursesTradingSummaryPage.statusTag(MEDIUM),
+          STATUS_NOT_MET
+        )
+        await expect(page.getByRole('main')).not.toContainText(INCOMPLETE)
       })
     }
   )
