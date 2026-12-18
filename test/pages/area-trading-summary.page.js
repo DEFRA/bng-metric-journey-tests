@@ -1,6 +1,6 @@
 import { readTileValue } from '@utils/tile-value.js'
 import { tagIn, tile } from '@utils/unit-type-tiles.js'
-import { readTradingGrid } from '@utils/trading-grid.js'
+import { readBandNames, readTradingGrid } from '@utils/trading-grid.js'
 
 import { BasePage } from './base.page.js'
 import { AREA_HABITATS } from '@utils/unit-type-labels.js'
@@ -65,6 +65,11 @@ export class AreaTradingSummaryPage extends BasePage {
         has: this.page.getByRole('link', { name: AREA_HABITATS, exact: true })
       })
       .getByRole('listitem')
+  }
+
+  /** The band names in the Trading summary table, in rendered order. */
+  bandNames() {
+    return readBandNames(this.statusSection)
   }
 
   /** The status cell of a band's row in the Trading summary table. */

@@ -21,3 +21,21 @@ export async function readTradingGrid(table) {
   }
   return { headers: headers.map((header) => header.trim()), rows }
 }
+
+/**
+ * The band names in a trading summary's status table, in rendered order: the
+ * first cell of each body row of the table in `statusSection`.
+ *
+ * @param {import('@playwright/test').Locator} statusSection
+ * @returns {Promise<string[]>}
+ */
+export async function readBandNames(statusSection) {
+  const names = []
+  for (const row of await statusSection.getByRole('row').all()) {
+    const cells = await row.getByRole('cell').allInnerTexts()
+    if (cells.length > 0) {
+      names.push(cells[0].trim())
+    }
+  }
+  return names
+}

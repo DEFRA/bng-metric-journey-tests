@@ -80,6 +80,17 @@ Before a Post intervention upload, the tile keeps the inert "View trading rules"
 
 If a figure moves after a fixture regeneration, check that file first.
 
+**A band with no watercourses, and Incomplete watercourses (BMD-1263)** — added 2026-12-17. A band is listed only where the site has a watercourse of it with a habitat type, in the baseline or in post-intervention, Complete or Incomplete; an Incomplete watercourse counts at the units saved for it. The backend tests which watercourse types it lists on documents it builds itself (`enrich-post-intervention-watercourse-trading-rules.test.js`).
+
+| AC  | Test                                                                                         | Project                                          | Witnesses                                                                                              |
+| --- | -------------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| AC3 | a site with no Medium watercourse lists the Low band alone                                   | `getWatercoursesNoMediumProject`                 | status table `[Low]`; no Medium section; Low tiles 0.14 / 0.00 / 0.14, Met; grid Culvert 0.14          |
+| AC3 | a Medium band with no deficit reads "Met" and no Low band is listed (existing)               | `getTradingAllMetProject`                        | status table `[Medium]`; Low section absent                                                            |
+| AC1 | a band whose only watercourse is Incomplete is listed, with its habitat type and saved units | `getWatercoursesCreatedOnlyIncompleteProject`    | status table `[Medium]`, no tag; grid Ditches 0.00; the page nowhere reads "Incomplete"                |
+| AC2 | Incomplete watercourses are counted with the Complete ones of their type, and not marked     | `getWatercourseProposedEncroachmentBlankProject` | grid Canals −0.35, Ditches −6.05, each once; Medium −6.40 Not met; the page nowhere reads "Incomplete" |
+
+The AC1 file is `watercourses-created-only-incomplete.gpkg`: until BMD-1263 its page had an empty Trading summary table. Its band has no tag because the site has no baseline watercourses, so no verdict.
+
 **Deliberately not covered:**
 
 - The no-baseline redirect. It's the shared guard, not configured per page, and no trading page witnesses it yet. It's better as one test for all three trading pages.

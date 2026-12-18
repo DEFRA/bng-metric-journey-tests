@@ -3,7 +3,9 @@ import { STORAGE_STATE, skipInE2e } from '@utils/env.js'
 import {
   getAreaTradingDeficitProject,
   getDefaultSiteProject,
+  getHedgerowCreatedIncompleteProject,
   getHedgerowLowDeficitVeryLowProject,
+  getHedgerowsNoLowProject,
   getLowLossCoveredProject,
   getSmallSiteProject,
   getTradingAllMetProject,
@@ -40,6 +42,7 @@ import {
 } from '@utils/unit-type-labels.js'
 
 const E2E_SKIP_REASON = 'Requires stub auth — not available in e2e mode'
+const INCOMPLETE = 'Incomplete'
 
 const LOW_TILES = [
   LOW_NET_CHANGE_TILE,
@@ -625,6 +628,113 @@ test.describe('project-management', { tag: '@project-management' }, () => {
             `/projects/${project.id}/${HEDGEROWS_TRADING_SUMMARY_PATH}`
           )
         )
+      })
+    }
+  )
+
+  // ─── A band with no hedgerows, and Incomplete hedgerows (BMD-1263) ───────────
+  //
+  // A band is listed only where the site has a hedgerow of it with a habitat
+  // type, in the baseline or in post-intervention, Complete or Incomplete: the
+  // frontend renders that from a mocked figures list, and the backend tests
+  // which types it lists on documents it builds itself
+  // (enrich-post-intervention-hedgerow-trading-rules.test.js). Other tests
+  // here are the witnesses for a site with no Very low hedgerow ("the Very low
+  // band is not listed") and for one with no Medium hedgerow
+  // (trading-trade-down.gpkg). Figures are the backend's for the copies in
+  // test/example-files/service-template/, read on 2026-12-17.
+  test.describe(
+    'Hedgerows trading summary — a band with no hedgerows, and Incomplete hedgerows',
+    { tag: '@regression' },
+    () => {
+      test.use({ storageState: STORAGE_STATE })
+      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+
+      // AC3. hedgerows-no-low.gpkg is the default site without its Low
+      // hedgerows: its Medium ones gain 3.76 units and its Very low ones, both
+      // Created, 0.96.
+      test('a site with no Low hedgerow lists the Medium and Very low bands, and no Low one', async ({
+        browser,
+        hedgerowsTradingSummaryPage
+      }) => {
+        const project = await getHedgerowsNoLowProject(browser)
+        await hedgerowsTradingSummaryPage.open(project.id)
+
+        expect(await hedgerowsTradingSummaryPage.bandNames()).toEqual([
+          MEDIUM,
+          VERY_LOW
+        ])
+        // No Low heading, tiles or grid.
+        await expect(hedgerowsTradingSummaryPage.bandSection(LOW)).toHaveCount(
+          0
+        )
+        await expectStatusTag(
+          hedgerowsTradingSummaryPage.statusTag(MEDIUM),
+          STATUS_MET
+        )
+        await expectStatusTag(
+          hedgerowsTradingSummaryPage.statusTag(VERY_LOW),
+          STATUS_MET
+        )
+        expect(
+          await hedgerowsTradingSummaryPage.bandTileValue(
+            MEDIUM,
+            MEDIUM_DEFICIT_TILE
+          )
+        ).toBe('3.76 units')
+        // The Medium surplus still reaches Very low, through a Low band with
+        // no hedgerow of its own; the label stays as it is.
+        expect(
+          await hedgerowsTradingSummaryPage.bandTileValues(
+            VERY_LOW,
+            VERY_LOW_TILES
+          )
+        ).toEqual(['0.96 units', '3.76 units', '4.72 units'])
+        expect(
+          await hedgerowsTradingSummaryPage.readBandGrid(VERY_LOW)
+        ).toEqual({
+          headers: UNIT_CHANGE_COLUMNS,
+          rows: [
+            ['Non-native and ornamental hedgerow', '0.96'],
+            [TOTAL_UNIT_CHANGE, '0.96']
+          ]
+        })
+      })
+
+      // AC2. hedgerow-created-no-condition-or-timing.gpkg: HG015, Created as
+      // Native hedgerow with trees, is Incomplete, saved at 0 units, beside
+      // the site's Complete hedgerows of that type. The type is listed once,
+      // at 1.91 (the default site's 3.97 less what HG015 would have added),
+      // and nothing on the page says one of them is Incomplete.
+      test('an Incomplete hedgerow is counted with the Complete ones of its type, and not marked', async ({
+        browser,
+        page,
+        hedgerowsTradingSummaryPage
+      }) => {
+        const project = await getHedgerowCreatedIncompleteProject(browser)
+        await hedgerowsTradingSummaryPage.open(project.id)
+
+        expect(await hedgerowsTradingSummaryPage.bandNames()).toEqual([
+          MEDIUM,
+          LOW,
+          VERY_LOW
+        ])
+        const grid = await hedgerowsTradingSummaryPage.readBandGrid(MEDIUM)
+        expect(
+          grid.rows.filter(([type]) => type === 'Native hedgerow with trees')
+        ).toEqual([['Native hedgerow with trees', '1.91']])
+        expect(grid.rows.at(-1)).toEqual([TOTAL_UNIT_CHANGE, '1.70'])
+        expect(
+          await hedgerowsTradingSummaryPage.bandTileValue(
+            MEDIUM,
+            MEDIUM_DEFICIT_TILE
+          )
+        ).toBe('1.70 units')
+        await expectStatusTag(
+          hedgerowsTradingSummaryPage.statusTag(MEDIUM),
+          STATUS_MET
+        )
+        await expect(page.getByRole('main')).not.toContainText(INCOMPLETE)
       })
     }
   )

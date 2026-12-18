@@ -1,6 +1,6 @@
 {
   "description": "Each file here is a copy of a file in bng-metric-harness/example-files/service-template/ (source), built by the harness's corpus recipes or bng-library's generator; its README says how. Refresh them with npm run check:fixtures -- --sync, never by hand.",
-  "harnessCommit": "c512fd0492384eef6c2914f463f4aaa0bffa2713",
+  "harnessCommit": "dceaff34ef5bd4a101dfac6147bd5aad68bbac33",
   "files": [
     {
       "file": "small-site-baseline.gpkg",
@@ -583,6 +583,36 @@
       "source": "valid/every-orange-flag.gpkg",
       "sha256": "062499d2d538271feda653553d38340f74dfcef183b57df733f9ad096903e06b",
       "for": "The small site with Created and Enhanced post-intervention habitats raising every orange flag between them: one flag, two, three and none, and Retained habitats over a flagged baseline habitat, for the post-intervention details page's Flags panel (BMD-1133)"
+    },
+    {
+      "file": "area-habitats-no-medium.gpkg",
+      "source": "valid/area-habitats-no-medium.gpkg",
+      "sha256": "77d94805efee9ae4d18e02eaa3b09ae9094cefcedab487849857b7c8bb7ac47b",
+      "for": "The small site with no Medium area habitat in either stage (Low parcels and vertical area habitats, no trees): the area habitats trading summary lists the Low band and not the Medium one (BMD-1263 AC3)"
+    },
+    {
+      "file": "area-habitats-no-low.gpkg",
+      "source": "valid/area-habitats-no-low.gpkg",
+      "sha256": "89628e0eb63cd677ec79dee63570da2db6adb9fc67dfea0201e11ecb3eaf26c5",
+      "for": "The small site with no Low area habitat in either stage (Medium parcels and trees, no vertical area habitats): the area habitats trading summary lists the Medium band and not the Low one (BMD-1263 AC3)"
+    },
+    {
+      "file": "hedgerows-no-low.gpkg",
+      "source": "valid/hedgerows-no-low.gpkg",
+      "sha256": "9991b64c330d38c3aff67579596e2afa1b84b9c9739c36af99dc8a4465b49be4",
+      "for": "The default site with no Low hedgerow in either stage: the hedgerows trading summary lists the Medium and Very low bands and not the Low one (BMD-1263 AC3)"
+    },
+    {
+      "file": "watercourses-no-medium.gpkg",
+      "source": "valid/watercourses-no-medium.gpkg",
+      "sha256": "b2ca6da9057779ab47617a00d4956e0b9a85a5205c4daf93e200d4139d0373d3",
+      "for": "The default site with no Medium watercourse in either stage, and two Low culverts: the watercourses trading summary lists the Low band and not the Medium one (BMD-1263 AC3)"
+    },
+    {
+      "file": "watercourses-created-only-incomplete.gpkg",
+      "source": "incomplete/watercourses-created-only-incomplete.gpkg",
+      "sha256": "df68a8404964ac543086e52d64f101ea19cb13bbc338d3557e97654b1df625c9",
+      "for": "The created-only watercourse site with its one ditch, R004, saved Incomplete: the watercourses trading summary still lists the Medium band and Ditches in it, at the ditch's saved units (BMD-1263 AC1)"
     }
   ]
 }

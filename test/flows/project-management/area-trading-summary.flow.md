@@ -97,6 +97,19 @@ AC2 is worth its assertions: the 2026-10-01 manual run caught the area "Post int
 
 ---
 
+### A band with no habitats, and Incomplete habitats (BMD-1263)
+
+Added 2026-12-17. A band is listed only where the site has an area habitat of it with a habitat type, in the baseline or in post-intervention, Complete or Incomplete. An Incomplete habitat counts at the units saved for it, and one with no habitat type does not count. Hiding an empty band is what the page already did; counting Incomplete habitats is the backend's change. The frontend unit suite renders the page from a mocked figures list, and the backend tests which habitat types it lists on documents it builds itself (`enrich-post-intervention-area-trading-rules.test.js`). These tests are the witnesses from a real upload (describes "Area trading summary — a band with no habitats" and "— Incomplete habitats").
+
+| AC  | Test                                                                                | Fixture                                    | Witnesses                                                                                                               |
+| --- | ----------------------------------------------------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| AC3 | a site with no Medium area habitat lists the Low band alone                         | `area-habitats-no-medium.gpkg`             | status table `[Low]`; no Medium section (heading, tile, broad habitat grids); Low tiles −23.86 / 0.00 / −23.86, Not met |
+| AC3 | a site with no Low area habitat lists the Medium band alone                         | `area-habitats-no-low.gpkg`                | status table `[Medium]`; no Low section (heading, tiles, grid); Medium deficit −47.72, Not met                          |
+| AC2 | an Incomplete habitat is counted with the Complete ones of its type, and not marked | `area-created-no-condition-or-timing.gpkg` | Allotments listed once, 0.82 (5.81 on the default site); Low net change −5.81; the page nowhere reads "Incomplete"      |
+| AC4 | an Incomplete habitat with no habitat type is left out of the figures               | `tree-created-no-habitat-type.gpkg`        | Urban tree −0.70 (−0.54 on the default site, with the tree); Medium deficit −56.43                                      |
+
+Individual trees and vertical area habitats are area habitats: the no-Medium site has no tree, and the no-Low site no vertical area habitat. AC1, a band whose only habitat is Incomplete, is witnessed on the watercourses page. An Incomplete habitat is saved at 0 units, so it shows as its type listed, and not as a change to a figure.
+
 ## Fixtures
 
 | File                                                 | Shape                                                                                                                                                                      |

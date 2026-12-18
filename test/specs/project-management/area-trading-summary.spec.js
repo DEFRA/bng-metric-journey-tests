@@ -2,9 +2,13 @@ import { test, expect } from '@fixtures'
 import { STORAGE_STATE, skipInE2e } from '@utils/env.js'
 import { uploadFileHref } from '@utils/upload-file-navigation.js'
 import {
+  getAreaCreatedIncompleteProject,
+  getAreaHabitatsNoLowProject,
+  getAreaHabitatsNoMediumProject,
   getAreaTradingDeficitProject,
   getDefaultSiteProject,
-  getEveryVerticalRetentionProject
+  getEveryVerticalRetentionProject,
+  getTreeCreatedNoHabitatTypeProject
 } from '@utils/run-projects.js'
 import {
   AREA_HABITATS,
@@ -27,6 +31,7 @@ const E2E_SKIP_REASON = 'Requires stub auth — not available in e2e mode'
 const INTERTIDAL_HEADING = 'Intertidal sediment and Intertidal hard structures'
 const TOTAL_BROAD_HABITAT_CHANGE = 'Total broad habitat change'
 const TOTAL_ON_SITE_UNIT_CHANGE = 'Total on-site unit change'
+const INCOMPLETE = 'Incomplete'
 const IGGI_HABITAT_TYPE =
   'Artificial hard structures with integrated greening of grey infrastructure (IGGI)'
 // A unit change as the grid shows it, to 2 dp.
@@ -353,4 +358,164 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       }
     )
   })
+
+  // ─── A band with no habitats (BMD-1263 AC3) ──────────────────────────────────
+  //
+  // A band is listed only where the site has an area habitat of it with a
+  // habitat type, in the baseline or in post-intervention. The frontend renders
+  // that from a mocked figures list (area-trading-summary/controller.test.js)
+  // and the backend tests which habitat types it lists on documents it builds
+  // itself (enrich-post-intervention-area-trading-rules.test.js). These are the
+  // only witnesses, from a real upload, that a site with no habitat of a band
+  // shows no row, tile or grid for it. Individual trees and vertical area
+  // habitats are area habitats, so the no-Medium site has no tree and the
+  // no-Low site no vertical area habitat. Figures are the backend's for the
+  // copies in test/example-files/service-template/, read on 2026-12-17.
+  test.describe(
+    'Area trading summary — a band with no habitats',
+    { tag: '@regression' },
+    () => {
+      test.use({ storageState: STORAGE_STATE })
+      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+
+      // area-habitats-no-medium.gpkg: three Low parcels and three Low vertical
+      // area habitats. The Low crop H001 is replaced by a lower-scoring one,
+      // so the Low band is in deficit with nothing above it to carry down.
+      test('a site with no Medium area habitat lists the Low band alone', async ({
+        browser,
+        areaTradingSummaryPage
+      }) => {
+        const project = await getAreaHabitatsNoMediumProject(browser)
+        await areaTradingSummaryPage.open(project.id)
+
+        expect(await areaTradingSummaryPage.bandNames()).toEqual(['Low'])
+        // No Medium heading, tile or broad habitat grid, the merged
+        // intertidal one included: all are in the Medium section.
+        await expect(areaTradingSummaryPage.mediumSection).toHaveCount(0)
+        await expect(areaTradingSummaryPage.lowSection).toBeVisible()
+        await expectStatusTag(
+          areaTradingSummaryPage.statusTag('Low'),
+          STATUS_NOT_MET
+        )
+        expect(
+          await areaTradingSummaryPage.lowTileValue(LOW_TILES.netChange)
+        ).toBe('-23.86 units')
+        // The tile stays, at 0.00, though the site has no Medium band.
+        expect(
+          await areaTradingSummaryPage.lowTileValue(LOW_TILES.mediumSurplus)
+        ).toBe('0.00 units')
+        expect(
+          await areaTradingSummaryPage.lowTileValue(LOW_TILES.cumulativeSurplus)
+        ).toBe('-23.86 units')
+        await expectStatusTag(
+          areaTradingSummaryPage.lowTileTag(LOW_TILES.cumulativeSurplus),
+          STATUS_NOT_MET
+        )
+      })
+
+      // area-habitats-no-low.gpkg: three Medium parcels and the site's trees,
+      // with no vertical area habitat. The Cropland margin H001 is replaced by
+      // a lower-scoring one, so Cropland is in deficit.
+      test('a site with no Low area habitat lists the Medium band alone', async ({
+        browser,
+        areaTradingSummaryPage
+      }) => {
+        const project = await getAreaHabitatsNoLowProject(browser)
+        await areaTradingSummaryPage.open(project.id)
+
+        expect(await areaTradingSummaryPage.bandNames()).toEqual(['Medium'])
+        // No Low heading, tiles or grid.
+        await expect(areaTradingSummaryPage.lowSection).toHaveCount(0)
+        await expect(areaTradingSummaryPage.mediumSection).toBeVisible()
+        await expectStatusTag(
+          areaTradingSummaryPage.statusTag('Medium'),
+          STATUS_NOT_MET
+        )
+        expect(await areaTradingSummaryPage.mediumDeficitValue()).toBe(
+          '-47.72 units'
+        )
+        await expectStatusTag(
+          areaTradingSummaryPage.mediumDeficitTag(),
+          STATUS_NOT_MET
+        )
+        await expect(
+          areaTradingSummaryPage.broadHabitatHeading('Cropland')
+        ).toBeVisible()
+      })
+    }
+  )
+
+  // ─── Incomplete habitats (BMD-1263 AC2, AC4) ─────────────────────────────────
+  //
+  // An Incomplete habitat with a habitat type counts like a Complete one, at
+  // the units saved for it; one with no habitat type does not count. Both
+  // files are the default site with one Created habitat changed, so each
+  // figure here is read against the default site's: Allotments 5.81 and Urban
+  // tree −0.54. Figures read on 2026-12-17.
+  test.describe(
+    'Area trading summary — Incomplete habitats',
+    { tag: '@regression' },
+    () => {
+      test.use({ storageState: STORAGE_STATE })
+      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+
+      // area-created-no-condition-or-timing.gpkg: H005, Created as Allotments,
+      // is Incomplete, saved at 0 units, beside the site's Complete
+      // Allotments. The type is listed once, for both, and nothing on the
+      // page says one of them is Incomplete.
+      test('an Incomplete habitat is counted with the Complete ones of its type, and not marked', async ({
+        browser,
+        page,
+        areaTradingSummaryPage
+      }) => {
+        const project = await getAreaCreatedIncompleteProject(browser)
+        await areaTradingSummaryPage.open(project.id)
+
+        expect(await areaTradingSummaryPage.bandNames()).toEqual([
+          'Medium',
+          'Low'
+        ])
+        const grid = await areaTradingSummaryPage.readGridContaining(
+          areaTradingSummaryPage.lowSection,
+          'Allotments'
+        )
+        expect(
+          grid.rows.filter(([, habitatType]) => habitatType === 'Allotments')
+        ).toEqual([['Urban', 'Allotments', '0.82']])
+        expect(grid.rows.at(-1)).toEqual([
+          TOTAL_ON_SITE_UNIT_CHANGE,
+          '',
+          '-5.81'
+        ])
+        expect(
+          await areaTradingSummaryPage.lowTileValue(LOW_TILES.netChange)
+        ).toBe('-5.81 units')
+        await expect(page.getByRole('main')).not.toContainText(INCOMPLETE)
+      })
+
+      // tree-created-no-habitat-type.gpkg: T005, a newly planted tree, has no
+      // habitat type. Its units are in no figure: Urban tree reads the
+      // default site's −0.54 less the 0.16 the tree would have added.
+      test('an Incomplete habitat with no habitat type is left out of the figures', async ({
+        browser,
+        areaTradingSummaryPage
+      }) => {
+        const project = await getTreeCreatedNoHabitatTypeProject(browser)
+        await areaTradingSummaryPage.open(project.id)
+
+        const grid = await areaTradingSummaryPage.readGridContaining(
+          areaTradingSummaryPage.mediumSection,
+          'Urban tree'
+        )
+        expect(grid.rows).toEqual([
+          ['Rural tree', '-0.39'],
+          ['Urban tree', '-0.70'],
+          [TOTAL_BROAD_HABITAT_CHANGE, '-1.10']
+        ])
+        expect(await areaTradingSummaryPage.mediumDeficitValue()).toBe(
+          '-56.43 units'
+        )
+      })
+    }
+  )
 })
