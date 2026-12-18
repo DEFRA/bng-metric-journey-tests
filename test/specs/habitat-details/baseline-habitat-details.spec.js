@@ -18,7 +18,11 @@ import {
   buildPostInterventionOnlyProject
 } from '@utils/summary-projects.js'
 import { gridRefName } from '@utils/habitat-ref-display.js'
-import { FLAG7_TEXT, FLAG10_TEXT } from '@utils/orange-flag-texts.js'
+import {
+  FLAG7_TEXT,
+  FLAG10_TEXT,
+  FLAG11_TEXT
+} from '@utils/orange-flag-texts.js'
 import { openPiTabFor, piPageUrl } from '@utils/post-intervention-grid.js'
 import { UNITS_TWO_DP_PATTERN } from '@pages/post-intervention-habitat-details.page.js'
 import { STATUS_COMPLETE, STATUS_INCOMPLETE } from '@utils/unit-type-labels.js'
@@ -3502,6 +3506,30 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         await expect(baselineHabitatDetailsPage.flagsPanelControls).toHaveCount(
           0
         )
+        await expectPanelBetweenHeadingAndDetails(baselineHabitatDetailsPage)
+      }
+    )
+
+    // BMD-1244 AC7. FLAG11 (Check lengths) rests on the post-intervention
+    // lengths linked to a baseline watercourse, so it needs both stages. The
+    // default site's R006, a 128.6 m canal wholly enhanced onto a 143.9 m
+    // route, is the story's worked example, and has no other flag.
+    test(
+      'shows the Check lengths flag on a baseline watercourse wholly enhanced to a longer length',
+      { tag: '@regression' },
+      async ({ browser, baselineHabitatDetailsPage, page }) => {
+        const { id: projectId } = await getDefaultSiteProject(browser)
+        await openBaselineDetailsFromGrid(
+          page,
+          projectId,
+          'watercourse',
+          'R006'
+        )
+
+        await expect(baselineHabitatDetailsPage.flagsHeading).toBeVisible()
+        await expect(baselineHabitatDetailsPage.flagItems).toHaveText([
+          FLAG11_TEXT
+        ])
         await expectPanelBetweenHeadingAndDetails(baselineHabitatDetailsPage)
       }
     )
