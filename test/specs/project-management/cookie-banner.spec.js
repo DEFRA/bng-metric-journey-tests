@@ -1,5 +1,6 @@
 import { test, expect } from '@fixtures'
 import { STORAGE_STATE, skipInE2e } from '@utils/env.js'
+import { COOKIES_PATH, SAVED_MESSAGE } from '@pages/cookies.page.js'
 
 // BMD-568 cookie banner. See test/flows/project-management/cookie-banner.flow.md.
 //
@@ -142,20 +143,63 @@ test.describe('project-management', { tag: '@project-management' }, () => {
     test(
       'View cookies opens the Cookies page, with no banner and no choice saved',
       { tag: '@regression' },
-      async ({ cookieBannerPage, defineProjectNamePage, page }) => {
+      async ({
+        cookieBannerPage,
+        cookiesPage,
+        defineProjectNamePage,
+        page
+      }) => {
         await defineProjectNamePage.open()
 
         await cookieBannerPage.viewCookiesLink.click()
 
         await expect(page).toHaveURL(/\/cookies$/)
-        await expect(
-          page.getByRole('heading', {
-            level: 1,
-            name: 'Cookies on ‘Calculate biodiversity net gain’'
-          })
-        ).toBeVisible()
+        await expect(cookiesPage.heading).toBeVisible()
         await expect(cookieBannerPage.banner).toHaveCount(0)
         expect(await cookieBannerPage.savedChoice()).toBeNull()
+      }
+    )
+
+    // BMD-1145. Sole witness for the browser-sent Referer reaching the Cookies
+    // page's "Go back to the page you were looking at" link: the frontend's
+    // tests (src/server/cookies/controller.test.js "links back to the page in
+    // the service the cookies page was opened from") write the Referer header
+    // by hand, so a Referrer-Policy that stopped the browser sending it, or a
+    // form that lost the hidden returnUrl, would pass them and drop the link.
+    test(
+      'the Cookies footer link opens the Cookies page with the saved choice, and saving goes back to the page the user was on',
+      { tag: '@regression' },
+      async ({
+        cookieBannerPage,
+        cookiesPage,
+        defineProjectNamePage,
+        layoutPage,
+        page
+      }) => {
+        await defineProjectNamePage.open()
+        await cookieBannerPage.accept()
+        await expect(cookieBannerPage.confirmation('accepted')).toBeVisible()
+        await cookieBannerPage.addAnalyticsCookies()
+
+        await layoutPage.cookiesLink.click()
+
+        await expect(page).toHaveURL(new RegExp(`${COOKIES_PATH}$`))
+        expect(page.context().pages()).toHaveLength(1)
+        await expect(cookiesPage.heading).toBeVisible()
+        await expect(cookieBannerPage.banner).toHaveCount(0)
+        await expect(cookiesPage.yesRadio).toBeChecked()
+
+        await cookiesPage.save('no')
+
+        await expect(cookiesPage.successBanner).toContainText(SAVED_MESSAGE)
+        await expect(cookiesPage.noRadio).toBeChecked()
+        await expectSavedChoice(cookieBannerPage, 'no')
+        expect(await cookieBannerPage.analyticsCookieNames()).toEqual([])
+
+        await cookiesPage.goBackLink.click()
+
+        await expect(page).toHaveURL(new RegExp(`${PROJECT_NAME_PATH}$`))
+        await expect(cookieBannerPage.banner).toHaveCount(0)
       }
     )
 

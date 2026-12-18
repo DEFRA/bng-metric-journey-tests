@@ -2,6 +2,7 @@ import { test as base, expect } from '@playwright/test'
 import { HomePage } from '@pages/home.page.js'
 import { LayoutPage } from '@pages/layout.page.js'
 import { CookieBannerPage } from '@pages/cookie-banner.page.js'
+import { CookiesPage } from '@pages/cookies.page.js'
 import { ProjectDashboardPage } from '@pages/project-dashboard.page.js'
 import { DefineProjectNamePage } from '@pages/define-project-name.page.js'
 import { ChangeProjectNamePage } from '@pages/change-project-name.page.js'
@@ -45,6 +46,9 @@ export const test = base.extend({
   },
   cookieBannerPage: async ({ page }, use) => {
     await use(new CookieBannerPage(page))
+  },
+  cookiesPage: async ({ page }, use) => {
+    await use(new CookiesPage(page))
   },
   projectDashboardPage: async ({ page }, use) => {
     await use(new ProjectDashboardPage(page))
