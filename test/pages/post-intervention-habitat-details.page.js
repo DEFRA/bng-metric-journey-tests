@@ -239,6 +239,14 @@ export class PostInterventionHabitatDetailsPage extends BaselineHabitatDetailsPa
     this.delayYearsSelect = page.getByLabel(
       'Delay in starting habitat creation (years)'
     )
+    // An Enhanced feature's timing, named for an enhancement rather than a
+    // creation.
+    this.enhancedAdvanceYearsSelect = page.getByLabel(
+      'Habitat enhanced in advance (years)'
+    )
+    this.enhancedDelayYearsSelect = page.getByLabel(
+      'Delay in starting habitat enhancement (years)'
+    )
     this.distinctivenessMultiplierKey = page.getByText(
       'Distinctiveness (multiplier)',
       { exact: true }

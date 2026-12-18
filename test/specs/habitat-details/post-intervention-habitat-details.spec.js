@@ -744,6 +744,15 @@ const SERVICE_TEMPLATE_RURAL_TREE_SAVE = {
   condition: 'Poor',
   units: '0.05'
 }
+// BMD-1243: the default site's Enhanced tree T001, a Small Urban tree enhanced
+// from Poor to Good, switched to a Rural tree. Urban and rural trees are
+// priced alike, so its units stay as they are, and move to the Rural tree
+// line of the trading summary.
+const SERVICE_TEMPLATE_ENHANCED_TREE_SWITCH = {
+  ref: 'T001',
+  treeSize: 'Small',
+  condition: 'Good'
+}
 // What the page shows for a value it cannot work out, such as a Created
 // tree's size and units with no size class (BMD-1129 AC2).
 const NO_DATA = 'No data'
@@ -2367,6 +2376,93 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         await openPiFeatureDetails(page, projectId, 'area', ref)
         await details.assertFixedTreeBroadHabitat(TREE_HABITAT_TYPES)
         await expect(details.habitatTypeSelect).toHaveValue(RURAL_TREE)
+      }
+    )
+
+    // BMD-1243 AC2 and AC3. The Metric lets an Enhanced tree switch between
+    // Urban tree and Rural tree. Choosing the other type resets only the
+    // target condition, to the same better conditions, and changes nothing
+    // else on the page until Save. The save keeps the tree's units, as urban
+    // and rural trees are priced alike, and moves them from the Urban tree
+    // line of the trading summary to the Rural tree line. The trading lines
+    // are read before and after, so the T005 save above may run first.
+    test(
+      'switching an Enhanced tree to a Rural tree resets only its target condition, and saving moves its units to the Rural tree line',
+      { tag: '@regression' },
+      async ({
+        page,
+        postInterventionHabitatDetailsPage: details,
+        areaTradingSummaryPage
+      }) => {
+        const { ref, treeSize, condition } =
+          SERVICE_TEMPLATE_ENHANCED_TREE_SWITCH
+        const treeLines = async () => {
+          await areaTradingSummaryPage.open(projectId)
+          const grid = await areaTradingSummaryPage.readGridContaining(
+            areaTradingSummaryPage.mediumSection,
+            URBAN_TREE
+          )
+          return Object.fromEntries(
+            grid.rows.map(([habitatType, units]) => [
+              habitatType,
+              Number(units)
+            ])
+          )
+        }
+        const linesBefore = await treeLines()
+        const rowBefore = await areaRowByRef(page, projectId, ref)
+        await openPiFeatureDetails(page, projectId, 'area', ref)
+        await expect(details.habitatTypeSelect).toHaveValue(URBAN_TREE)
+        const conditions = await details.optionTexts(
+          details.targetConditionSelect
+        )
+        const unchanged = [
+          details.strategicSignificanceSelect,
+          details.enhancedAdvanceYearsSelect,
+          details.enhancedDelayYearsSelect
+        ]
+        const valuesBefore = await Promise.all(
+          unchanged.map((select) => select.inputValue())
+        )
+        const unitsBefore = await details.habitatUnitsText()
+
+        await details.habitatTypeSelect.selectOption(RURAL_TREE)
+
+        await expect(details.habitatTypeSelect).toHaveValue(RURAL_TREE)
+        await expect(details.targetConditionSelect).toHaveValue('')
+        expect(
+          await details.optionTexts(details.targetConditionSelect)
+        ).toEqual(conditions)
+        await details.assertFixedTreeBroadHabitat(TREE_HABITAT_TYPES)
+        await expect(details.lockedValue('Tree size')).toHaveText(treeSize)
+        for (const [i, select] of unchanged.entries()) {
+          await expect(select).toHaveValue(valuesBefore[i])
+        }
+        expect(await details.habitatUnitsText()).toBe(unitsBefore)
+
+        await details.targetConditionSelect.selectOption(condition)
+        await details.saveButton.click()
+
+        await expectOnPiPage(page, projectId, 'area')
+        expect(await areaRowByRef(page, projectId, ref)).toMatchObject({
+          Status: STATUS_COMPLETE,
+          Units: rowBefore.Units,
+          'Broad habitat': INDIVIDUAL_TREES,
+          'Habitat type': RURAL_TREE,
+          'Target condition': rowBefore['Target condition']
+        })
+        const linesAfter = await treeLines()
+        const moved = Number(rowBefore.Units)
+        expect(
+          Math.abs(linesAfter[RURAL_TREE] - linesBefore[RURAL_TREE] - moved)
+        ).toBeLessThanOrEqual(UNITS_DIFFERENCE_TOLERANCE)
+        expect(
+          Math.abs(linesBefore[URBAN_TREE] - linesAfter[URBAN_TREE] - moved)
+        ).toBeLessThanOrEqual(UNITS_DIFFERENCE_TOLERANCE)
+
+        await openPiFeatureDetails(page, projectId, 'area', ref)
+        await expect(details.habitatTypeSelect).toHaveValue(RURAL_TREE)
+        await expect(details.lockedValue('Tree size')).toHaveText(treeSize)
       }
     )
   })
