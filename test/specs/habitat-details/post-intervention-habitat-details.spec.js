@@ -19,7 +19,10 @@ import {
   piPageUrl
 } from '@utils/post-intervention-grid.js'
 import { UNITS_TWO_DP_PATTERN } from '@pages/post-intervention-habitat-details.page.js'
-import { TREE_SIZE_OPTION_TEXTS } from '@pages/baseline-habitat-details.page.js'
+import {
+  TREE_SIZE_OPTION_TEXTS,
+  treeSizeText
+} from '@pages/baseline-habitat-details.page.js'
 import {
   UNITS_DIFFERENCE_TOLERANCE,
   hectares,
@@ -718,7 +721,8 @@ const SERVICE_TEMPLATE_CREATED_TREE = {
 // and so is its Enhanced tree T001 (Urban tree), which the Metric lets switch
 // between them (BMD-1243). BMD-1129: T005 was planted
 // Large, so its Tree size dropdown shows it; T001's baseline tree is Small,
-// shown as text, as an Enhanced tree keeps its baseline size.
+// shown as text with its area per tree, as an Enhanced tree keeps its baseline
+// size.
 const INDIVIDUAL_TREES = 'Individual trees'
 const RURAL_TREE = 'Rural tree'
 const URBAN_TREE = 'Urban tree'
@@ -1941,7 +1945,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         ])
         await expect(details.stackedValues).toHaveText([
           RETAINED,
-          'Very large',
+          treeSizeText('Very large'),
           /^\d+(\.\d+)?$/,
           row['Broad habitat'],
           row['Habitat type'],
@@ -2669,7 +2673,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
             ).toEqual(TREE_SIZE_OPTION_TEXTS)
           } else {
             await expect(details.lockedValue('Tree size'), ref).toHaveText(
-              treeSize
+              treeSizeText(treeSize)
             )
             await expect(details.treeSizeSelect, ref).toHaveCount(0)
           }

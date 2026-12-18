@@ -331,7 +331,8 @@ Every GET step below shares this contract, so it is stated once rather than repe
   **Supporting information** (BMD-1187). Then the "View baseline details" link, the bordered **"Habitat units delivered"** row, and
   **Save** and **Cancel** (Step 12). There is **no "Units in this habitat" row** (replaced by the
   units summary row) and no trading-rules row. An individual tree (BMD-1172) adds **Tree size** between
-  Intervention and Size (BMD-1129 AC7, frontend PR#600); a BNG Service template tree has no Count, so
+  Intervention and Size (BMD-1129 AC7, frontend PR#600), as text with its area per tree, e.g.
+  Very large (0.0765) (BMD-1117 PO review, frontend PR#630); a BNG Service template tree has no Count, so
   there is no Number of trees. A Retained tree has the "View baseline details" link (BMD-1218); journey checks in
   `post-intervention-habitat-details.spec.js` › _a Retained individual tree renders the area details page with its tree rows_. Size uses `formatAreaHectaresValue`
   (10 significant figures, **no `ha` suffix** — the label carries the unit). Broad habitat
@@ -453,7 +454,9 @@ type`, `Choose target condition`, `Choose strategic significance`, `Choose advan
     Very large (0.0765), the area per tree in hectares, with the saved size chosen. Changing
     it changes nothing else on the page: no other dropdown resets, and Size, units and the
     derived values wait for Save. An Enhanced tree shows its baseline tree's size as
-    read-only text (the backend refuses a new size with `FEATURE_NOT_EDITABLE`).
+    read-only text with its area per tree, e.g. Small (0.0041), as the dropdown shows it
+    (BMD-1117 PO review, frontend PR#630; the backend refuses a new size with
+    `FEATURE_NOT_EDITABLE`).
     **On Save** (`PUT /projects/{id}/post-intervention/trees/{featureId}`, `treeSize`): a new
     size re-prices the tree at that size's area and saves it Complete, moving the Created
     size and units totals; the default option saves `treeSize: null`, the tree Incomplete

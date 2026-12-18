@@ -11,6 +11,12 @@ export const TREE_SIZE_OPTION_TEXTS = [
   'Very large (0.0765)'
 ]
 
+// A size class as the details pages show it, read-only or as the dropdown's
+// option: with its area per tree in hectares (BMD-1117 PO review), e.g.
+// 'Small' -> 'Small (0.0041)'.
+export const treeSizeText = (size) =>
+  TREE_SIZE_OPTION_TEXTS.find((text) => text.startsWith(`${size} (`))
+
 export class BaselineHabitatDetailsPage extends BasePage {
   constructor(page) {
     super(page)
