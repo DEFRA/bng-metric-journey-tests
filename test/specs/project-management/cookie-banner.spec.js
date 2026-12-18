@@ -17,6 +17,11 @@ const PROJECT_NAME_PATH = '/project-name'
 const CURRENT_VERSION = '1'
 const DAY_SECONDS = 24 * 60 * 60
 
+// One worker, in order: every test shares the stub user's server-side session,
+// and the no-JavaScript confirmation is a one-off flash in it, which any other
+// test's page load with a saved choice would take.
+test.describe.configure({ mode: 'default' })
+
 async function expectSavedChoice(cookieBannerPage, analytics) {
   expect(await cookieBannerPage.savedChoice()).toEqual({
     analytics,

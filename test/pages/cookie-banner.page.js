@@ -86,7 +86,7 @@ export class CookieBannerPage extends BasePage {
 
   /** True while the document marked by markPage() has not been reloaded. */
   async isSamePage() {
-    return this.page.evaluate((key) => window[key] === true, PAGE_MARKER)
+    return this.page.evaluate((key) => Boolean(window[key]), PAGE_MARKER)
   }
 
   async cookies() {
