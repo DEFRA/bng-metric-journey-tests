@@ -9,7 +9,8 @@ import { setupProject } from '@utils/project-helpers.js'
 import { AreaBaselinePage } from '@pages/area-baseline.page.js'
 import {
   BaselineHabitatDetailsPage,
-  TREE_SIZE_OPTION_TEXTS
+  TREE_SIZE_OPTION_TEXTS,
+  treeSizeText
 } from '@pages/baseline-habitat-details.page.js'
 import { HedgerowsBaselinePage } from '@pages/hedgerows-baseline.page.js'
 import { WatercoursesBaselinePage } from '@pages/watercourses-baseline.page.js'
@@ -189,15 +190,16 @@ const SERVICE_TEMPLATE_LOCKED_PARENTS = [
     },
     comment: 'Grazed by sheep'
   },
-  // BMD-1117 AC6: a locked tree shows its size class as text, between its
-  // reference and its size. Its broad habitat and type are fixed (BMD-1172).
+  // BMD-1117 AC6: a locked tree shows its size class as text, with its area
+  // per tree as the dropdown shows it (PO review), between its reference and
+  // its size. Its broad habitat and type are fixed (BMD-1172).
   {
     type: 'area',
     ref: 'T010',
     heading: 'Habitat T010',
     size: 'Size (hectares)',
     values: {
-      'Tree size': 'Very large',
+      'Tree size': treeSizeText('Very large'),
       'Broad habitat': 'Individual trees',
       'Habitat type': 'Rural tree',
       Condition: 'Moderate'
