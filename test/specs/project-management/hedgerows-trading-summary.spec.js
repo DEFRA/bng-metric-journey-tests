@@ -11,6 +11,8 @@ import {
   getTradingAllMetProject,
   getVeryLowHedgerowLostProject
 } from '@utils/run-projects.js'
+import { HEDGEROWS_NO_LOW } from '@utils/service-template-files.js'
+import { buildPostInterventionOnlyProject } from '@utils/summary-projects.js'
 import { uploadFileHref } from '@utils/upload-file-navigation.js'
 import {
   expectStatusTag,
@@ -43,6 +45,9 @@ import {
 
 const E2E_SKIP_REASON = 'Requires stub auth — not available in e2e mode'
 const INCOMPLETE = 'Incomplete'
+const CREATED = 'Created'
+// An upload of its own, then two saves.
+const EDIT_TEST_TIMEOUT = 180_000
 
 const LOW_TILES = [
   LOW_NET_CHANGE_TILE,
@@ -178,6 +183,10 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           MEDIUM,
           LOW
         ])
+        // BMD-1263 AC3: nor any heading, tile or grid.
+        await expect(
+          hedgerowsTradingSummaryPage.bandSection(VERY_LOW)
+        ).toHaveCount(0)
       })
 
       // harness trading-rules/lower-deficit-covered-from-above: the Low
@@ -496,6 +505,10 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           LOW,
           VERY_LOW
         ])
+        // BMD-1263 AC3: no Medium heading, tile or grid either.
+        await expect(
+          hedgerowsTradingSummaryPage.bandSection(MEDIUM)
+        ).toHaveCount(0)
         expect(
           await hedgerowsTradingSummaryPage.bandTileValue(
             LOW,
@@ -735,6 +748,81 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           STATUS_MET
         )
         await expect(page.getByRole('main')).not.toContainText(INCOMPLETE)
+      })
+
+      // AC1 and AC4. hedgerows-no-low.gpkg lists no Low band until its Created
+      // HG015 becomes a Native hedgerow with no target condition: Incomplete,
+      // saved at 0 units, and the only hedgerow of the Low band. With its
+      // habitat type cleared it cannot be grouped, so the band goes again.
+      //
+      // Sole witness, for hedgerows, that an Incomplete hedgerow is counted at
+      // all: the test above renders the same page whether it is or not, as its
+      // type is listed for Complete hedgerows. The rule is tested on built
+      // documents in the backend's
+      // enrich-post-intervention-hedgerow-trading-rules.test.js; none of its
+      // integration tests saves an Incomplete hedgerow and reads the trading
+      // figures. Deleting this leaves no test that a real one reaches the page.
+      test('an Incomplete hedgerow brings its band onto the page, and clearing its habitat type takes the band away', async ({
+        browser,
+        page,
+        hedgerowsTradingSummaryPage: trading,
+        hedgerowsPostInterventionPage: hedgerowsPage,
+        postInterventionHabitatDetailsPage: details
+      }) => {
+        test.setTimeout(EDIT_TEST_TIMEOUT)
+        // Not the shared project of the no-Low test, as this one edits it.
+        const project = await buildPostInterventionOnlyProject(
+          browser,
+          HEDGEROWS_NO_LOW
+        )
+        const ref = 'HG015'
+        const openHedgerow = async () => {
+          await trading.navLink(POST_INTERVENTION_NAV_CHILD).click()
+          await hedgerowsPage.tab(CREATED).click()
+          await hedgerowsPage.refLink(CREATED, ref).click()
+        }
+        const saveIncompleteAndOpenTrading = async () => {
+          await details.saveButton.click()
+          await expect(hedgerowsPage.heading).toBeVisible()
+          await hedgerowsPage.tab(CREATED).click()
+          expect(await hedgerowsPage.rowByRef(CREATED, ref)).toMatchObject({
+            Status: INCOMPLETE
+          })
+          await hedgerowsPage.navLink(TRADING_RULES_NAV_CHILD).click()
+          await expect(trading.heading).toBeVisible()
+        }
+        await trading.open(project.id)
+        expect(await trading.bandNames()).toEqual([MEDIUM, VERY_LOW])
+
+        await openHedgerow()
+        await details.habitatTypeSelect.selectOption('Native hedgerow')
+        await details.targetConditionSelect.selectOption('')
+        await saveIncompleteAndOpenTrading()
+
+        expect(await trading.bandNames()).toEqual([MEDIUM, LOW, VERY_LOW])
+        await expectStatusTag(trading.statusTag(LOW), STATUS_MET)
+        // The Medium band's 3.76 less the 2.06 HG015 gave it when it was a
+        // Complete Native hedgerow with trees.
+        expect(await trading.bandTileValues(LOW, LOW_TILES)).toEqual([
+          '0.00 units',
+          '1.70 units',
+          '1.70 units'
+        ])
+        expect(await trading.readBandGrid(LOW)).toEqual({
+          headers: UNIT_CHANGE_COLUMNS,
+          rows: [
+            ['Native hedgerow', '0.00'],
+            [TOTAL_UNIT_CHANGE, '0.00']
+          ]
+        })
+        await expect(page.getByRole('main')).not.toContainText(INCOMPLETE)
+
+        await openHedgerow()
+        await details.habitatTypeSelect.selectOption('')
+        await saveIncompleteAndOpenTrading()
+
+        expect(await trading.bandNames()).toEqual([MEDIUM, VERY_LOW])
+        await expect(trading.bandSection(LOW)).toHaveCount(0)
       })
     }
   )

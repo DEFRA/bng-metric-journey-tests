@@ -10,6 +10,8 @@ import {
   getEveryVerticalRetentionProject,
   getTreeCreatedNoHabitatTypeProject
 } from '@utils/run-projects.js'
+import { AREA_HABITATS_NO_MEDIUM } from '@utils/service-template-files.js'
+import { buildPostInterventionOnlyProject } from '@utils/summary-projects.js'
 import {
   AREA_HABITATS,
   BASELINE_NAV_CHILD,
@@ -32,6 +34,9 @@ const INTERTIDAL_HEADING = 'Intertidal sediment and Intertidal hard structures'
 const TOTAL_BROAD_HABITAT_CHANGE = 'Total broad habitat change'
 const TOTAL_ON_SITE_UNIT_CHANGE = 'Total on-site unit change'
 const INCOMPLETE = 'Incomplete'
+const CREATED = 'Created'
+// An upload of its own, then two saves.
+const EDIT_TEST_TIMEOUT = 180_000
 const IGGI_HABITAT_TYPE =
   'Artificial hard structures with integrated greening of grey infrastructure (IGGI)'
 // A unit change as the grid shows it, to 2 dp.
@@ -445,13 +450,13 @@ test.describe('project-management', { tag: '@project-management' }, () => {
     }
   )
 
-  // ─── Incomplete habitats (BMD-1263 AC2, AC4) ─────────────────────────────────
+  // ─── Incomplete habitats (BMD-1263 AC1, AC2, AC4) ────────────────────────────
   //
   // An Incomplete habitat with a habitat type counts like a Complete one, at
-  // the units saved for it; one with no habitat type does not count. Both
-  // files are the default site with one Created habitat changed, so each
-  // figure here is read against the default site's: Allotments 5.81 and Urban
-  // tree −0.54. Figures read on 2026-12-17.
+  // the units saved for it; one with no habitat type does not count. The files
+  // of the first two tests are the default site with one Created habitat
+  // changed, so each figure there is read against the default site's:
+  // Allotments 5.81 and Urban tree −0.54. Figures read on 2026-12-17.
   test.describe(
     'Area trading summary — Incomplete habitats',
     { tag: '@regression' },
@@ -515,6 +520,80 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         expect(await areaTradingSummaryPage.mediumDeficitValue()).toBe(
           '-56.43 units'
         )
+      })
+
+      // AC1 and AC4. area-habitats-no-medium.gpkg lists the Low band alone
+      // until its Created H001 becomes a Medium grassland with no target
+      // condition: Incomplete, saved at 0 units, and the only habitat of the
+      // Medium band. With its habitat type cleared it cannot be grouped, so
+      // the band goes again.
+      //
+      // Sole witness, for area habitats, that an Incomplete habitat is counted
+      // at all: in the tests above the same page renders whether it is or not,
+      // as its type is listed for Complete habitats or it has none. The rule
+      // is tested on built documents in the backend's
+      // enrich-post-intervention-area-trading-rules.test.js and
+      // post-intervention-area-edit.test.js; none of its integration tests
+      // saves an Incomplete habitat and reads the trading figures. Deleting
+      // this leaves no test that a real one reaches the page.
+      test('an Incomplete habitat brings its band onto the page, and clearing its habitat type takes the band away', async ({
+        browser,
+        page,
+        areaTradingSummaryPage: trading,
+        areaPostInterventionPage: areaPage,
+        postInterventionHabitatDetailsPage: details
+      }) => {
+        test.setTimeout(EDIT_TEST_TIMEOUT)
+        // Not the shared project of the no-Medium test, as this one edits it.
+        const project = await buildPostInterventionOnlyProject(
+          browser,
+          AREA_HABITATS_NO_MEDIUM
+        )
+        const ref = 'H001'
+        const openHabitat = async () => {
+          await trading.navLink(POST_INTERVENTION_NAV_CHILD).click()
+          await areaPage.tab(CREATED).click()
+          await areaPage.refLink(CREATED, ref).click()
+        }
+        const saveIncompleteAndOpenTrading = async () => {
+          await details.saveButton.click()
+          await expect(areaPage.heading).toBeVisible()
+          await areaPage.tab(CREATED).click()
+          expect(await areaPage.rowByRef(CREATED, ref)).toMatchObject({
+            Status: INCOMPLETE
+          })
+          await areaPage.navLink(TRADING_RULES_NAV_CHILD).click()
+          await expect(trading.heading).toBeVisible()
+        }
+        await trading.open(project.id)
+        expect(await trading.bandNames()).toEqual(['Low'])
+
+        await openHabitat()
+        await details.broadHabitatSelect.selectOption('Grassland')
+        await details.habitatTypeSelect.selectOption('Other neutral grassland')
+        await details.targetConditionSelect.selectOption('')
+        await saveIncompleteAndOpenTrading()
+
+        expect(await trading.bandNames()).toEqual(['Medium', 'Low'])
+        await expectStatusTag(trading.statusTag('Medium'), STATUS_MET)
+        expect(await trading.mediumDeficitValue()).toBe('0.00 units')
+        await expect(trading.broadHabitatHeading('Grassland')).toBeVisible()
+        const grid = await trading.readGridContaining(
+          trading.mediumSection,
+          'Other neutral grassland'
+        )
+        expect(grid.rows).toEqual([
+          ['Other neutral grassland', '0.00'],
+          [TOTAL_BROAD_HABITAT_CHANGE, '0.00']
+        ])
+        await expect(page.getByRole('main')).not.toContainText(INCOMPLETE)
+
+        await openHabitat()
+        await details.habitatTypeSelect.selectOption('')
+        await saveIncompleteAndOpenTrading()
+
+        expect(await trading.bandNames()).toEqual(['Low'])
+        await expect(trading.mediumSection).toHaveCount(0)
       })
     }
   )
