@@ -162,7 +162,9 @@ Backend counterpart: `../bng-metric-backend/integration-tests/service-template-c
 level; it never renders, so the tab-level consequence needs a journey witness. The journey test
 (`upload-post-intervention.spec.js` › _re-uploading replaces the post-intervention habitats and
 re-derives the baseline from the new file_) uploads `default-site.gpkg`, then `small-site.gpkg`,
-and checks HG010 leaves both the post-intervention document and the baseline.
+and checks HG010 leaves both the post-intervention document and the baseline. It also checks
+that the Check lengths flag (BMD-1244 AC5) is on Baseline R006 only after the first file and on
+Baseline R005 only after the second.
 
 ---
 

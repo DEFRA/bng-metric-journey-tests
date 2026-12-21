@@ -54,6 +54,7 @@ import {
   UNENHANCEABLE_WATERCOURSE,
   WATERCOURSE_DEGRADED
 } from '@utils/service-template-files.js'
+import { FLAG11_TEXT } from '@utils/orange-flag-texts.js'
 
 const E2E_SKIP_REASON = 'Requires stub auth — not available in e2e mode'
 const PROJECT_LABEL = 'Upload post-intervention flow test'
@@ -98,7 +99,11 @@ const REPLACEMENT = {
   first: DEFAULT_SITE,
   firstOnlyHedgerow: 'HG010',
   second: SMALL_SITE,
-  secondArea: 'H002'
+  secondArea: 'H002',
+  // The one baseline watercourse in each file enhanced onto a longer route, so
+  // the one with the Check lengths flag (BMD-1244).
+  firstCheckLengths: 'Baseline R006',
+  secondCheckLengths: 'Baseline R005'
 }
 
 // A valid file, for a test about who may upload it.
@@ -184,6 +189,12 @@ function describeHappyPath() {
 // it can neither show which file's features ended up stored nor that the pages
 // re-render from them. The two fixtures below differ by a whole layer, which
 // is what makes a replace distinguishable from a merge or a no-op.
+//
+// Also the sole witness that a replacement file replaces the saved orange flags
+// (BMD-1244 AC5, BMD-822 AC14), here Check lengths (FLAG11). The backend's
+// baseline-check-lengths-flag.test.js clears it from a fabricated document; no
+// backend integration test reads FLAG11 from an imported file. Deleting the
+// flag checks leaves nothing to show a stale flag surviving a re-upload.
 function describePostInterventionReplacement() {
   test.describe(
     'Upload post-intervention — replacing an existing upload',
@@ -194,6 +205,7 @@ function describePostInterventionReplacement() {
         projectDashboardPage,
         uploadPostInterventionFileFlow,
         hedgerowsBaselinePage,
+        flagsPage,
         page
       }) => {
         // Two real uploads back this test. No baseline upload: the
@@ -219,6 +231,11 @@ function describePostInterventionReplacement() {
           hedgerowsBaselinePage.refLink(REPLACEMENT.firstOnlyHedgerow)
         ).toBeVisible()
 
+        await flagsPage.open(id)
+        expect(await flagsPage.rowsWithFlag(FLAG11_TEXT)).toEqual([
+          REPLACEMENT.firstCheckLengths
+        ])
+
         // The second file does not have that hedgerow in either stage.
         await uploadPostInterventionFileFlow.uploadFileAndWaitForSummary(
           id,
@@ -239,6 +256,12 @@ function describePostInterventionReplacement() {
         await expect(
           hedgerowsBaselinePage.refLink(REPLACEMENT.firstOnlyHedgerow)
         ).toHaveCount(0)
+
+        // BMD-1244 AC5: Check lengths comes from the new file alone.
+        await flagsPage.open(id)
+        expect(await flagsPage.rowsWithFlag(FLAG11_TEXT)).toEqual([
+          REPLACEMENT.secondCheckLengths
+        ])
 
         // BMD-1043 made every dashboard row link to the summary. Asserted here
         // for a project carrying both documents from real uploads; the

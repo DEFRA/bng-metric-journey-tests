@@ -271,5 +271,8 @@ export const AREA_ENHANCED_SIGNIFICANCE_BLANK = `${DIR}/area-enhanced-significan
 // raising FLAG1-FLAG10 between them: one flag (H001 FLAG10, H003 FLAG8, R005
 // FLAG7), two (HG001 and R002 FLAG5+FLAG9, HG004 and R003 FLAG1+FLAG6, T005
 // FLAG3+FLAG9), three (V002 FLAG5+FLAG7+FLAG9) and none (R004). H002, R006 and
-// T004 stay Retained over a baseline habitat with FLAG7 (BMD-1133).
+// T004 stay Retained over a baseline habitat with FLAG7 (BMD-1133). R005, a
+// Fairly Poor ditch wholly enhanced onto a longer route, has FLAG7 and FLAG11 on
+// its baseline watercourse: the one baseline habitat here with two flags
+// (BMD-1244).
 export const EVERY_ORANGE_FLAG = `${DIR}/every-orange-flag.gpkg`

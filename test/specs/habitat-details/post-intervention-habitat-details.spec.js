@@ -58,7 +58,8 @@ import {
   FLAG7_TEXT,
   FLAG8_TEXT,
   FLAG9_TEXT,
-  FLAG10_TEXT
+  FLAG10_TEXT,
+  FLAG11_TEXT
 } from '@utils/orange-flag-texts.js'
 import { readTileUnits } from '@utils/tile-value.js'
 import {
@@ -5085,13 +5086,19 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
     // AC3 and AC4: no saved flags, or a Retained habitat, means no panel,
     // even where the baseline habitat a Retained one keeps has flags (H002,
     // R006 and T004 each keep a FLAG7 baseline habitat).
+    //
+    // Also the sole witness of a baseline page's panel with two flags, in Flag
+    // ref order (BMD-1114 AC2, BMD-1244 AC4 and AC7): R005 is the only fixture
+    // baseline habitat with more than one. The frontend's
+    // controller-flags.test.js mocks the backend.
     test(
-      'shows no Flags panel on a Created habitat with no flags or on a Retained habitat over a flagged baseline',
+      'shows no Flags panel on a Created habitat with no flags or on a Retained habitat over a flagged baseline, whose own page lists every flag it has',
       { tag: '@regression' },
       async ({
         browser,
         page,
         areaBaselinePage,
+        watercoursesBaselinePage,
         baselineHabitatDetailsPage,
         postInterventionHabitatDetailsPage: details
       }) => {
@@ -5100,6 +5107,12 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         await areaBaselinePage.refLink('H002').click()
         await expect(baselineHabitatDetailsPage.flagItems).toHaveText([
           FLAG7_TEXT
+        ])
+        await watercoursesBaselinePage.open(projectId)
+        await watercoursesBaselinePage.refLink('R005').click()
+        await expect(baselineHabitatDetailsPage.flagItems).toHaveText([
+          FLAG7_TEXT,
+          FLAG11_TEXT
         ])
 
         for (const [type, ref] of [
@@ -5154,6 +5167,13 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
     // (BMD-1136, PR #783) against seeded projects. The frontend's
     // controller-flags and orange-flags tests mock the backend. Deleting this
     // leaves no test that a real save reaches either page.
+    //
+    // BMD-1244: also the sole witness that Check lengths (FLAG11) stacks with
+    // another flag on one Baseline row (AC4, AC6), is not raised where the
+    // enhanced length equals the baseline's (AC2), and is still held once the
+    // linked Enhanced watercourse is saved. The backend's
+    // baseline-check-lengths-flag.test.js tests the rule on fabricated
+    // documents, and its integration tests never mention FLAG11.
     test(
       'shows the flags worked out again after a save, on the details page and the Flags page: one removed and one added, then every flag removed',
       { tag: '@regression' },
@@ -5167,6 +5187,22 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           browser,
           EVERY_ORANGE_FLAG
         )
+
+        // Baseline R005 is wholly enhanced onto a longer route. Baseline R002
+        // is enhanced at its own length, and no Enhanced row takes the flag.
+        const baselineR005Flags = [FLAG7_TEXT, FLAG11_TEXT]
+        await flagsPage.open(projectId)
+        expect(await flagsPage.rowsWithFlag(FLAG11_TEXT)).toEqual([
+          'Baseline R005'
+        ])
+        expect((await flagsPage.row('Baseline', 'R005'))?.Flag).toEqual(
+          baselineR005Flags
+        )
+        // R002's Enhanced row is listed, so the comparison did run.
+        expect((await flagsPage.row('Enhanced', 'R002'))?.Flag).toEqual([
+          FLAG5_TEXT,
+          FLAG9_TEXT
+        ])
 
         // R005 (Enhanced Ditches): Fairly Good raises FLAG7. Good drops it,
         // and a delay in starting raises FLAG5.
@@ -5185,6 +5221,11 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         expect((await flagsPage.row('Enhanced', 'R005'))?.Flag).toEqual([
           FLAG5_TEXT
         ])
+
+        // The save leaves its baseline watercourse's flags as they were.
+        expect((await flagsPage.row('Baseline', 'R005'))?.Flag).toEqual(
+          baselineR005Flags
+        )
 
         // R002 (Enhanced Ditches): a 30+ year delay raises FLAG5 and FLAG9.
         // No delay drops both, so the panel goes.

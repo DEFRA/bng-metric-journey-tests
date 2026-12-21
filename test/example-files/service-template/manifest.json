@@ -1,6 +1,6 @@
 {
   "description": "Each file here is a copy of a file in bng-metric-harness/example-files/service-template/ (source), built by the harness's corpus recipes or bng-library's generator; its README says how. Refresh them with npm run check:fixtures -- --sync, never by hand.",
-  "harnessCommit": "b94ce26a215caddcaba842b5bfd8ad57307b13f4",
+  "harnessCommit": "72928f5197948f4c03287716634f35839d2a4395",
   "files": [
     {
       "file": "small-site-baseline.gpkg",
@@ -581,7 +581,7 @@
     {
       "file": "every-orange-flag.gpkg",
       "source": "valid/every-orange-flag.gpkg",
-      "sha256": "062499d2d538271feda653553d38340f74dfcef183b57df733f9ad096903e06b",
+      "sha256": "f259dac07d0d871609f607a82f15d483abc24f2deb95d5e2020278345945589a",
       "for": "The small site with Created and Enhanced post-intervention habitats raising every orange flag between them: one flag, two, three and none, and Retained habitats over a flagged baseline habitat, for the post-intervention details page's Flags panel (BMD-1133)"
     },
     {

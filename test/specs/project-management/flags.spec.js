@@ -221,9 +221,10 @@ function inDefaultOrder(rows) {
 // SOLE WITNESS that the flag codes the backend saves reach the page, in the
 // right stage, worded, and that the Actions row counts what the page lists.
 // The frontend unit tests (flags/controller.test.js, orange-flags.test.js,
-// action-rows.test.js) hand the page fabricated projects, and the backend's
-// integration-tests/orange-flags.test.js never renders. Do not delete without
-// another test that renders flags from a real upload.
+// action-rows.test.js) hand the page fabricated projects, and no backend
+// integration test reads the flags an imported file saves (its
+// orange-flags.test.js went with legacy support, backend PR #802). Do not
+// delete without another test that renders flags from a real upload.
 //
 // Not witnessed here: the "Flags have not been checked" inset. It needs a
 // project saved before BMD-822, which no upload can now produce; its rendering
@@ -263,7 +264,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         )
 
         // AC3/AC5: Retained habitats and unflagged ones are left out, rows
-        // are in Ref order, and a habitat's flags read FLAG1 to FLAG10.
+        // are in Ref order, and a habitat's flags read in Flag ref order.
         expect(await flagsPage.rows()).toEqual(DEGRADED_WATERCOURSE_ROWS)
 
         await expect(flagsPage.noFlagsMessage).toBeHidden()
@@ -292,8 +293,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       // (AC2) and that its Ref opens the post-intervention details page
       // (AC9). collectFlaggedHabitats takes Enhanced rows on a branch of its
       // own; orange-flags.test.js and flags/controller.test.js test it with
-      // fabricated projects, and the backend's integration-tests/
-      // orange-flags.test.js saves Enhanced flags but never renders them.
+      // fabricated projects, and no backend integration test reads the
+      // flags an imported file saves.
       // Do not delete without another test that renders an Enhanced row
       // from a real upload. Also the only journey check of the default Ref
       // order (AC5) across distinct, padded Refs.
