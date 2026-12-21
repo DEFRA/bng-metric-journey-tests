@@ -23,6 +23,8 @@ export class LayoutPage extends BasePage {
     // govuk-frontend v6 renders the footer as a <div> (no contentinfo landmark);
     // target the footer's visually-hidden "Support links" heading.
     this.footer = page.getByRole('heading', { name: 'Support links' })
+    // Exact, so the cookie banner's "View cookies" link is not matched.
+    this.cookiesLink = page.getByRole('link', { name: 'Cookies', exact: true })
     this.oglLink = page.getByRole('link', {
       name: 'Open Government Licence v3.0'
     })

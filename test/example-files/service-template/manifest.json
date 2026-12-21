@@ -1,6 +1,6 @@
 {
   "description": "Each file here is a copy of a file in bng-metric-harness/example-files/service-template/ (source), built by the harness's corpus recipes or bng-library's generator; its README says how. Refresh them with npm run check:fixtures -- --sync, never by hand.",
-  "harnessCommit": "dceaff34ef5bd4a101dfac6147bd5aad68bbac33",
+  "harnessCommit": "b94ce26a215caddcaba842b5bfd8ad57307b13f4",
   "files": [
     {
       "file": "small-site-baseline.gpkg",
@@ -23,7 +23,7 @@
     {
       "file": "duplicate-habitat-ref.gpkg",
       "source": "valid/duplicate-habitat-ref.gpkg",
-      "sha256": "0e935ad08f5747183e622b830fab6999a43a5422f5076768fd758e1833548c2c",
+      "sha256": "203a112aceac43dbee8b62cff8d2f92eaa03193598d5a77b2ceca8298b9804cb",
       "for": "Two area habitats share the Habitat Ref DUP-1: accepted, as habitats may share a reference"
     },
     {
@@ -35,127 +35,127 @@
     {
       "file": "default-site.gpkg",
       "source": "valid/default-site.gpkg",
-      "sha256": "b0a496ec7c9aac92368da371001095358e91134c593fd313797adac2337a3cce",
+      "sha256": "ff38407ac6b32001cedefa39fe7c40b7ae3c1c923fc88fe7a1ccbb96566484ce",
       "for": "The default site holding both stages: vertical area habitats, an Enhanced tree, Retained, Enhanced and Created features linked to their parents, habitats that get worse"
     },
     {
       "file": "lineage-parent-geom-mismatch.gpkg",
       "source": "lineage-problems/lineage-parent-geom-mismatch.gpkg",
-      "sha256": "c903f795adfaddd11136362f33909d0e50a2b773719c80a6abe737893db31919",
+      "sha256": "af58678d28554926eb3fba753712a7ee50fd1c8fb38a1965019ea9600ff3de74",
       "for": "A post-intervention feature whose parent's shape has changed: refused, listing the habitats that do not align"
     },
     {
       "file": "degrade-hedgerow-advance-missing.gpkg",
       "source": "attribute-problems/degrade-hedgerow-advance-missing.gpkg",
-      "sha256": "42d5b1f9552487e5ddcf6a087074560d0fa9daf6c7a1a74022430da617ea7557",
+      "sha256": "2b0635d149df4824870be1e11708f4b386a316286399b139e7132e373eee1587",
       "for": "A hedgerow that gets worse without 30+ years created in advance: refused (STAGED_HABITAT_DEGRADE_NOT_VALID)"
     },
     {
       "file": "habitat-ref-invalid-characters.gpkg",
       "source": "attribute-problems/habitat-ref-invalid-characters.gpkg",
-      "sha256": "7c03250894d4a1e5dbc3433af495f1588e522fe0915f7f0afe9ea8b3e23066fc",
+      "sha256": "ca21207d442af727206d2b60e09d83826e8e3f7c925c6fdb96effc3dd8675a27",
       "for": "A baseline area habitat whose Habitat Ref holds the character a decoder puts in place of invalid UTF-8: refused (HABITAT_REF_INVALID_CHARACTERS)"
     },
     {
       "file": "missing-habitat-ref-every-layer.gpkg",
       "source": "attribute-problems/missing-habitat-ref-every-layer.gpkg",
-      "sha256": "1d67e8e5aa9e08dd9eb00df17a88ae43e955e8cc11e8144b9da6f5ba2369b49f",
+      "sha256": "c2856b085ce1c788f37659e0a0e3187c9e55c6ea4a0e0a695817e7cc654d0f9e",
       "for": "A baseline area habitat, hedgerow (HG004) and watercourse (R002) with no Habitat Ref: refused as one HABITAT_REF_MISSING error"
     },
     {
       "file": "missing-habitat-ref-and-comment-invalid.gpkg",
       "source": "attribute-problems/missing-habitat-ref-and-comment-invalid.gpkg",
-      "sha256": "f4591dbdffa604a4cb5ee9ba779ddaca666f71ea59c354b1774c5ef6ac190870",
+      "sha256": "7e55a9fa605cfda9385c7b10e708565018792360e528df33c6a00b4795c78b2d",
       "for": "A habitat with no Habitat Ref, in both stages, and a comment holding U+FFFD: refused at the baseline + post-intervention upload (HABITAT_REF_MISSING and COMMENT_INVALID_CHARACTERS)"
     },
     {
       "file": "comment-too-long.gpkg",
       "source": "attribute-problems/comment-too-long.gpkg",
-      "sha256": "31f4f4a51d7a23c654d8c8acdc0a6c447a0f2c40e949cdb71fb0e468d3847b48",
+      "sha256": "3bf6ea99e14683b69a21595fe1813e55c03ea0dc343e08c23fd98050d789a773",
       "for": "H005's post-intervention Comment is 1,151 characters: refused (TEXT_TOO_LONG)"
     },
     {
       "file": "comment-invalid-characters.gpkg",
       "source": "attribute-problems/comment-invalid-characters.gpkg",
-      "sha256": "2a883feda3f284d5da9aa7bd6ec1719dee786a1fc7f1b3fc1398bd0e7a54023b",
+      "sha256": "e129de74b17ac5f139daa5106bf18dace912b80a277af7e7f9e3452253ccb41f",
       "for": "H005's post-intervention Comment holds U+FFFD: refused (COMMENT_INVALID_CHARACTERS)"
     },
     {
       "file": "baseline-area-incomplete.gpkg",
       "source": "attribute-problems/baseline-area-incomplete.gpkg",
-      "sha256": "a38ef698d77305edd051817b03898d2520715e5439c3ce7a50c1605543623791",
+      "sha256": "52ab2f867dcc88706b7b3528eeec1dd56280ff45c34f38edda42249c6f85371c",
       "for": "H002 with no Baseline Condition in both stages: refused at the baseline + post-intervention upload (BASELINE_HABITATS_INCOMPLETE naming H002)"
     },
     {
       "file": "baseline-incomplete-every-layer.gpkg",
       "source": "attribute-problems/baseline-incomplete-every-layer.gpkg",
-      "sha256": "d06c7604c35615d8aa104fa137c86fb7e5844d768a20294f2b03a47c83a76b58",
+      "sha256": "a7cfcfeb9b686bedd1be73846acaf24caf7200ea8e0ff4f9ece460e234f51fc9",
       "for": "H002, HG001 and R007 incomplete in both stages: refused at the baseline + post-intervention upload (BASELINE_HABITATS_INCOMPLETE, count 3)"
     },
     {
       "file": "distinctiveness-post-intervention-only.gpkg",
       "source": "attribute-problems/distinctiveness-post-intervention-only.gpkg",
-      "sha256": "174d90b5931c0ba4b2af1f01b5269483ddeb7f1cf462901d96f2bce33f1b8440",
+      "sha256": "9b201e1a01aff9486d647ecf12708b42aca2987de0c9abf8d4505d34c44c5c61",
       "for": "H005, Created as Lowland meadows (Very High) in its post-intervention row only: refused (HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE)"
     },
     {
       "file": "degrade-habitat-ref-blank.gpkg",
       "source": "attribute-problems/degrade-habitat-ref-blank.gpkg",
-      "sha256": "e50f0ca2d3d7c714a266f1c17dc96cfb29dc953c07a9f6e519761c1218afe754",
+      "sha256": "d3d33147e22f69ff214bde152f883186c2a18e1fe6a711152c13eb6001b2bc36",
       "for": "An area habitat that gets worse with no Habitat Ref on its post-intervention row only: refused at the baseline + post-intervention upload (HABITAT_REF_MISSING)"
     },
     {
       "file": "distinctiveness-out-of-scope.gpkg",
       "source": "attribute-problems/distinctiveness-out-of-scope.gpkg",
-      "sha256": "46434897ad8d31e9dad6c71aa3b3aec6e64665937e178e38f72bc8dc1d831ce4",
+      "sha256": "2b380702040ff7d4191ead0274c70694c17be2ff98153ad6182ab782aaeda56e",
       "for": "High and Very High distinctiveness area habitats in both stages: refused (HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE), once for each stage at the baseline + post-intervention upload"
     },
     {
       "file": "distinctiveness-out-of-scope-and-comment-invalid.gpkg",
       "source": "attribute-problems/distinctiveness-out-of-scope-and-comment-invalid.gpkg",
-      "sha256": "8be59c2bd538d2f9b489b88c0370e5dc4d8397ea7f2d3b4319a69cfc2bfcc240",
+      "sha256": "5fc5751d40d475f93671d28b878fe638656fc823ac8c0950fdf9c0e707569cda",
       "for": "The out-of-scope habitats with a second problem, H004's baseline comment holding U+FFFD: refused in the problems list (HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE and COMMENT_INVALID_CHARACTERS), under the distinctiveness bands the service allows"
     },
     {
       "file": "irreplaceable-tree.gpkg",
       "source": "attribute-problems/irreplaceable-tree.gpkg",
-      "sha256": "008fba644b4dceabdafde506ab0e244abc811a1775ae28dec833028589d3ef9d",
+      "sha256": "bdf0361dcec2a30e96d44200f17b51e130bb8fcfb9563f34f3a30d21b9120cab",
       "for": "T025, a Retained tree marked irreplaceable in both stages: refused on the service eligibility page (IRREPLACEABLE_HABITAT)"
     },
     {
       "file": "irreplaceable-area-habitat.gpkg",
       "source": "attribute-problems/irreplaceable-area-habitat.gpkg",
-      "sha256": "5fbe4ea595d15b3aa521b1eff87b1d39793e3288b3f153539c98d2380acacd4e",
+      "sha256": "2767f6f216e441073e5b703f5adbe80807b5f38cbf8f329179e847fffb0c38d4",
       "for": "The default site's woodland parcel marked irreplaceable in both stages: refused on the service eligibility page (IRREPLACEABLE_HABITAT)"
     },
     {
       "file": "irreplaceable-area-habitat-blank.gpkg",
       "source": "attribute-problems/irreplaceable-area-habitat-blank.gpkg",
-      "sha256": "ff773924875d8d11c6eead707f799936c11daf406cebdb6ddb2b83cdd30ef1b7",
+      "sha256": "86efa85e535eb0a21d425ff1f3bdd85c00d042782cb14bde160f1f7e1176c06a",
       "for": "H002, a Retained woodland, with Irreplaceable Habitat left blank in both stages: a woodland can be irreplaceable, so it is refused on the service eligibility page (IRREPLACEABLE_HABITAT)"
     },
     {
       "file": "irreplaceable-area-habitat-and-comment-invalid.gpkg",
       "source": "attribute-problems/irreplaceable-area-habitat-and-comment-invalid.gpkg",
-      "sha256": "ade41d77384532285dced0c24e4455a7a032c53b739eb993388894487d952878",
+      "sha256": "03a050572996918b75cd5d1883825c9b589fe7d7df29cfdb8ebad66ee7aec16c",
       "for": "H002, a Retained woodland, marked irreplaceable in both stages, and H001's baseline Comment not valid UTF-8: a second problem, so the irreplaceable habitat is listed with the other in the problems list (IRREPLACEABLE_HABITAT, COMMENT_INVALID_CHARACTERS)"
     },
     {
       "file": "irreplaceable-area-habitat-post-intervention-only.gpkg",
       "source": "attribute-problems/irreplaceable-area-habitat-post-intervention-only.gpkg",
-      "sha256": "606ba3ce988fc5f894532ded293b1245f7f0848ad8883681b297679fa767ba22",
+      "sha256": "4197b3849f26f8695bd8886d47f0acb458b6b352aea9f26758e15acb18e5ff31",
       "for": "H002, a Retained woodland, marked irreplaceable at post-intervention only, its baseline row left No: refused at the post-intervention upload on the service eligibility page (IRREPLACEABLE_HABITAT)"
     },
     {
       "file": "advance-delay-both-set-every-layer.gpkg",
       "source": "incomplete/advance-delay-both-set-every-layer.gpkg",
-      "sha256": "2a632bece3b30515a71c1e303fb6cf63eb27ba1b107134a2c5a075f1e7a28ee5",
+      "sha256": "e741a8fd0ccb7ca65a7d7662dfcd5db7dc8dbb58bd8ac75b10ff3f0df1cb3e5f",
       "for": "Advance and delay both set on H005, HG009 and R003 (Created) and H001, HG002 and R006 (Enhanced): accepted, those saved Incomplete"
     },
     {
       "file": "tree-enhanced-from-good.gpkg",
       "source": "attribute-problems/tree-enhanced-from-good.gpkg",
-      "sha256": "04be27691f350a4dbb6a4f1e885ebb5165697514dd230481865f51e3781cb69b",
+      "sha256": "9889ea9a2f65b7691dc60f10916dc4c700f358bbfa14428d24b2a1cda4d9bedf",
       "for": "T008, a tree in Good condition, Enhanced: refused (TREE_NOT_ENHANCEABLE)"
     },
     {
@@ -173,7 +173,7 @@
     {
       "file": "invalid-hedgerow-very-low-enhanced.gpkg",
       "source": "permutations/invalid-interventions/invalid-hedgerow-very-low-enhanced.gpkg",
-      "sha256": "230ac94a13c1f73ed4954ed3c48378d4e87812a661420ef7eab3fdd8d1843681",
+      "sha256": "c8a42c3aa95c46195baedb9dabe32e450c412e888fe62802293ad0c3811a6eb8",
       "for": "HG001, a Very Low distinctiveness hedgerow, Enhanced: refused (BASELINE_NOT_ENHANCEABLE)"
     },
     {
@@ -239,37 +239,37 @@
     {
       "file": "no-area-habitats-baseline-table.gpkg",
       "source": "invalid-schema/no-area-habitats-baseline-table.gpkg",
-      "sha256": "c5b5f137533e1b2f6b53763d69186de785bff82754d72b947f17ce9c589c326f",
+      "sha256": "0a5af2aec7440a00fd1d6a2312db85632e90da4aef452c57cab77531dc6bbef4",
       "for": "No Area Habitats Baseline table: refused (GPKG_MISSING_LAYER), on the drop-out page"
     },
     {
       "file": "missing-columns-in-area-habitats.gpkg",
       "source": "invalid-schema/missing-columns-in-area-habitats.gpkg",
-      "sha256": "7494357e4436055a5e32924410458f42487a942d2e815d392bac073797ed3a4a",
+      "sha256": "8dc418558ef864e28baec41cf468096c8202f950b5593a3400895fdd34f3bc07",
       "for": "Area Habitats Baseline has no Baseline Condition or Area column: refused (GPKG_BASELINE_MISSING_COLUMN, once for each)"
     },
     {
       "file": "wrong-geometry-type-in-area-habitats.gpkg",
       "source": "invalid-schema/wrong-geometry-type-in-area-habitats.gpkg",
-      "sha256": "7192bc12ae96e0f5c46c9a6f3c7c795d819e01d1da66f8296cf9b159741e66f2",
+      "sha256": "ea631bfcc71485e339b260c83b95b2eb1aa1847db95d09f518d06776999826aa",
       "for": "Area Habitats Baseline declares LINESTRING geometry: refused (GPKG_BASELINE_GEOMETRY_TYPE_NAME and GPKG_BASELINE_COLUMN_SQLITE_TYPE)"
     },
     {
       "file": "no-geometry-column-in-red-line-boundary.gpkg",
       "source": "invalid-schema/no-geometry-column-in-red-line-boundary.gpkg",
-      "sha256": "081ccc33d62b645ab41fad88ba893541bf7a38f6298b6b3b67a4ca0f481e348c",
+      "sha256": "2c1fd31135653fd1c3ed3f3eb7b3aa79bae0e3d35fb14ba23999e061566107df",
       "for": "Red Line Boundary has no geometry column: refused (GPKG_RLB_NO_GEOMETRY_COLUMN), on the drop-out page"
     },
     {
       "file": "multiple-geometry-columns-in-red-line-boundary.gpkg",
       "source": "invalid-schema/multiple-geometry-columns-in-red-line-boundary.gpkg",
-      "sha256": "fcefd7ebb4064b6245316274ddbad2db9484b51fa41117e92aa44d3ec32b7b82",
+      "sha256": "47c0058b461959865e3f6b5c5aae430312c36692e1258f8f674d0f8e3056a769",
       "for": "Red Line Boundary registers a second geometry column: refused (GPKG_BASELINE_MULTIPLE_GEOMETRY_COLUMNS), on the drop-out page"
     },
     {
       "file": "wrong-geometry-type-in-red-line-boundary.gpkg",
       "source": "invalid-schema/wrong-geometry-type-in-red-line-boundary.gpkg",
-      "sha256": "50f0a57d6614c3edcab1bee89d5ec1a92ae560cc6cb84012f043cfb53e19e6b9",
+      "sha256": "ea0900304879926a24daf8ffdbc00ca24131acfbd36589f620d12a0beb6450f4",
       "for": "Red Line Boundary declares POINT geometry: refused (GPKG_BASELINE_GEOMETRY_TYPE_NAME and GPKG_BASELINE_COLUMN_SQLITE_TYPE)"
     },
     {
@@ -311,7 +311,7 @@
     {
       "file": "vertical-area-missing.gpkg",
       "source": "attribute-problems/vertical-area-missing.gpkg",
-      "sha256": "93e3685f752fc74d6cf788ff0c19819260584a1f112da083d4f376ef4342127c",
+      "sha256": "954bd5569972140f417e48e09bc3683d153986f9fe202bf35bedf29ef6b385dc",
       "for": "A vertical area habitat with no Area: refused (VERTICAL_HABITAT_AREA_NOT_POSITIVE)"
     },
     {
@@ -323,13 +323,13 @@
     {
       "file": "area-created-no-condition-or-timing.gpkg",
       "source": "incomplete/area-created-no-condition-or-timing.gpkg",
-      "sha256": "093454cfe3022aec110123c80521823736d60b451cbd761de81453402ff0b379",
+      "sha256": "fae8b1f49391f6db5b626a65f026e40cbe7f6a137ac1b6c74f0a870685cbbfba",
       "for": "H005, Created, with no target condition or timing: accepted, saved Incomplete"
     },
     {
       "file": "area-created-no-habitat-type.gpkg",
       "source": "attribute-problems/area-created-no-habitat-type.gpkg",
-      "sha256": "3e70e2e992fb84360ea549a15dcd37eff0ea67bc1060cdffe5068810392ef5be",
+      "sha256": "ffa7b2c90d1faa8fe7a47eadd72281e0e27cb86c0c20992761aa6b6e97317f06",
       "for": "H005, Created and linked to its parent, with no habitat type: refused with STAGED_HABITAT_DEGRADE_NOT_VALID, not a missing-type error. The service reads a blank Proposed Habitat Type as the row's Baseline one, so it takes H005 as Created in its parent's own type, a habitat that gets worse (see the harness README)"
     },
     {
@@ -347,25 +347,25 @@
     {
       "file": "tree-degrade-same-condition.gpkg",
       "source": "attribute-problems/tree-degrade-same-condition.gpkg",
-      "sha256": "20f77236f4b093a5ec51792f5306e9098e0b60bfe16566431f716d1f4b96f764",
+      "sha256": "aa631d6178e35200b8fb78203c111d8f85a14838237d02fab6ae9e64275a7ad1",
       "for": "T007 Created again in the same condition: refused (STAGED_TREE_DEGRADE_NOT_VALID)"
     },
     {
       "file": "tree-degrade-better-condition.gpkg",
       "source": "attribute-problems/tree-degrade-better-condition.gpkg",
-      "sha256": "3ace9ff6d3077d3790cbc5978d1c4430c43eaa70ead3d034296bbd99b7612312",
+      "sha256": "506f19eeb4246f5383d1b83ff17940ee4e894e72715bda895b9cefa79044ac79",
       "for": "T007 Created again in a better condition: refused (STAGED_TREE_DEGRADE_NOT_VALID)"
     },
     {
       "file": "tree-degrade-advance-10.gpkg",
       "source": "attribute-problems/tree-degrade-advance-10.gpkg",
-      "sha256": "bd0ac804dc01f9db723341ea9a4a308f9e5dc463862b85625dc39ea115e9e8e1",
+      "sha256": "c7946bca740aa3c55ade58050a7efc87b85f1e4f252e7d3fddbe978e19a9f6e0",
       "for": "T007 Created again in a lower condition only 10 years in advance: refused (STAGED_TREE_DEGRADE_NOT_VALID)"
     },
     {
       "file": "tree-put-back-same-condition.gpkg",
       "source": "valid/tree-put-back-same-condition.gpkg",
-      "sha256": "4860f14b6b445f88a6ce1c5682b860021daf2704c2e4dec1b2933d769d2daa67",
+      "sha256": "9ffb604696a3ab9af1eadbff6f45a1bdf21656329004e6d2b676a4fe372bda96",
       "for": "T007 put back after a 5-year delay in its baseline condition: accepted"
     },
     {
@@ -389,7 +389,7 @@
     {
       "file": "thirty-plus.gpkg",
       "source": "permutations/advance-delay/thirty-plus.gpkg",
-      "sha256": "1617730c4c4cc8bea9aa2829d74d230c98f7b1e687b5db98d5ad25da979a232c",
+      "sha256": "80123262c74b177c488a64caf7f372fcc16e256529ff3215db5e85286b3d0803",
       "for": "Area habitats and trees only Enhanced or Created, none Retained: the area post-intervention page skips its Retained tab"
     },
     {
@@ -401,7 +401,7 @@
     {
       "file": "baseline-significance-high.gpkg",
       "source": "valid/baseline-significance-high.gpkg",
-      "sha256": "23872e97b22643de5a07a5cc36c8ce399fc70712b613d6a821525ab7ab02a487",
+      "sha256": "de2749e7dc459a801a9de35876319183889ccf83596bfbf8a5af1874d20c9d0a",
       "for": "The default site with the Retained H002's Baseline Strategic Significance High in both stages: accepted, priced at Low"
     },
     {
@@ -431,13 +431,13 @@
     {
       "file": "data-complete.gpkg",
       "source": "permutations/data-completeness/data-complete.gpkg",
-      "sha256": "5e1ac9e9698ba16c19735f9dd47974b4cea28126a9e6b85f99e7ae1d708ae38a",
+      "sha256": "18ab8065f74b38cf3f48609e0a8d55ccec07863124661722ae3d87258a4cdfa8",
       "for": "Every field filled: area habitats +34.9% and trading Met, while hedgerows (-24.1%) and watercourses (-77.9%) are Not met"
     },
     {
       "file": "invalid-data-incomplete.gpkg",
       "source": "permutations/data-completeness/invalid-data-incomplete.gpkg",
-      "sha256": "10912578eb69cfa32160c6fba1d65fa46dafd6ec56ac6cbaf588050b282d38ec",
+      "sha256": "161c2d0c996e53043d99ba18d7a89963d116010210d36a0d0c934e03287613df",
       "for": "H004 to H006, Enhanced Other neutral grassland with no target condition or strategic significance: accepted, each saved Incomplete with zero units"
     },
     {
@@ -455,7 +455,7 @@
     {
       "file": "long-and-padded-refs.gpkg",
       "source": "valid/long-and-padded-refs.gpkg",
-      "sha256": "5cd1016d4d4eb88a9ea98b514a4b8136c11ef0063a4b021aae0595275aab5b09",
+      "sha256": "99caa9cd16b50c14f22d4343495ce498a571fc426b8b8180328a61ab63a8cc6c",
       "for": "The default site with four Retained area habitats renamed in both stages, H034 padded with three spaces each side and H029 a ref with letters outside ASCII: accepted, the padded ref saved trimmed and the others whole"
     },
     {
@@ -479,7 +479,7 @@
     {
       "file": "trading-trade-down.gpkg",
       "source": "permutations/trading-rules/trading-trade-down.gpkg",
-      "sha256": "a95e67ebffb1da337b7bafe9117bd006bb35cdc5df616b2b09a1e6591114c314",
+      "sha256": "962b03c1eabd1cc49b9d8e8b7c25898bee61d1b84a569b503f3fc9b6c5ca8993",
       "for": "A Low hedgerow replaced by two Very low ones: hedgerow Low band below zero (-1.38 units), carried down to the Very low band as 0.00"
     },
     {
@@ -503,43 +503,43 @@
     {
       "file": "watercourse-proposed-encroachment-blank.gpkg",
       "source": "incomplete/watercourse-proposed-encroachment-blank.gpkg",
-      "sha256": "368f6db636e43ccdc5fd58a0385673d61a1f72c338bb3784385035bf6b71b4c5",
+      "sha256": "2474c7df646fb02464f10b3d388765e77e2c59f489b79819fde1cbf7a0930291",
       "for": "The Enhanced R006 with no Proposed Encroachment into Watercourse and the Created R004 with no Proposed Encroachment into riparian zone: accepted, both Incomplete"
     },
     {
       "file": "watercourses-created-only.gpkg",
       "source": "valid/watercourses-created-only.gpkg",
-      "sha256": "799857cd1ef13054f943d3056ed21819ac30acc95e8ea607c5658ca129e0c880",
+      "sha256": "59cca6c103cd78aadf6e1498edb3e526eba248aa7ddaea0393f70d0e5182d67a",
       "for": "No baseline watercourses and one Created post-intervention ditch, R004: watercourses only post intervention"
     },
     {
       "file": "hedgerow-enhanced-significance-blank.gpkg",
       "source": "incomplete/hedgerow-enhanced-significance-blank.gpkg",
-      "sha256": "b598714d1f5487cec2aaf5bbb40f97a97880dd372001c354e4c1b42775869b54",
+      "sha256": "7e491a18eddff65918fae3b424502a241b617127d75ca2964f44756149770de8",
       "for": "The Enhanced HG002 with no Proposed Strategic Significance: accepted, Incomplete and unpriced, its proposed condition and years kept"
     },
     {
       "file": "invalid-hedgerow-low-not-possible.gpkg",
       "source": "permutations/invalid-interventions/invalid-hedgerow-low-not-possible.gpkg",
-      "sha256": "95ebe6cbc7ecb7032fc99475aff21b5374b1552dfb6ac74d9d6dcb3d804edf88",
+      "sha256": "930c45ddbd8a3533d795832db3aa30a413651937829024411aa22e5a35d5ba8b",
       "for": "HG001, a Native hedgerow enhanced to an Ecologically valuable line of trees, which the Metric gives no time to target: accepted, HG001 saved Incomplete with its enhancement cleared"
     },
     {
       "file": "hedgerow-created-no-condition-or-timing.gpkg",
       "source": "incomplete/hedgerow-created-no-condition-or-timing.gpkg",
-      "sha256": "082768b02b042a9860205a39b449c9cb181bf2d0ae389f65538e7e7414b66d68",
+      "sha256": "8d030fa9a27be10347b6efabd1ab9be0f57a4ec87606af1fb9fc827c0fc9be84",
       "for": "The default site with the Created HG015 given no Proposed Condition, years created in advance or delay: accepted, HG015 saved Incomplete"
     },
     {
       "file": "watercourse-enhanced-encroachment-reduced.gpkg",
       "source": "valid/watercourse-enhanced-encroachment-reduced.gpkg",
-      "sha256": "2502476dd07e1d1a737fce92fb34848c40a48ed424941d19caf53cf81b735f8c",
+      "sha256": "5d528c1ecd1f26feaee92c3d4c3153c20b591349ccb11ac212202ffb49ef4d92",
       "for": "The default site with the Enhanced R006's encroachments reduced to Minor and No Encroachment/No Encroachment, against its baseline Major and Moderate/Minor: accepted"
     },
     {
       "file": "watercourse-enhancement-unit-loss.gpkg",
       "source": "valid/watercourse-enhancement-unit-loss.gpkg",
-      "sha256": "100e7972250d2d19667fa8279406213cae8d6d9b32979f53376396859ef32bfa",
+      "sha256": "9a0f21f8d1531a3ce4f4c97fd60a423055d0774154e741f25755d0f75f4f7736",
       "for": "The default site with the Enhanced R006's baseline given no encroachment, in both stages: re-meandered and in better condition, but keeping Major and Moderate/Minor encroachment, it delivers 0.69 units against 0.77 on its baseline, so it is saved Complete with a watercourse enhancement unit loss error (BMD-1073). The Enhanced R004 gains units (0.87 against 0.66) and has no error"
     },
     {
@@ -551,31 +551,31 @@
     {
       "file": "area-enhanced-significance-blank.gpkg",
       "source": "incomplete/area-enhanced-significance-blank.gpkg",
-      "sha256": "05b6f4a548916e3ec1432cacbd3092b45177ecef2bbaa39fe89c9865892bba17",
+      "sha256": "9d0202f4222a680f9016b1e05738cb14bbb228ff7aa073f40dcbe6835d79edd8",
       "for": "The default site with the Enhanced H006 given no Proposed Strategic Significance: accepted, H006 Incomplete and unpriced, its proposed condition and years kept"
     },
     {
       "file": "ditch-outside-over-limit.gpkg",
       "source": "spatial-problems/ditch-outside-over-limit.gpkg",
-      "sha256": "b20900f5b78801c91dac4b377bc294282b8d47d30c16fd84e0f96b50b910bb3d",
+      "sha256": "e084d9e655a1a3f6f7f6c15652a94faa9f6b35a4cd4178161094b46cc26bdd32",
       "for": "R002, a baseline ditch that ends 5.1 m outside the red line boundary, 0.1 m over the limit for a ditch: refused at the baseline upload (WATERCOURSES_OUTSIDE_REDLINE, with nothing else wrong)"
     },
     {
       "file": "remeandered-watercourse-outside.gpkg",
       "source": "spatial-problems/remeandered-watercourse-outside.gpkg",
-      "sha256": "af44dcd8fdb6157947480f273422caf14f1be610a40789b7ccda7a673ff14d94",
+      "sha256": "71e3f56360cad7ada15a1b91874b2f53b5b7e6e5096ca985f36f52bc348cf3a0",
       "for": "R006 re-meandered onto a route that goes 15 m outside the red line boundary, its baseline line inside: refused at the post-intervention upload (WATERCOURSES_OUTSIDE_REDLINE, with nothing else wrong)"
     },
     {
       "file": "canal-outside-over-limit.gpkg",
       "source": "spatial-problems/canal-outside-over-limit.gpkg",
-      "sha256": "3679a0fdbeef892b7a59feb9850fe56cc69c1fa499c14b7137462f5844f23680",
+      "sha256": "5f738f8d869c42bef1f4dec7a1faec28972c33bc0aa05ff04757d789b2fd3f23",
       "for": "R006, a canal that ends 10.1 m outside the red line boundary at both stages, 0.1 m over the limit for a canal: refused at the post-intervention upload, listed once per stage under the wording for several watercourses (WATERCOURSES_OUTSIDE_REDLINE, with nothing else wrong)"
     },
     {
       "file": "tree-created-no-habitat-type.gpkg",
       "source": "incomplete/tree-created-no-habitat-type.gpkg",
-      "sha256": "a6c8d65d87cedc24fd15b456c1ffa67c9bf6a7f5bdb2bd1ae16145a0b1065c54",
+      "sha256": "32b69c4d83b3fa5983a26bcbabad129d6abac5dfa31a4d4e380d50184906fa6f",
       "for": "The default site with the Created tree T005 given no Proposed Rural or Urban Tree: accepted, T005 saved Incomplete in Individual trees, its page offering the default option and both tree habitat types (BMD-1211)"
     },
     {
@@ -599,19 +599,19 @@
     {
       "file": "hedgerows-no-low.gpkg",
       "source": "valid/hedgerows-no-low.gpkg",
-      "sha256": "9991b64c330d38c3aff67579596e2afa1b84b9c9739c36af99dc8a4465b49be4",
+      "sha256": "d2ec009172a3f88c7631ab38fbe645a121a8cbf02cab3029d041f5c368ff5699",
       "for": "The default site with no Low hedgerow in either stage: the hedgerows trading summary lists the Medium and Very low bands and not the Low one (BMD-1263 AC3)"
     },
     {
       "file": "watercourses-no-medium.gpkg",
       "source": "valid/watercourses-no-medium.gpkg",
-      "sha256": "b2ca6da9057779ab47617a00d4956e0b9a85a5205c4daf93e200d4139d0373d3",
+      "sha256": "c6090a5a8f59a2e8875fedd7cf2f4f0f2b7211e4eeabb170fb4171d23f8445e8",
       "for": "The default site with no Medium watercourse in either stage, and two Low culverts: the watercourses trading summary lists the Low band and not the Medium one (BMD-1263 AC3)"
     },
     {
       "file": "watercourses-created-only-incomplete.gpkg",
       "source": "incomplete/watercourses-created-only-incomplete.gpkg",
-      "sha256": "df68a8404964ac543086e52d64f101ea19cb13bbc338d3557e97654b1df625c9",
+      "sha256": "f5549b48b0dacd74e542b7eefd8422c5c80b2b4fbee00207206d8a4291726de6",
       "for": "The created-only watercourse site with its one ditch, R004, saved Incomplete: the watercourses trading summary still lists the Medium band and Ditches in it, at the ditch's saved units (BMD-1263 AC1)"
     }
   ]

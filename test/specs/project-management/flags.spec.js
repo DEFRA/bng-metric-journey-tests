@@ -19,6 +19,7 @@ import {
   FLAG6_TEXT as FLAG6,
   FLAG7_TEXT as FLAG7,
   FLAG9_TEXT as FLAG9,
+  FLAG11_TEXT as FLAG11,
   ORANGE_FLAG_TEXTS
 } from '@utils/orange-flag-texts.js'
 import { AREA_HABITATS, FLAGS, SUMMARY } from '@utils/unit-type-labels.js'
@@ -79,7 +80,7 @@ const DELAYED_COMMENT = 'Delayed: work starts 30 or more years after the losses'
 
 // default-site.gpkg (getDefaultSiteProject): one known row for each stage and unit type it flags,
 // with vertical habitats and trees among the Area rows, and FLAG2, FLAG5,
-// FLAG7 and FLAG9 in Flag ref order. H024 is flagged at both stages, so its
+// FLAG7, FLAG9 and FLAG11 in Flag ref order. H024 is flagged at both stages, so its
 // Enhanced Ref must open the post-intervention page, not the baseline one.
 const ENHANCED_REF = 'H024'
 const DEFAULT_SITE_KNOWN_ROWS = [
@@ -121,6 +122,16 @@ const DEFAULT_SITE_KNOWN_ROWS = [
     'Unit type': 'Watercourse',
     'Habitat type': 'Ditches',
     Flag: [FLAG7],
+    'Supporting information': NO_DATA
+  },
+  // BMD-1244: R006, a canal wholly enhanced onto a longer route, has Check
+  // lengths against its baseline watercourse only.
+  {
+    Stage: 'Baseline',
+    Ref: 'R006',
+    'Unit type': 'Watercourse',
+    'Habitat type': 'Canals',
+    Flag: [FLAG11],
     'Supporting information': NO_DATA
   },
   {
@@ -302,6 +313,13 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         // AC2/AC3: known rows keep their stage, unit type and flags, in
         // Flag ref order.
         expect(rows).toEqual(expect.arrayContaining(DEFAULT_SITE_KNOWN_ROWS))
+        // BMD-1244: Check lengths is the baseline watercourse's alone, not its
+        // enhanced watercourse's, as in the Metric.
+        expect(
+          rows.filter(
+            (row) => row.Stage !== 'Baseline' && row.Flag.includes(FLAG11)
+          )
+        ).toEqual([])
 
         // AC2: every listed habitat has a flag, each in the ticket's words.
         expect(rows.filter((row) => row.Flag.length === 0)).toEqual([])
