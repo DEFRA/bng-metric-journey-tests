@@ -2438,7 +2438,9 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           await details.optionTexts(details.targetConditionSelect)
         ).toEqual(conditions)
         await details.assertFixedTreeBroadHabitat(TREE_HABITAT_TYPES)
-        await expect(details.lockedValue('Tree size')).toHaveText(treeSize)
+        await expect(details.lockedValue('Tree size')).toHaveText(
+          treeSizeText(treeSize)
+        )
         for (const [i, select] of unchanged.entries()) {
           await expect(select).toHaveValue(valuesBefore[i])
         }
@@ -2466,7 +2468,9 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
 
         await openPiFeatureDetails(page, projectId, 'area', ref)
         await expect(details.habitatTypeSelect).toHaveValue(RURAL_TREE)
-        await expect(details.lockedValue('Tree size')).toHaveText(treeSize)
+        await expect(details.lockedValue('Tree size')).toHaveText(
+          treeSizeText(treeSize)
+        )
       }
     )
   })
