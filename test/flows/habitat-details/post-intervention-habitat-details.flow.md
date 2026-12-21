@@ -262,7 +262,7 @@ details" heading.
   Created and Enhanced edit forms (Steps 4-9), the read-only vertical habitat page, and the
   read-only page shown when the form's reference data cannot be loaded.
 - **What it lists:** one item per known code in the feature's `orangeFlags`, worded as on
-  the Flags page, de-duplicated and in FLAG1…FLAG10 order (so FLAG7 comes before FLAG10).
+  the Flags page, de-duplicated and in Flag ref order (so FLAG7 comes before FLAG10).
   Plain text only: no link, icon or control.
 - **Saved, not typed:** the panel reads the stored feature, never the form. An unsaved
   change or a refused save (Step 11's `showRefused`) leaves it as it was. A successful save
@@ -271,7 +271,8 @@ details" heading.
 - **Which flags a post-intervention habitat can have:** any of FLAG1-FLAG10
   (`derivePostInterventionOrangeFlags`). FLAG10 (a Created watercourse footprint) is only ever
   raised alone, so no real habitat shows FLAG10 after another flag. That ordering is
-  covered only by the frontend's `orange-flags.test.js`.
+  covered only by the frontend's `orange-flags.test.js`. FLAG11 (Check lengths, BMD-1244) is
+  never saved on one: it goes on the baseline watercourse the Enhanced one is linked to.
 - **Journey checks:** `post-intervention-habitat-details.spec.js` › _flags_, on harness
   `every-orange-flag.gpkg`. Flags on area habitats, a vertical habitat, a tree, hedgerows and
   watercourses (Created and Enhanced). No panel on a Created habitat with no flags (R004) or on
@@ -281,6 +282,8 @@ details" heading.
   (R002) (BMD-1136 AC11). The rule (every flag, other habitats untouched, refused saves) is
   covered by backend `integration-tests/post-intervention-edit-rules.test.js` (PR #783);
   this test is the real-data witness that the panel and the Flags page show the re-derived set.
+  It also reads the Baseline R005 row, FLAG7 and FLAG11, before and after Enhanced R005 is saved
+  (BMD-1244).
 
 ### Save re-runs the trading rules (BMD-1136) `[IMPLEMENTED]`
 

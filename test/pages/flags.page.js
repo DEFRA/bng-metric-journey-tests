@@ -129,6 +129,13 @@ export class FlagsPage extends BasePage {
     return values.map((value) => value.trim())
   }
 
+  /** The Stage and Ref of every row listing the given flag, in rendered order. */
+  async rowsWithFlag(text) {
+    return (await this.rows())
+      .filter((row) => row.Flag.includes(text))
+      .map((row) => `${row.Stage} ${row.Ref}`)
+  }
+
   /** The number of flags listed across every row. */
   async flagCount() {
     return this.table.getByRole('listitem').count()
