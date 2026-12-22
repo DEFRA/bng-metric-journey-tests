@@ -20,7 +20,7 @@ Added by **BMD-1028** (frontend PR#365, 2026-10-06). The links into it came from
 
   **Heading** — project name caption, `<h1>Hedgerows trading summary</h1>`, and an "Upload file" button whose `returnUrl` is this page.
 
-  **Trading summary** — `<section aria-labelledby="trading-summary-heading">`, a table with "Distinctiveness group" / "Status" columns and one row per band whose hedgerow types appear in `figures.habitatTypes` (`Medium`, `Low`, `Very low`), each with a green `Met` or red `Not met` tag. A row is listed when the band is **present in the figures**, but its tag comes from the **statuses** — so a band present only post-intervention (no baseline hedgerow of that band) renders a row with **no tag**, because the backend leaves that band `null`. Seen on the "linear net gain met" pair (Low) and on post-intervention-only hedgerows (every band).
+  **Trading summary** — `<section aria-labelledby="trading-summary-heading">`, a table with "Distinctiveness group" / "Status" columns and one row per band whose hedgerow types appear in `figures.habitatTypes` (`Medium`, `Low`, `Very low`), each with a green `Met` or red `Not met` tag. A row is listed when the band is **present in the figures**, but its tag comes from the **statuses**. Since **BMD-1242** (backend PR#788) the backend derives every band once the baseline has a hedgerow of **any** band, so a band whose hedgerows are only post-intervention gets a tag like any other — and as it cannot be in deficit, it reads `Met` (on its row and on its tile). Only a site with **no baseline hedgerow at all** leaves every band `null`, so its rows render with **no tag** (BMD-1247 handles that case).
 
   **Medium distinctiveness** (only when a Medium hedgerow type is present) — `<h2>` plus:
 
