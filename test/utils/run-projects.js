@@ -38,6 +38,7 @@ import {
   SMALL_SITE_BASELINE,
   TRADING_ALL_MET,
   TREE_CREATED_NO_HABITAT_TYPE,
+  TREE_ENHANCED_SWITCHED_SETTING,
   TREE_SIZES,
   VERY_LOW_HEDGEROW_LOST,
   WATERCOURSE_DEGRADED,
@@ -307,6 +308,15 @@ export function getHedgerowCreatedIncompleteProject(browser) {
  */
 export function getTreeCreatedNoHabitatTypeProject(browser) {
   return getPostInterventionProject(browser, TREE_CREATED_NO_HABITAT_TYPE)
+}
+
+/**
+ * tree-enhanced-switched-setting.gpkg: the default site with its Enhanced
+ * trees T001 (Urban to Rural) and T006 (Rural to Urban) switched to the other
+ * setting (BMD-1243).
+ */
+export function getTreeEnhancedSwitchedSettingProject(browser) {
+  return getPostInterventionProject(browser, TREE_ENHANCED_SWITCHED_SETTING)
 }
 
 // ─── The grids' Status column, and trading bands below zero ──────────────────

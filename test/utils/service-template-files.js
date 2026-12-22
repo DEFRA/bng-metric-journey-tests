@@ -181,6 +181,10 @@ export const WATERCOURSE_ENHANCED_SHORTER = `${DIR}/watercourse-enhanced-shorter
 export const AREA_CREATED_INCOMPLETE = `${DIR}/area-created-no-condition-or-timing.gpkg`
 // The default site with its Created tree T005 given no habitat type (BMD-1211).
 export const TREE_CREATED_NO_HABITAT_TYPE = `${DIR}/tree-created-no-habitat-type.gpkg`
+// The default site with its Enhanced trees switched to the other setting
+// (BMD-1243): T001, a baseline Urban tree, enhanced as a Rural tree, and T006,
+// a baseline Rural tree, enhanced as an Urban tree.
+export const TREE_ENHANCED_SWITCHED_SETTING = `${DIR}/tree-enhanced-switched-setting.gpkg`
 
 // H004 to H006, Enhanced Other neutral grassland with no target condition or
 // strategic significance: each saved Incomplete, with no units.
