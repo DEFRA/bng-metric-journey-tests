@@ -71,6 +71,7 @@ import { STATUS_MET, STATUS_NOT_MET } from '@utils/unit-type-tiles.js'
 import {
   getDefaultSiteProject,
   getTradingAllMetProject,
+  getTreeEnhancedSwitchedSettingProject,
   getWatercourseProposedEncroachmentBlankProject
 } from '@utils/run-projects.js'
 
@@ -724,6 +725,14 @@ const INDIVIDUAL_TREES = 'Individual trees'
 const RURAL_TREE = 'Rural tree'
 const URBAN_TREE = 'Urban tree'
 const TREE_HABITAT_TYPES = [RURAL_TREE, URBAN_TREE]
+// A read-only Tree size: the bare size class, or the size class with its area
+// per tree in brackets ("Small (0.0041)"), as frontend PR#630 (BMD-1117) shows
+// it. A PO ruling on BMD-1117 asked for the brackets on the baseline page;
+// whether they hold on the post-intervention page (BMD-1129) is unconfirmed.
+// FIXME(BMD-1117): once confirmed, expect only the confirmed form.
+function readOnlyTreeSize(size) {
+  return new RegExp(String.raw`^${size}(?: \(\d+\.\d+\))?$`)
+}
 const SERVICE_TEMPLATE_FIXED_BROAD_TREES = [
   {
     ref: 'T005',
@@ -754,6 +763,21 @@ const SERVICE_TEMPLATE_ENHANCED_TREE_SWITCH = {
   treeSize: 'Small',
   condition: 'Good'
 }
+// BMD-1243: tree-enhanced-switched-setting.gpkg, the default site with its
+// two Small Enhanced trees each switched to the other setting.
+const SERVICE_TEMPLATE_SWITCHED_TREES = [
+  { ref: 'T001', baseline: URBAN_TREE, enhanced: RURAL_TREE },
+  { ref: 'T006', baseline: RURAL_TREE, enhanced: URBAN_TREE }
+]
+const SMALL_TREE_SIZE = '0.0041ha'
+// Its Medium trading summary's tree lines: the default site's Rural tree
+// -0.39 and Urban tree -0.54, with T006's units moved to the Urban tree line
+// and T001's to the Rural tree line. The total stays the default site's.
+const SWITCHED_TREE_LINES = [
+  [RURAL_TREE, '-0.41'],
+  [URBAN_TREE, '-0.53'],
+  ['Total broad habitat change', '-0.93']
+]
 // What the page shows for a value it cannot work out, such as a Created
 // tree's size and units with no size class (BMD-1129 AC2).
 const NO_DATA = 'No data'
@@ -2393,24 +2417,25 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
     // else on the page until Save. The save keeps the tree's units, as urban
     // and rural trees are priced alike, and moves them from the Urban tree
     // line of the trading summary to the Rural tree line. The trading lines
-    // are read before and after, so the T005 save above may run first.
-    // FIXME(BMD-1117): frontend PR#630 (faf7641, 21 Dec 2026) shows a tree's
-    // read-only Tree size with its area per tree in brackets ("Small (0.0041)")
-    // through the shared treeDetailsFields helper, so this post-intervention
-    // page changed too; this test still expects the bare size class. A PO
-    // ruling on BMD-1117 asked for it on the baseline page; whether it holds
-    // here (BMD-1129) is unconfirmed. Parked until BMD-1117 is picked up:
-    // confirm, update the expected Tree size, and restore as test().
-    test.fixme(
+    // are read before and after, so the T005 save above may run first. The
+    // baseline tree is read before and after too: the save leaves it alone.
+    test(
       'switching an Enhanced tree to a Rural tree resets only its target condition, and saving moves its units to the Rural tree line',
       { tag: '@regression' },
       async ({
         page,
         postInterventionHabitatDetailsPage: details,
-        areaTradingSummaryPage
+        areaTradingSummaryPage,
+        areaBaselinePage
       }) => {
         const { ref, treeSize, condition } =
           SERVICE_TEMPLATE_ENHANCED_TREE_SWITCH
+        const baselineTree = async () => {
+          await areaBaselinePage.open(projectId)
+          return areaBaselinePage.rowValues(ref)
+        }
+        const baselineBefore = await baselineTree()
+        expect(baselineBefore.habitatType).toBe(URBAN_TREE)
         const treeLines = async () => {
           await areaTradingSummaryPage.open(projectId)
           const grid = await areaTradingSummaryPage.readGridContaining(
@@ -2449,7 +2474,9 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           await details.optionTexts(details.targetConditionSelect)
         ).toEqual(conditions)
         await details.assertFixedTreeBroadHabitat(TREE_HABITAT_TYPES)
-        await expect(details.lockedValue('Tree size')).toHaveText(treeSize)
+        await expect(details.lockedValue('Tree size')).toHaveText(
+          readOnlyTreeSize(treeSize)
+        )
         for (const [i, select] of unchanged.entries()) {
           await expect(select).toHaveValue(valuesBefore[i])
         }
@@ -2474,10 +2501,13 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         expect(
           Math.abs(linesBefore[URBAN_TREE] - linesAfter[URBAN_TREE] - moved)
         ).toBeLessThanOrEqual(UNITS_DIFFERENCE_TOLERANCE)
+        expect(await baselineTree()).toEqual(baselineBefore)
 
         await openPiFeatureDetails(page, projectId, 'area', ref)
         await expect(details.habitatTypeSelect).toHaveValue(RURAL_TREE)
-        await expect(details.lockedValue('Tree size')).toHaveText(treeSize)
+        await expect(details.lockedValue('Tree size')).toHaveText(
+          readOnlyTreeSize(treeSize)
+        )
       }
     )
   })
@@ -2520,6 +2550,66 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         await details.habitatTypeSelect.selectOption('')
         await details.assertFixedTreeBroadHabitat(withDefault)
         await details.habitatTypeSelect.selectOption(RURAL_TREE)
+        await expect(details.habitatTypeSelect).toHaveValue(RURAL_TREE)
+      })
+    }
+  )
+
+  // ─── BNG Service template Enhanced trees switched on import (BMD-1243) ─────
+
+  test.describe(
+    'Post-intervention habitat details — BNG Service template Enhanced trees switched on import',
+    { tag: '@regression' },
+    () => {
+      test.use({ storageState: STORAGE_STATE })
+      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+      test.describe.configure({ timeout: SHARED_BUILD_TEST_TIMEOUT })
+
+      let projectId
+      test.beforeAll(async ({ browser }) => {
+        ;({ id: projectId } =
+          await getTreeEnhancedSwitchedSettingProject(browser))
+      })
+
+      // BMD-1243 AC4. Sole journey witness for an Enhanced tree switched to
+      // the other setting by its file, rather than by a save on the page. The
+      // backend's import-upload-file.test.js runs the same file shape through
+      // the real import, both ways, but never renders it; the switch test in
+      // › BNG Service template area habitat and tree saves reaches it through
+      // the save route instead. Deleting this leaves no check that an
+      // imported switch reaches the grids, the trading summary or the page.
+      test('an Enhanced tree its file switches to the other setting is imported in it, at its baseline size, its baseline tree keeping its own', async ({
+        page,
+        areaBaselinePage,
+        areaTradingSummaryPage,
+        postInterventionHabitatDetailsPage: details
+      }) => {
+        for (const { ref, enhanced } of SERVICE_TEMPLATE_SWITCHED_TREES) {
+          expect(await areaRowByRef(page, projectId, ref), ref).toMatchObject({
+            Status: STATUS_COMPLETE,
+            Size: SMALL_TREE_SIZE,
+            'Broad habitat': INDIVIDUAL_TREES,
+            'Habitat type': enhanced
+          })
+        }
+
+        await areaBaselinePage.open(projectId)
+        for (const { ref, baseline } of SERVICE_TEMPLATE_SWITCHED_TREES) {
+          expect(await areaBaselinePage.rowValues(ref), ref).toMatchObject({
+            size: SMALL_TREE_SIZE,
+            habitatType: baseline
+          })
+        }
+
+        await areaTradingSummaryPage.open(projectId)
+        const grid = await areaTradingSummaryPage.readGridContaining(
+          areaTradingSummaryPage.mediumSection,
+          URBAN_TREE
+        )
+        expect(grid.rows).toEqual(SWITCHED_TREE_LINES)
+
+        await openPiFeatureDetails(page, projectId, 'area', 'T001')
+        await details.assertFixedTreeBroadHabitat(TREE_HABITAT_TYPES)
         await expect(details.habitatTypeSelect).toHaveValue(RURAL_TREE)
       })
     }
@@ -2756,15 +2846,9 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
       // BMD-1211 AC1 and BMD-1129 AC1 and AC6. The frontend's controller
       // tests render the fixed broad habitat and the tree size from a mocked
       // tree; this is the only check that a real tree, Created and Enhanced,
-      // reaches the page that way.
-      // FIXME(BMD-1117): frontend PR#630 (faf7641, 21 Dec 2026) shows a tree's
-      // read-only Tree size with its area per tree in brackets ("Small (0.0041)")
-      // through the shared treeDetailsFields helper, so this post-intervention
-      // page changed too; this test still expects the bare size class. A PO
-      // ruling on BMD-1117 asked for it on the baseline page; whether it holds
-      // here (BMD-1129) is unconfirmed. Parked until BMD-1117 is picked up:
-      // confirm, update the expected Tree size, and restore as test().
-      test.fixme('a Created or Enhanced tree shows its broad habitat as fixed text, offering only tree habitat types, and its tree size, editable only when Created', async ({
+      // reaches the page that way. BMD-1243: the Enhanced T001 offers both
+      // tree habitat types too.
+      test('a Created or Enhanced tree shows its broad habitat as fixed text, offering only tree habitat types, and its tree size, editable only when Created', async ({
         page,
         postInterventionHabitatDetailsPage: details
       }) => {
@@ -2787,7 +2871,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
             ).toEqual(TREE_SIZE_OPTION_TEXTS)
           } else {
             await expect(details.lockedValue('Tree size'), ref).toHaveText(
-              treeSize
+              readOnlyTreeSize(treeSize)
             )
             await expect(details.treeSizeSelect, ref).toHaveCount(0)
           }

@@ -439,7 +439,7 @@ type`, `Choose target condition`, `Choose strategic significance`, `Choose advan
     built by BMD-1172's `fixedBroadHabitat` in `tree-edit-kinds.js`, tested by frontend
     PR #592). Broad habitat reads "Individual trees" as read-only text, styled like
     Intervention and sent in a hidden input, never a dropdown. Habitat type offers Rural tree
-    and Urban tree on a Created tree, and only the tree's own type on an Enhanced tree.
+    and Urban tree on a Created tree, and on an Enhanced tree too since BMD-1243 (below).
     A tree with a saved habitat type has no "Choose habitat type" option
     (`withoutRequiredBlank`, BMD-1172). So only a Created tree saved without a type can be
     taken back to the default option, and the tree types stay on offer when it is. A
@@ -449,6 +449,28 @@ type`, `Choose target condition`, `Choose strategic significance`, `Choose advan
     and tree saves_ for a Created tree saved as a Rural tree, › _BNG Service template
     Created tree with no habitat type_ for the default option, and the strategic
     significance saves for the tree rows' broad habitat.
+  - **An Enhanced tree may switch between Urban tree and Rural tree `[IMPLEMENTED]`**
+    (BMD-1243; frontend PRs #637 and #640, backend PRs #817 and #819). The Metric lets an
+    Enhanced tree take the other setting, so its Habitat type offers both tree types,
+    whichever its baseline tree is, with its saved type chosen (`tree-edit-kinds.js`).
+    Choosing the other type resets Target condition to its default option, offering only
+    the conditions better than the baseline tree's. Strategic significance, Advance, Delay,
+    Tree size and Habitat units delivered stay as they are until Save. **On Save** the tree
+    keeps its baseline tree's size. It is re-priced in its new setting: urban and rural
+    trees of one size and condition are priced alike, so its units stay the same. Its units
+    move from its old setting's line of the area trading summary to its new one. The
+    baseline tree is unchanged. **On import** the backend applies the same rule: an Enhanced
+    tree whose Proposed Rural or Urban Tree differs from its baseline tree's is accepted,
+    either way. It is saved in its own setting at its baseline tree's size, and counted in
+    that setting's totals. The baseline tree keeps its own setting. The tree
+    invalid-enhancement rule still nulls a condition that is no better (backend
+    `import-upload-file.test.js`). Journey checks in
+    `post-intervention-habitat-details.spec.js`: › _BNG Service template features_ for both
+    types on the Enhanced T001's page, › _BNG Service template area habitat and tree saves_
+    for T001 switched to a Rural tree through Save, and › _BNG Service template Enhanced
+    trees switched on import_ for `tree-enhanced-switched-setting.gpkg` (T001 Urban to
+    Rural, T006 Rural to Urban). The other direction on the page (Rural to Urban) is left
+    to the frontend's controller tests: it runs the same in-page script.
   - **A Created or Enhanced tree's Tree size `[IMPLEMENTED]`** (BMD-1129; frontend PR#600,
     backend PRs #771 and #785). It sits between Intervention and Size (hectares), with no
     Number of trees. On a Created tree it is a **Tree size**

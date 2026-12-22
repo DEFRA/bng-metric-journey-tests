@@ -381,6 +381,12 @@
       "for": "A tree felled and a new one planted in its place, linked to it: accepted"
     },
     {
+      "file": "tree-enhanced-switched-setting.gpkg",
+      "source": "valid/tree-enhanced-switched-setting.gpkg",
+      "sha256": "e2fdb26cde2c6e1286ff7b8cea725bb5e487a349bb0a5c0ab700dbfab8b8b69a",
+      "for": "The default site with its Enhanced trees switched to the other setting (BMD-1243): T001 a baseline Urban tree enhanced as a Rural tree, T006 a baseline Rural tree enhanced as an Urban tree. Accepted: each is saved in its own setting at its baseline tree's size"
+    },
+    {
       "file": "trading-all-met.gpkg",
       "source": "permutations/trading-rules/trading-all-met.gpkg",
       "sha256": "e21951ff93bf9c24237e72c477593c01c01649268cee13b32a2834ffa24c951b",
