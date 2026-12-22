@@ -194,14 +194,17 @@ const SERVICE_TEMPLATE_LOCKED_PARENTS = [
     comment: 'Grazed by sheep'
   },
   // BMD-1117 AC6: a locked tree shows its size class as text, between its
-  // reference and its size. Its broad habitat and type are fixed (BMD-1172).
+  // reference and its size, with its area per tree in brackets as the
+  // dropdown shows it (PO review, frontend PR#630). Sole real-data witness for
+  // the brackets: controller-locked.test.js expects them from a mocked
+  // feature. Its broad habitat and type are fixed (BMD-1172).
   {
     type: 'area',
     ref: 'T010',
     heading: 'Habitat T010',
     size: 'Size (hectares)',
     values: {
-      'Tree size': 'Very large',
+      'Tree size': 'Very large (0.0765)',
       'Broad habitat': 'Individual trees',
       'Habitat type': 'Rural tree',
       Condition: 'Moderate'
@@ -1244,6 +1247,12 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         expect
           .soft(await baselineHabitatDetailsPage.conditionSelect.inputValue())
           .not.toBe('')
+
+        // BMD-1117 AC7: an area habitat that is not a tree has no Tree size.
+        await expect
+          .soft(baselineHabitatDetailsPage.treeSizeSelect)
+          .toHaveCount(0)
+        await expect.soft(baselineHabitatDetailsPage.treeSizeKey).toHaveCount(0)
 
         // AC7 — distinctiveness band and score
         await expect
@@ -2553,6 +2562,9 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
             expect(treeSizeTop, ref).toBeGreaterThan(refTop)
             expect(treeSizeTop, ref).toBeLessThan(sizeTop)
             await expect(details.numberOfTreesKey, ref).toHaveCount(0)
+          } else {
+            // BMD-1117 AC7: only a tree has a Tree size.
+            await expect(details.treeSizeKey, ref).toHaveCount(0)
           }
           for (const label of [
             parent.size,
