@@ -21,6 +21,7 @@ import {
   BASELINE_STAGE_INCOMPLETE,
   BASELINE_SIGNIFICANCE_HIGH,
   CREATED_HEDGEROW_INCOMPLETE,
+  CREATED_WALLS_NO_PARENT,
   DATA_COMPLETE,
   DEFAULT_SITE,
   DEFAULT_SITE_BASELINE,
@@ -353,6 +354,14 @@ export function getAreaSplitEnhancedIncompleteProject(browser) {
  */
 export function getAreaCreatedIncompleteProject(browser) {
   return getPostInterventionProject(browser, AREA_CREATED_INCOMPLETE)
+}
+
+/**
+ * created-walls-no-spare-ground.gpkg: two green walls Created with no parent,
+ * as generate:gpkg --from draws them from a metric (BMD-1268).
+ */
+export function getCreatedWallsNoParentProject(browser) {
+  return getPostInterventionProject(browser, CREATED_WALLS_NO_PARENT)
 }
 
 /**
