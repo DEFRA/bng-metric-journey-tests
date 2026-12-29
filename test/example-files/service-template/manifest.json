@@ -1,6 +1,6 @@
 {
   "description": "Each file here is a copy of a file in bng-metric-harness/example-files/service-template/ (source), built by the harness's corpus recipes or bng-library's generator; its README says how. Refresh them with npm run check:fixtures -- --sync, never by hand.",
-  "harnessCommit": "72928f5197948f4c03287716634f35839d2a4395",
+  "harnessCommit": "f54223127a4ac22e07d1c0f5c0a95e2d3d801c02",
   "files": [
     {
       "file": "small-site-baseline.gpkg",
@@ -619,6 +619,12 @@
       "source": "incomplete/watercourses-created-only-incomplete.gpkg",
       "sha256": "f5549b48b0dacd74e542b7eefd8422c5c80b2b4fbee00207206d8a4291726de6",
       "for": "The created-only watercourse site with its one ditch, R004, saved Incomplete: the watercourses trading summary still lists the Medium band and Ditches in it, at the ditch's saved units (BMD-1263 AC1)"
+    },
+    {
+      "file": "created-walls-no-spare-ground.gpkg",
+      "source": "valid/created-walls-no-spare-ground.gpkg",
+      "sha256": "13c13b062239436da7c6fc1cf07a3f1a1faab6c85725d48561cc3a4c53be1766",
+      "for": "The BMD-1268 metric drawn by generate:gpkg --from: a 0.25 ha Facade-bound and a 0.25 ha Ground based green wall Created with no parent, beside 2 ha of grassland Created on 2 ha lost: both walls listed Created and priced"
     }
   ]
 }

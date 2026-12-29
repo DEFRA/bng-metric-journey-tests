@@ -179,6 +179,10 @@ export const WATERCOURSE_ENHANCED_SHORTER = `${DIR}/watercourse-enhanced-shorter
 // H005, a Created area habitat with no target condition or timing: saved
 // Incomplete, with no units.
 export const AREA_CREATED_INCOMPLETE = `${DIR}/area-created-no-condition-or-timing.gpkg`
+// The BMD-1268 metric drawn by generate:gpkg --from: a Facade-bound green wall
+// V001 and a Ground based green wall V002, each 0.25 ha and Created with no
+// parent, beside 2 ha of grassland Created on the 2 ha lost.
+export const CREATED_WALLS_NO_PARENT = `${DIR}/created-walls-no-spare-ground.gpkg`
 // The default site with its Created tree T005 given no habitat type (BMD-1211).
 export const TREE_CREATED_NO_HABITAT_TYPE = `${DIR}/tree-created-no-habitat-type.gpkg`
 // The default site with its Enhanced trees switched to the other setting

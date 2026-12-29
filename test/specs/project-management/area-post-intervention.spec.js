@@ -7,6 +7,7 @@ import {
   getAreaEnhancedIncompleteProject,
   getAreaEnhancedSignificanceBlankProject,
   getBaselineSignificanceHighProject,
+  getCreatedWallsNoParentProject,
   getDefaultSiteProject,
   getHedgerowInvalidEnhancementProject,
   getLongAndPaddedRefsProject,
@@ -227,6 +228,17 @@ const GRID = {
     habitatType: 'Allotments'
   },
   manyRowCounts: { [RETAINED]: 21, [ENHANCED]: 19, [CREATED]: 32 }
+}
+// created-walls-no-spare-ground.gpkg's Created tab: the grassland H002
+// Created on the lost ground, and the two walls the metric creates, each
+// 0.25 ha (BMD-1268).
+const CREATED_WALLS = {
+  refs: ['H002', 'V001', 'V002'],
+  walls: [
+    ['V001', 'Facade-bound green wall'],
+    ['V002', 'Ground based green wall']
+  ],
+  size: '0.25ha'
 }
 // The BNG Service template's default site (AC5): the two strategic
 // significances its Enhanced and Created rows carry, its Enhanced trees, and
@@ -1014,6 +1026,53 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           expect(row.Size, `${ref} size`).toBe(`${area}ha`)
           expect(row.Units, `${ref} units`).toMatch(GRID_UNITS_2DP)
           expect(Number(row.Units), `${ref} units`).toBeGreaterThan(0)
+        }
+      })
+    }
+  )
+
+  // BMD-1268: green walls Created with no parent, as the GeoPackage generator
+  // draws them from a metric that creates walls on a site whose created ground
+  // uses all the lost ground. The default site's Created vertical area
+  // habitats (V003, V005) each name a parent and are intertidal hard
+  // structures, so no other test imports a green wall Created from nothing.
+  //
+  // Sole witness for a Created vertical area habitat with no parent being
+  // imported and priced. The backend's lineage-rules.test.js passes a
+  // parentless Created area habitat only, and no integration fixture holds a
+  // parentless vertical one. Do not delete without adding one to
+  // ../bng-metric-backend/integration-tests/fixtures/ and asserting its units
+  // there first.
+  test.describe(
+    'Area post-intervention — green walls Created with no parent (BMD-1268)',
+    { tag: '@regression' },
+    () => {
+      test.use({ storageState: STORAGE_STATE })
+      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+
+      let project
+      test.beforeAll(async ({ browser }) => {
+        project = await getCreatedWallsNoParentProject(browser)
+      })
+
+      test('both walls are listed on the Created tab, each at its metric area with a calculated unit value', async ({
+        areaPostInterventionPage
+      }) => {
+        const grid = areaPostInterventionPage
+        await grid.open(project.id)
+        await grid.tab(CREATED).click()
+
+        expect(await grid.columnValues(CREATED, 'Ref')).toEqual(
+          CREATED_WALLS.refs
+        )
+        for (const [ref, habitatType] of CREATED_WALLS.walls) {
+          const row = await grid.rowByRef(CREATED, ref)
+          expect(row['Broad habitat'], ref).toBe('Urban')
+          expect(row['Habitat type'], ref).toBe(habitatType)
+          expect(row.Size, ref).toBe(CREATED_WALLS.size)
+          expect(row.Status, ref).toBe(STATUS_COMPLETE)
+          expect(row.Units, ref).toMatch(GRID_UNITS_2DP)
+          expect(Number(row.Units), ref).toBeGreaterThan(0)
         }
       })
     }
