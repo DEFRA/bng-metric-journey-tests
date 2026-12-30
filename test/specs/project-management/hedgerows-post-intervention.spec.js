@@ -899,10 +899,10 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       // AC6. The unit suite asserts the pane is in the markup with the right
       // aria-label; what it cannot see is whether the pane ever actually
       // overflows, which is the whole point of the requirement. Run on a
-      // thirteen-column grid — the eight-column Retained one is the narrow case,
+      // fourteen-column grid — the eight-column Retained one is the narrow case,
       // and `hedgerows-baseline.spec.js:195` already witnesses that width on
       // its own page.
-      test('a thirteen-column grid sits in a pane that overflows horizontally', async ({
+      test('a fourteen-column grid sits in a pane that overflows horizontally', async ({
         hedgerowsPostInterventionPage
       }) => {
         const grid = hedgerowsPostInterventionPage
