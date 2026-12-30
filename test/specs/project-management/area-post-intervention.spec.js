@@ -6,6 +6,7 @@ import {
   getAreaCreatedIncompleteProject,
   getAreaEnhancedIncompleteProject,
   getAreaEnhancedSignificanceBlankProject,
+  getCreatedAdvanceDifficultyProject,
   getBaselineSignificanceHighProject,
   getCreatedWallsNoParentProject,
   getDefaultSiteProject,
@@ -80,6 +81,11 @@ const HECTARES = /^\d+(\.\d+)?ha$/
 // "{label} ({score})". The score is REQUIRED: an optional group would let a
 // regression that dropped every multiplier pass.
 const LABEL_AND_SCORE = /^[^()]+ \(-?\d+(\.\d+)?\)$/
+
+// A difficulty band alone: the Standard difficulty column shows the standard
+// band with no multiplier, and Applied difficulty the band the units are
+// priced on, with its multiplier (BMD-1273).
+const DIFFICULTY_BAND = /^(Very Low|Low|Medium|High|Very High)$/
 // A time over the metric's 30 years reads "30+ years".
 const YEARS = /^\d+\+? years?$/
 // "{n} year(s) ({multiplier})" — the Final time to target shape.
@@ -120,7 +126,8 @@ const TARGET_COLUMNS = [
   'Advance',
   'Delay',
   'Final time to target',
-  'Standard difficulty'
+  'Standard difficulty',
+  'Applied difficulty'
 ]
 
 // The three-tab project, its rows per tab in the ascending order AC7
@@ -398,7 +405,8 @@ async function expectTargetBlock(row) {
   expect(row.Advance).toMatch(YEARS)
   expect(row.Delay).toMatch(YEARS)
   expect(row['Final time to target']).toMatch(YEARS_AND_SCORE)
-  expect(row['Standard difficulty']).toMatch(LABEL_AND_SCORE)
+  expect(row['Standard difficulty']).toMatch(DIFFICULTY_BAND)
+  expect(row['Applied difficulty']).toMatch(LABEL_AND_SCORE)
 }
 
 test.describe('project-management', { tag: '@project-management' }, () => {
@@ -849,9 +857,9 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       )
 
       // AC6. The unit suite can see the pane in the markup; whether it ever
-      // overflows is a layout fact. Run on the 14-column Enhanced grid — the
+      // overflows is a layout fact. Run on the 15-column Enhanced grid — the
       // 9-column Retained one is the narrow case.
-      test('a fourteen-column grid sits in a pane that overflows horizontally', async ({
+      test('a fifteen-column grid sits in a pane that overflows horizontally', async ({
         areaPostInterventionPage
       }) => {
         const grid = areaPostInterventionPage
@@ -1203,6 +1211,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         expect(row['Strategic significance']).toBe('')
         expect(row['Target condition']).toBe('')
         expect(row['Standard difficulty']).toBe('')
+        expect(row['Applied difficulty']).toBe('')
       })
 
       // A strategic significance missing on its own: the condition is valid,
@@ -1230,6 +1239,32 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         expect(row.Delay).toBe(SIGNIFICANCE_BLANK_KEPT.years)
         expect(row.Distinctiveness).toBe('')
         expect(row['Standard difficulty']).toBe('')
+        expect(row['Applied difficulty']).toBe('')
+      })
+
+      // BMD-1273: Reservoirs are Medium to create. Created 5 years in advance,
+      // H002 reaches its target before the losses, so its units are priced at
+      // Low (×1), but its standard difficulty is still Medium. The Standard
+      // difficulty column showed the applied band, "Low (1)", until it read
+      // the standard one. H001, 4 years in advance, falls short: both Medium.
+      test('shows the standard difficulty beside the applied one an advance lowers', async ({
+        browser,
+        areaPostInterventionPage
+      }) => {
+        const project = await getCreatedAdvanceDifficultyProject(browser)
+        const grid = areaPostInterventionPage
+        await grid.open(project.id)
+        await grid.tab(CREATED).click()
+
+        const reached = await grid.rowByRef(CREATED, 'H002')
+        expect(reached.Advance).toBe('5 years')
+        expect(reached['Standard difficulty']).toBe('Medium')
+        expect(reached['Applied difficulty']).toBe('Low (1)')
+
+        const shortOfTarget = await grid.rowByRef(CREATED, 'H001')
+        expect(shortOfTarget.Advance).toBe('4 years')
+        expect(shortOfTarget['Standard difficulty']).toBe('Medium')
+        expect(shortOfTarget['Applied difficulty']).toBe('Medium (0.67)')
       })
     }
   )

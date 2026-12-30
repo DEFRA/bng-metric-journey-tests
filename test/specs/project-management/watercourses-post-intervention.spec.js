@@ -136,6 +136,11 @@ const KILOMETRES = /^\d+(\.\d+)?km$/
 // only for a non-finite multiplier, which no calculated row carries, and an
 // optional group would let a regression that dropped every multiplier pass.
 const LABEL_AND_SCORE = /^[^()]+ \(-?\d+(\.\d+)?\)$/
+
+// A difficulty band alone: the Standard difficulty column shows the standard
+// band with no multiplier, and Applied difficulty the band the units are
+// priced on, with its multiplier (BMD-1273).
+const DIFFICULTY_BAND = /^(Very Low|Low|Medium|High|Very High)$/
 // The frontend shows a time of more than 30 years as "30+ years".
 const YEARS = /^\d+\+? years?$/
 // "{n} year(s) ({multiplier})" — the Final time to target shape.
@@ -178,7 +183,8 @@ const TARGET_COLUMNS = [
   'Advance',
   'Delay',
   'Final time to target',
-  'Standard difficulty'
+  'Standard difficulty',
+  'Applied difficulty'
 ]
 
 // The rows each grid lists. Pinned rather than counted loosely: a partial
@@ -782,7 +788,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         }
       )
 
-      // AC4b, AC5, AC6 on the Enhanced grid — the 15-column shape, with the
+      // AC4b, AC5, AC6 on the Enhanced grid — the 16-column shape, with the
       // target and time-to-target block in place of Condition.
       test('the Enhanced grid carries the target columns and sits in a pane that overflows', async ({
         watercoursesPostInterventionPage
@@ -819,14 +825,15 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         expect(row.Advance).toMatch(YEARS)
         expect(row.Delay).toMatch(YEARS)
         expect(row['Final time to target']).toMatch(YEARS_AND_SCORE)
-        expect(row['Standard difficulty']).toMatch(LABEL_AND_SCORE)
+        expect(row['Standard difficulty']).toMatch(DIFFICULTY_BAND)
+        expect(row['Applied difficulty']).toMatch(LABEL_AND_SCORE)
 
         await expectTotalsRow(grid, ENHANCED)
 
         // AC6. The unit suite asserts the pane is in the markup with the right
         // aria-label; what it cannot see is whether the pane ever actually
         // overflows, which is the whole point of the requirement. Run on the
-        // 15-column grid — the 10-column Retained one is the narrow case.
+        // 16-column grid — the 10-column Retained one is the narrow case.
         const { scrollWidth, clientWidth, scrollLeft } =
           await grid.scrollPaneToEnd(ENHANCED)
 
@@ -867,10 +874,13 @@ test.describe('project-management', { tag: '@project-management' }, () => {
             'Watercourse encroachment',
             'Riparian encroachment',
             'Target condition',
-            'Standard difficulty'
+            'Applied difficulty'
           ]) {
             expect(row[column], `${ref} ${column}`).toMatch(LABEL_AND_SCORE)
           }
+          expect(row['Standard difficulty'], `${ref} standard`).toMatch(
+            DIFFICULTY_BAND
+          )
           for (const column of [
             'Standard time to target',
             'Advance',

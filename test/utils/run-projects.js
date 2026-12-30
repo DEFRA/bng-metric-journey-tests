@@ -20,6 +20,7 @@ import {
   AREA_TRADING_DEFICIT_BASELINE,
   BASELINE_STAGE_INCOMPLETE,
   BASELINE_SIGNIFICANCE_HIGH,
+  CREATED_ADVANCE_DIFFICULTY,
   CREATED_HEDGEROW_INCOMPLETE,
   CREATED_WALLS_NO_PARENT,
   DATA_COMPLETE,
@@ -414,6 +415,15 @@ export function getWatercourseProposedEncroachmentBlankProject(browser) {
  */
 export function getAdvanceAndDelayEveryLayerProject(browser) {
   return getPostInterventionProject(browser, ADVANCE_AND_DELAY_EVERY_LAYER)
+}
+
+/**
+ * created-advance-difficulty.gpkg: Created Reservoirs whose advance lowers
+ * the applied difficulty below the standard one (H002), and one whose advance
+ * falls short (H001) (BMD-1273).
+ */
+export function getCreatedAdvanceDifficultyProject(browser) {
+  return getPostInterventionProject(browser, CREATED_ADVANCE_DIFFICULTY)
 }
 
 /**

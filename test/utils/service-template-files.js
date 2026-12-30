@@ -113,6 +113,12 @@ export const REDLINE_WRONG_GEOMETRY_TYPE = `${DIR}/wrong-geometry-type-in-red-li
 // is priced.
 export const ADVANCE_AND_DELAY_EVERY_LAYER = `${DIR}/advance-delay-both-set-every-layer.gpkg`
 
+// Reservoirs created to Moderate, which takes 5 years at a standard Medium
+// difficulty: H001 4 years in advance, short of the target, so applied Medium
+// (×0.67); H002 5 years in advance, so applied Low (×1), its standard
+// difficulty still Medium (BMD-1273). H003-H006 are exempt habitats, Low.
+export const CREATED_ADVANCE_DIFFICULTY = `${DIR}/created-advance-difficulty.gpkg`
+
 // Each Enhances one baseline habitat the service cannot price an enhancement
 // of: H001, a Medium area habitat in Good condition; R001, a Medium
 // watercourse in Good condition; HG001, a Very Low hedgerow; T008, a tree in
