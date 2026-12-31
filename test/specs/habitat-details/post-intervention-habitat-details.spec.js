@@ -5079,13 +5079,17 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
       // post-intervention file and asserts proposed.standardDifficulty on a
       // Created and an Enhanced feature.
       //
-      // Also the sole journey witness for the read-only page's final time to
-      // target, its multiplier to 3 decimal places (frontend PR #671,
-      // BMD-1271): the backend stores V005's as "0 years (1)" and V002's as
-      // "6 years (0.8075396961)". The edit forms' value comes through the same
-      // builder (view-only-shared.js), but area-view-only-view-model.test.js
-      // asserts no final time at all. Do not delete without a frontend test of
-      // the vertical page's finalTimeToTargetDisplay.
+      // Also checks the read-only pages' final time to target, its multiplier
+      // to 3 decimal places (frontend PR #671, BMD-1271): the backend stores
+      // V005's as "0 years (1)" and V002's as "6 years (0.8075396961)". The
+      // edit forms build theirs elsewhere (finalTimeDisplay in the frontend's
+      // src/shared/created-area-details.js). V005's Created read-only path
+      // has a unit test (created-area-view-only-view-model.test.js asserts
+      // "0 years (0.000)"), but V002's Enhanced one does not:
+      // enhanced-area-view-only-view-model.test.js hands it "15". So this is
+      // the sole witness for an Enhanced read-only page's 3 dp final time. Do
+      // not delete without a 3 dp assertion in
+      // enhanced-area-view-only-view-model.test.js.
       test('the read-only pages show the stored standard band beside the applied one', async ({
         browser,
         page,

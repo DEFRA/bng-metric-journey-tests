@@ -108,8 +108,12 @@ row showing the raw normalised value.
   units delivered are unchanged. Every page type pins an exact 3 dp value: the edit forms'
   on-load value sets, the advance/delay and target-condition tests, a Created tree's edit
   form (T005 `30+ years (0.320)`, the tree comment test), and the read-only vertical page
-  (V005 `0 years (1.000)`, V002 `6 years (0.808)`, in the BMD-1273 read-only test, its
-  sole witness: `area-view-only-view-model.test.js` asserts no final time).
+  (V005 `0 years (1.000)`, V002 `6 years (0.808)`, in the BMD-1273 read-only test). The
+  edit forms build their value in `src/shared/created-area-details.js` (`finalTimeDisplay`);
+  the read-only pages through `view-only-shared.js`. V005's Created read-only path has a
+  unit test (`created-area-view-only-view-model.test.js`), V002's Enhanced one does not
+  (`enhanced-area-view-only-view-model.test.js` hands it `'15'`), so the read-only test is
+  the sole witness for an Enhanced read-only page's 3 dp value.
 - "Habitat units delivered" is `formatHabitatUnits(feature.units)`
   — 2 decimal places, capped at 7 significant figures.
 
