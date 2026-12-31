@@ -170,7 +170,7 @@ const CREATED_HEDGEROW_VALUES = {
   distinctiveness: 'Medium (4)',
   standardTime: CREATED_LINEAR_HEDGEROW_TIME_TO_TARGET,
   difficulty: 'Low',
-  finalTime: '20 years (0.4903952635)',
+  finalTime: '20 years (0.490)',
   applied: 'Low (×1)'
 }
 const HEDGEROW_CREATION_CONDITIONS = [
@@ -610,7 +610,7 @@ const SERVICE_TEMPLATE_CREATED_AREA_VALUES = {
   distinctiveness: 'Medium (4)',
   standardTime: 'Good to Fairly Poor - 3 years',
   difficulty: 'Low',
-  finalTime: '3 years (0.898632125)',
+  finalTime: '3 years (0.899)',
   applied: 'Low (×1)'
 }
 const HEATHLAND_TYPES = [
@@ -642,7 +642,7 @@ const SERVICE_TEMPLATE_ENHANCED_AREA_VALUES = {
   distinctiveness: 'Medium (4)',
   standardTime: 'Fairly Poor to Moderate - 8 years',
   difficulty: 'Low',
-  finalTime: '8 years (0.7520011535)',
+  finalTime: '8 years (0.752)',
   applied: 'Low (×1)'
 }
 const ENHANCED_ACID_GRASSLAND_TYPES = [
@@ -984,7 +984,7 @@ const ST_CREATED_WATERCOURSE_VALUES = {
   distinctiveness: 'Medium (4)',
   standardTime: 'Fairly Poor to Fairly Poor - 2 years',
   difficulty: 'Medium',
-  finalTime: '0 years (1)',
+  finalTime: '0 years (1.000)',
   applied: 'Low (×1)'
 }
 // 0.1300647 km x 4 x 1.5 x 1 x 1 x 1 x 0.8 x 0.84
@@ -1010,7 +1010,7 @@ const ST_ENHANCED_HEDGEROW_VALUES = {
   distinctiveness: 'Low (2)',
   standardTime: 'Poor to Good - 5 years',
   difficulty: 'Low',
-  finalTime: '5 years (0.8368287006)',
+  finalTime: '5 years (0.837)',
   applied: 'Low (×1)'
 }
 const ST_ENHANCED_HEDGEROW_TYPES = [
@@ -1053,7 +1053,7 @@ const ST_CULVERT_WATERCOURSE_VALUES = {
   distinctiveness: 'Medium (4)',
   standardTime: 'Poor to Moderate - 10 years',
   difficulty: 'Low',
-  finalTime: '10 years (0.7002822742)',
+  finalTime: '10 years (0.700)',
   applied: 'Low (×1)'
 }
 
@@ -1659,7 +1659,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         await expectCreatedAreaValues(details, {
           ...SERVICE_TEMPLATE_CREATED_AREA_VALUES,
           standardTime: 'Good to Moderate - 5 years',
-          finalTime: '5 years (0.8368287006)'
+          finalTime: '5 years (0.837)'
         })
 
         await details.targetConditionSelect.selectOption({
@@ -1690,7 +1690,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         const finalTime = details.createdFormValue('finalTime')
 
         await details.delayYearsSelect.selectOption('3')
-        await expect(finalTime).toHaveText('6 years (0.8075396961)')
+        await expect(finalTime).toHaveText('6 years (0.808)')
         await details.advanceYearsSelect.selectOption('2')
         await expect(finalTime).toHaveText('')
         // BMD-1273: with both set, no applied difficulty can be worked out.
@@ -1700,13 +1700,13 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         await details.delayYearsSelect.selectOption('0')
         await expect(finalTime).toHaveText('1 years (0.965)')
         await details.advanceYearsSelect.selectOption('30')
-        await expect(finalTime).toHaveText('0 years (1)')
+        await expect(finalTime).toHaveText('0 years (1.000)')
 
         await details.advanceYearsSelect.selectOption('0')
         await details.delayYearsSelect.selectOption('30+')
         await expectCreatedAreaValues(details, {
           ...SERVICE_TEMPLATE_CREATED_AREA_VALUES,
-          finalTime: '30+ years (0.3197967361)'
+          finalTime: '30+ years (0.320)'
         })
         await expect(details.habitatUnitsValue).toHaveText(
           SERVICE_TEMPLATE_CREATED_AREA.units
@@ -1949,7 +1949,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         await details.targetConditionSelect.selectOption('Fairly Good')
         await expectEnhancedFormValues(details, {
           standardTime: 'Fairly Poor to Fairly Good - 2 years',
-          finalTime: '2 years (0.931225)'
+          finalTime: '2 years (0.931)'
         })
 
         await details.broadHabitatSelect.selectOption('Heathland and shrub')
@@ -2232,7 +2232,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           'Strategic significance': 'Low (1)',
           'Target condition': 'Good (3)',
           Delay: '2 years',
-          'Final time to target': '12 years (0.6521203607)'
+          'Final time to target': '12 years (0.652)'
         })
 
         await openPiFeatureDetails(page, projectId, 'area', editedRef)
@@ -2321,7 +2321,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           'Strategic significance': 'High (1.15)',
           'Target condition': 'Moderate (2)',
           Delay: '2 years',
-          'Final time to target': '17 years (0.5457130341)'
+          'Final time to target': '17 years (0.546)'
         })
       }
     )
@@ -3273,7 +3273,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         await expectCreatedAreaValues(details, {
           ...ST_CREATED_HEDGEROW_VALUES,
           standardTime: 'Moderate - 10 years',
-          finalTime: '10 years (0.7002822742)'
+          finalTime: '10 years (0.700)'
         })
 
         await details.targetConditionSelect.selectOption({
@@ -3309,20 +3309,20 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         const finalTime = details.createdFormValue('finalTime')
 
         await details.delayYearsSelect.selectOption('3')
-        await expect(finalTime).toHaveText('23 years (0.4406849377)')
+        await expect(finalTime).toHaveText('23 years (0.441)')
         await details.advanceYearsSelect.selectOption('2')
         await expect(finalTime).toHaveText('')
         await expect(details.errorSummary).toBeHidden()
 
         await details.delayYearsSelect.selectOption('0')
         await details.advanceYearsSelect.selectOption('5')
-        await expect(finalTime).toHaveText('15 years (0.5860163055)')
+        await expect(finalTime).toHaveText('15 years (0.586)')
         await details.advanceYearsSelect.selectOption('30')
-        await expect(finalTime).toHaveText('0 years (1)')
+        await expect(finalTime).toHaveText('0 years (1.000)')
 
         await details.advanceYearsSelect.selectOption('0')
         await details.delayYearsSelect.selectOption('30+')
-        await expect(finalTime).toHaveText('30+ years (0.3197967361)')
+        await expect(finalTime).toHaveText('30+ years (0.320)')
         await details.advanceYearsSelect.selectOption({
           label: 'Choose advance'
         })
@@ -3538,7 +3538,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         await expectEnhancedFormValues(details, {
           ...ST_ENHANCED_HEDGEROW_VALUES,
           standardTime: 'Poor to Moderate - 3 years',
-          finalTime: '3 years (0.898632125)'
+          finalTime: '3 years (0.899)'
         })
 
         await details.habitatTypeSelect.selectOption(NATIVE_HEDGEROW_WITH_TREES)
@@ -3561,7 +3561,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         await details.targetConditionSelect.selectOption('Poor')
         await expectEnhancedFormValues(details, {
           standardTime: 'Poor to Poor - 10 years',
-          finalTime: '10 years (0.7002822742)'
+          finalTime: '10 years (0.700)'
         })
         await details.targetConditionSelect.selectOption('Good')
         await expectEnhancedFormValues(details, {
@@ -3572,13 +3572,13 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           baselineLink: true
         })
         await details.delayYearsSelect.selectOption('2')
-        await expect(finalTime).toHaveText('12 years (0.6521203607)')
+        await expect(finalTime).toHaveText('12 years (0.652)')
         await details.advanceYearsSelect.selectOption('2')
         await expect(finalTime).toHaveText('')
         await expect(details.errorSummary).toBeHidden()
         await details.delayYearsSelect.selectOption('0')
         await details.advanceYearsSelect.selectOption('25')
-        await expect(finalTime).toHaveText('0 years (1)')
+        await expect(finalTime).toHaveText('0 years (1.000)')
 
         await details.habitatTypeSelect.selectOption({
           label: 'Choose habitat type'
@@ -3867,19 +3867,19 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         await details.targetConditionSelect.selectOption('Good')
         await expectEnhancedFormValues(details, {
           standardTime: 'Poor to Good - 10 years',
-          finalTime: '10 years (0.7002822742)'
+          finalTime: '10 years (0.700)'
         })
         const finalTime = details.createdFormValue('finalTime', {
           baselineLink: true
         })
         await details.delayYearsSelect.selectOption('2')
-        await expect(finalTime).toHaveText('12 years (0.6521203607)')
+        await expect(finalTime).toHaveText('12 years (0.652)')
         await details.advanceYearsSelect.selectOption('2')
         await expect(finalTime).toHaveText('')
         await expect(details.errorSummary).toBeHidden()
         await details.delayYearsSelect.selectOption('0')
         await details.advanceYearsSelect.selectOption('25')
-        await expect(finalTime).toHaveText('0 years (1)')
+        await expect(finalTime).toHaveText('0 years (1.000)')
         await details.targetConditionSelect.selectOption('')
         await expectEnhancedFormValues(details, {
           distinctiveness: 'Medium (4)',
@@ -3981,7 +3981,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           distinctiveness: 'Medium (4)',
           standardTime: 'Fairly Poor to Good - 6 years',
           difficulty: 'Low',
-          finalTime: '6 years (0.8075396961)',
+          finalTime: '6 years (0.808)',
           applied: 'Low (×1)'
         })
         await expect(details.standardTimeToTargetValue).not.toContainText(
@@ -4223,13 +4223,13 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         )
 
         // With its 10 years in advance, any time to target up to 10 years
-        // reads "0 years (1)", so clear them first.
+        // reads "0 years (1.000)", so clear them first.
         await details.advanceYearsSelect.selectOption('0')
         await details.targetConditionSelect.selectOption('Good')
         await expectCreatedAreaValues(details, {
           ...ST_CREATED_WATERCOURSE_VALUES,
           standardTime: 'Fairly Poor to Good - 10 years',
-          finalTime: '10 years (0.7002822742)',
+          finalTime: '10 years (0.700)',
           applied: 'Medium (×0.67)'
         })
 
@@ -4315,18 +4315,18 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
 
         await details.advanceYearsSelect.selectOption('0')
         await details.delayYearsSelect.selectOption('3')
-        await expect(finalTime).toHaveText('5 years (0.8368287006)')
+        await expect(finalTime).toHaveText('5 years (0.837)')
         await details.advanceYearsSelect.selectOption('2')
         await expect(finalTime).toHaveText('')
         await expect(details.errorSummary).toBeHidden()
 
         await details.delayYearsSelect.selectOption('0')
         await details.advanceYearsSelect.selectOption('30')
-        await expect(finalTime).toHaveText('0 years (1)')
+        await expect(finalTime).toHaveText('0 years (1.000)')
 
         await details.advanceYearsSelect.selectOption('0')
         await details.delayYearsSelect.selectOption('30+')
-        await expect(finalTime).toHaveText('30+ years (0.3197967361)')
+        await expect(finalTime).toHaveText('30+ years (0.320)')
         await details.advanceYearsSelect.selectOption({
           label: 'Choose advance'
         })
@@ -4556,7 +4556,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           'Strategic significance': 'Low (1)',
           'Target condition': 'Moderate (2)',
           Delay: '2 years',
-          'Final time to target': '7 years (0.7792758067)'
+          'Final time to target': '7 years (0.779)'
         })
 
         await openPiFeatureDetails(page, projectId, 'hedgerow', editedRef)
@@ -4743,7 +4743,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           'Watercourse encroachment': 'Minor (0.8)',
           'Riparian encroachment': 'Minor/Minor (0.95)',
           Delay: '2 years',
-          'Final time to target': '12 years (0.6521203607)'
+          'Final time to target': '12 years (0.652)'
         })
 
         await openPiFeatureDetails(page, projectId, 'watercourse', editedRef)
@@ -4885,7 +4885,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         })
         await expectEnhancedFormValues(details, {
           standardTime: 'Fairly Poor to Fairly Good - 4 years',
-          finalTime: '4 years (0.8671800006)'
+          finalTime: '4 years (0.867)'
         })
         await details.saveButton.click()
 
@@ -4906,7 +4906,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           'Target condition': 'Fairly Good (2.5)',
           'Watercourse encroachment': 'Minor (0.8)',
           'Riparian encroachment': 'Minor/Minor (0.95)',
-          'Final time to target': '4 years (0.8671800006)'
+          'Final time to target': '4 years (0.867)'
         })
 
         await openPiFeatureDetails(
@@ -4974,7 +4974,7 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           'Strategic significance': 'Low (1)',
           'Target condition': 'Moderate (2)',
           Delay: '2 years',
-          'Final time to target': '12 years (0.6521203607)'
+          'Final time to target': '12 years (0.652)'
         })
       })
     }
