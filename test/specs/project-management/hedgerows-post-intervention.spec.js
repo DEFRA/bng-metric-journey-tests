@@ -84,6 +84,11 @@ const KILOMETRES = /^\d+(\.\d+)?km$/
 // it only for a non-finite multiplier, which no calculated row carries, and an
 // optional group would let a regression that dropped every multiplier pass.
 const LABEL_AND_SCORE = /^[^()]+ \(-?\d+(\.\d+)?\)$/
+
+// A difficulty band alone: the Standard difficulty column shows the standard
+// band with no multiplier, and Applied difficulty the band the units are
+// priced on, with its multiplier (BMD-1273).
+const DIFFICULTY_BAND = /^(Very Low|Low|Medium|High|Very High)$/
 // A time over the metric's 30 years reads "30+ years".
 const YEARS = /^\d+\+? years?$/
 // "{n} year(s) ({multiplier})" — the Final time to target shape.
@@ -118,7 +123,8 @@ const TARGET_COLUMNS = [
   'Advance',
   'Delay',
   'Final time to target',
-  'Standard difficulty'
+  'Standard difficulty',
+  'Applied difficulty'
 ]
 const PROPOSED_COLUMNS = TARGET_COLUMNS.slice(
   TARGET_COLUMNS.indexOf('Habitat type')
@@ -720,7 +726,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         }
       )
 
-      // AC4c, AC5, AC7 on the Created grid — the 13-column shape, with the
+      // AC4c, AC5, AC7 on the Created grid — the 14-column shape, with the
       // target and time-to-target block in place of Condition.
       test('the Created grid carries the target and time-to-target columns', async ({
         hedgerowsPostInterventionPage
@@ -748,8 +754,9 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           grid,
           CREATED,
           'Standard difficulty',
-          LABEL_AND_SCORE
+          DIFFICULTY_BAND
         )
+        await expectColumn(grid, CREATED, 'Applied difficulty', LABEL_AND_SCORE)
 
         // The three columns the FRONTEND formats (`formatYears`), so the
         // singular/plural rule is its own to keep. `Final time to target` is
@@ -771,7 +778,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         // so pin the values. HG013's units are also checked against the
         // product of every multiplier the row shows — size × distinctiveness ×
         // target condition × strategic significance × final time to target ×
-        // difficulty — which a backend showing High but pricing ×1 would miss
+        // applied difficulty — which a backend showing High but pricing ×1 would miss
         // by 15% (1.03 vs 1.19). Sole real-data witness that a CREATED feature
         // is priced at High (the backend proves it on built test data only).
         // HG013 is on-site, so this holds once spatial risk (stored on import,
@@ -792,7 +799,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
           score(high['Target condition']) *
           score(high['Strategic significance']) *
           score(high['Final time to target']) *
-          score(high['Standard difficulty'])
+          score(high['Applied difficulty'])
         expect(
           Math.abs(Number(high.Units) - product),
           `${GRID.createdHighRef}: ${high.Units} vs ${JSON.stringify(high)}`
@@ -839,7 +846,8 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         expect(row.Advance).toMatch(YEARS)
         expect(row.Delay).toMatch(YEARS)
         expect(row['Final time to target']).toMatch(YEARS_AND_SCORE)
-        expect(row['Standard difficulty']).toMatch(LABEL_AND_SCORE)
+        expect(row['Standard difficulty']).toMatch(DIFFICULTY_BAND)
+        expect(row['Applied difficulty']).toMatch(LABEL_AND_SCORE)
 
         await expectTotalsRow(grid, ENHANCED)
       })
@@ -891,10 +899,10 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       // AC6. The unit suite asserts the pane is in the markup with the right
       // aria-label; what it cannot see is whether the pane ever actually
       // overflows, which is the whole point of the requirement. Run on a
-      // thirteen-column grid — the eight-column Retained one is the narrow case,
+      // fourteen-column grid — the eight-column Retained one is the narrow case,
       // and `hedgerows-baseline.spec.js:195` already witnesses that width on
       // its own page.
-      test('a thirteen-column grid sits in a pane that overflows horizontally', async ({
+      test('a fourteen-column grid sits in a pane that overflows horizontally', async ({
         hedgerowsPostInterventionPage
       }) => {
         const grid = hedgerowsPostInterventionPage
@@ -1082,6 +1090,7 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         expect(row.Advance).toBe(SERVICE_TEMPLATE_SIGNIFICANCE_BLANK_KEPT.years)
         expect(row.Delay).toBe(SERVICE_TEMPLATE_SIGNIFICANCE_BLANK_KEPT.years)
         expect(row['Standard difficulty']).toBe('')
+        expect(row['Applied difficulty']).toBe('')
       })
 
       test('a hedgerow the file removes is on no tab', async ({

@@ -153,6 +153,12 @@
       "for": "Advance and delay both set on H005, HG009 and R003 (Created) and H001, HG002 and R006 (Enhanced): accepted, those saved Incomplete"
     },
     {
+      "file": "created-advance-difficulty.gpkg",
+      "source": "permutations/advance-delay/created-advance-difficulty.gpkg",
+      "sha256": "50729093d3ff1cf60e20ae7b9d4b3f1fc74aaaadaba7252215e20725b2a424c0",
+      "for": "Reservoirs created to Moderate (5 years to target, standard difficulty Medium) in advance: H001 4 years, short of the target, so applied Medium (×0.67); H002 5 years, so applied Low (×1) though its standard difficulty stays Medium (BMD-1273)"
+    },
+    {
       "file": "tree-enhanced-from-good.gpkg",
       "source": "attribute-problems/tree-enhanced-from-good.gpkg",
       "sha256": "9889ea9a2f65b7691dc60f10916dc4c700f358bbfa14428d24b2a1cda4d9bedf",
