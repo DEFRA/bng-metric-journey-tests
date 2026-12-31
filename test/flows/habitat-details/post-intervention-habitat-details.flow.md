@@ -301,6 +301,53 @@ says that a status changed.
   save changes stored trading results. Hedgerow and watercourse saves, the no-change save
   and refused saves are covered by backend `post-intervention-edit-rules.test.js` (AC8, AC9).
 
+### Standard and applied difficulty (BMD-1273) `[IMPLEMENTED]`
+
+UAT issues 4 and 12: **Standard difficulty** showed the applied band, the one the units are
+priced on, which an advance can lower. Since frontend PR #660 (backend PRs #850 and #851,
+bng-library PR #187) the two rows say different things:
+
+- **Standard difficulty** is the habitat type's band for its intervention: its creation band
+  when Created, its enhancement band when Enhanced. It never changes with Advance or Delay.
+  The label is unchanged.
+- **Applied difficulty multiplier** is the applied band's name and multiplier, `Low (×1)` or
+  `Medium (×0.67)`. It drops to Low once the advance covers the time to target (and, for an
+  area creation, to the habitat's enhancement band once the advance reaches Poor, unless
+  bng-library exempts the habitat). A delay never changes it.
+
+Where the bands come from depends on the page:
+
+| Page                                                           | Standard difficulty                                    | Applied difficulty multiplier                                                                                    |
+| -------------------------------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| Edit forms (Steps 4-9)                                         | the selected type's `difficulty` in the edit reference | the step of the target condition's `difficultySteps` for the chosen Advance, re-derived in the browser on change |
+| Read-only pages (vertical area habitats, Created and Enhanced) | `proposed.standardDifficulty`, stored at pricing       | `proposed.difficulty` with its multiplier                                                                        |
+
+On an edit form the applied row is blank, like the final time to target, until a target
+condition is chosen, and while an Advance and a Delay are both set. Changing a dropdown never
+changes the saved feature or its units delivered until Save.
+
+- **Journey checks:** `post-intervention-habitat-details.spec.js` › _standard and applied
+  difficulty (BMD-1273)_, one test for each source of bands no other journey test reads:
+  - the **area creation** reference: `created-advance-difficulty.gpkg`'s H002 (Reservoirs, 5
+    years in advance) loads Medium / Low (×1). Advance 4 gives Medium (×0.67), 30 gives Low
+    (×1), and clearing the target condition blanks the applied row. Standard stays Medium
+    throughout, and the units stay at 78.22.
+  - the **area enhancement** reference: the default site's H030 (Tall forbs enhanced to Good,
+    Low to create but Medium to enhance) loads Medium / Medium (×0.67). Advance 3 gives Low
+    (×1), and Delay 3 gives Medium (×0.67) again.
+  - the **stored** `proposed.standardDifficulty`, on the read-only pages: V005 (created 30+
+    years in advance) Medium / Low (×1), and V002 (5-year delay) Medium / Medium (×0.67). This
+    is the only test that reads the stored band from a real upload.
+  - The **watercourse creation** reference is witnessed by the R004 tests (Medium / Low (×1)
+    at 10 years in advance, Medium (×0.67) at 0), and by the R005 test (Medium / Medium
+    (×0.67)). Hedgerows have Low creation and enhancement bands for every type, so no
+    hedgerow can show the two rows differing.
+  - The rule is covered by backend `difficulty-steps.test.js` (the steps match the engine at
+    every advance for every area creation) and `standard-difficulty.test.js`, and the
+    formatting by frontend `created-area-details.test.js` and `difficulty-display.test.js`.
+  - The grids' **Standard difficulty** and **Applied difficulty** columns (frontend PR #670)
+    are covered on the area, hedgerow and watercourse post-intervention flows.
+
 ### Shared route contract
 
 Every GET step below shares this contract, so it is stated once rather than repeated:
