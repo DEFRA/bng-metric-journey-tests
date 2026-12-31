@@ -100,6 +100,12 @@ row showing the raw normalised value.
 - Distinctiveness and Condition render as `"Value (score)"` via `withMultiplier`; a missing
   score yields the bare value, a missing value yields an empty cell.
 - Strategic significance is the fixed string `"Low (1)"` on the **retained** pages. Created and Enhanced pages show the priced value with its multiplier (`"Low (1)"` / `"High (1.15)"`, BMD-1038) via `proposedStrategicSignificanceDisplay`, and **nothing** when the feature has no `strategicSignificanceCategory` (frontend PR #370, BMD-1051 — it used to fall back to `"Low (1)"`). That covers a value rejected on import (Medium, blank or unrecognised, which the backend leaves unpriced, so units delivered is blank — it was `0.00` before BMD-1070) **and** an uncalculated feature carrying a valid value, which shows blank too, with blank units delivered. No shipped fixture has such a hedgerow any more: all-unit-types HG012 (Good → Good), the old example, is now rejected by BMD-820 (`medium-hedgerow`, backend PR #477), so its whole proposed side is nulled and its units delivered are blank (null since BMD-1070). The exception is a **Created** area or hedgerow: since frontend PR #465 (BMD-1048 PO ruling), its page shows units delivered as `0.00` when the units are null. That is display only, so storage is unchanged.
+- The **final time to target** multiplier is shown to 3 dp, half away from zero with
+  trailing zeros kept (`6 years (0.808)`, `0 years (1.000)`), on the view pages, the edit
+  forms and the edit forms' live re-derivation (`formatTimeMultiplier` /
+  `formatWordedFinalTimeToTarget` in `src/shared/time-multiplier-display.js`, frontend PR
+  #671, BMD-1271). Display only: the backend stores and prices on the full multiplier, so
+  units delivered are unchanged.
 - "Habitat units delivered" is `formatHabitatUnits(feature.units)`
   — 2 decimal places, capped at 7 significant figures.
 
