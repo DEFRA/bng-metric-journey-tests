@@ -1247,6 +1247,9 @@ test.describe('project-management', { tag: '@project-management' }, () => {
       // Low (×1), but its standard difficulty is still Medium. The Standard
       // difficulty column showed the applied band, "Low (1)", until it read
       // the standard one. H001, 4 years in advance, falls short: both Medium.
+      // Their units are the Natural England metric workbook's for the same
+      // file (created-advance-difficulty.xlsx, A-2 Y11 65.7642, Y12 78.2176):
+      // the fix changed what the page shows, not what the units are priced on.
       test('shows the standard difficulty beside the applied one an advance lowers', async ({
         browser,
         areaPostInterventionPage
@@ -1260,11 +1263,13 @@ test.describe('project-management', { tag: '@project-management' }, () => {
         expect(reached.Advance).toBe('5 years')
         expect(reached['Standard difficulty']).toBe('Medium')
         expect(reached['Applied difficulty']).toBe('Low (1)')
+        expect(reached.Units).toBe('78.22')
 
         const shortOfTarget = await grid.rowByRef(CREATED, 'H001')
         expect(shortOfTarget.Advance).toBe('4 years')
         expect(shortOfTarget['Standard difficulty']).toBe('Medium')
         expect(shortOfTarget['Applied difficulty']).toBe('Medium (0.67)')
+        expect(shortOfTarget.Units).toBe('65.76')
       })
     }
   )

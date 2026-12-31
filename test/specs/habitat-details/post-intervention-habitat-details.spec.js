@@ -69,6 +69,7 @@ import {
 } from '@utils/unit-type-labels.js'
 import { STATUS_MET, STATUS_NOT_MET } from '@utils/unit-type-tiles.js'
 import {
+  getCreatedAdvanceDifficultyProject,
   getDefaultSiteProject,
   getTradingAllMetProject,
   getTreeEnhancedSwitchedSettingProject,
@@ -451,6 +452,12 @@ async function expectEnhancedFormValues(details, expected) {
   await expectCreatedAreaValues(details, expected, { baselineLink: true })
 }
 
+// BMD-1273: the Standard difficulty and Applied difficulty multiplier rows.
+async function expectDifficultyRows(details, standard, applied) {
+  await expect(details.lockedValue(STANDARD_DIFFICULTY)).toHaveText(standard)
+  await expect(details.lockedValue(APPLIED_DIFFICULTY)).toHaveText(applied)
+}
+
 // The area post-intervention tile, read from the page already open.
 function areaPostInterventionUnits(page) {
   return readTileUnits(
@@ -779,6 +786,12 @@ const SWITCHED_TREE_LINES = [
   [URBAN_TREE, '-0.53'],
   ['Total broad habitat change', '-0.93']
 ]
+// BMD-1273: the two difficulty rows, by label.
+const STANDARD_DIFFICULTY = 'Standard difficulty'
+const APPLIED_DIFFICULTY = 'Applied difficulty multiplier'
+// created-advance-difficulty.gpkg's H002, as the Natural England metric
+// workbook prices it (created-advance-difficulty.xlsx, A-2 Y12: 78.2176).
+const ADVANCE_DIFFICULTY_H002_UNITS = '78.22'
 // What the page shows for a value it cannot work out, such as a Created
 // tree's size and units with no size class (BMD-1129 AC2).
 const NO_DATA = 'No data'
@@ -1680,6 +1693,8 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         await expect(finalTime).toHaveText('6 years (0.8075396961)')
         await details.advanceYearsSelect.selectOption('2')
         await expect(finalTime).toHaveText('')
+        // BMD-1273: with both set, no applied difficulty can be worked out.
+        await expect(details.createdFormValue('applied')).toHaveText('')
         await expect(details.errorSummary).toBeHidden()
 
         await details.delayYearsSelect.selectOption('0')
@@ -4961,6 +4976,116 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
           Delay: '2 years',
           'Final time to target': '12 years (0.6521203607)'
         })
+      })
+    }
+  )
+
+  // ─── Standard and applied difficulty (BMD-1273) ─────────────────────────────
+  //
+  // Standard difficulty is the habitat type's band for its intervention, and
+  // Applied difficulty multiplier the band its units are priced on, which an
+  // advance can lower. UAT issue 4: Hazel scrub created 5 years in advance
+  // showed its applied band, Low, as its Standard difficulty. Each test reads
+  // one source of the bands no other journey test reads: the area creation
+  // reference, the area enhancement reference, and the band stored with each
+  // priced feature, shown on the read-only pages. The R004 tests above read
+  // the watercourse creation reference. None of these saves.
+  test.describe(
+    'Post-intervention habitat details — standard and applied difficulty (BMD-1273)',
+    { tag: '@regression' },
+    () => {
+      test.use({ storageState: STORAGE_STATE })
+      test.skip(skipInE2e(STORAGE_STATE), E2E_SKIP_REASON)
+      test.describe.configure({ timeout: SHARED_BUILD_TEST_TIMEOUT })
+
+      // Reservoirs, Moderate: 5 years to target, 1 to Poor, Medium to create.
+      // Created 5 years in advance, H002 reaches its target before the losses,
+      // so it is priced at Low (x1). 4 years falls short of it (H001's case).
+      test('a Created area habitat whose advance lowers its difficulty shows its standard band beside the applied one, which follows the advance', async ({
+        browser,
+        page,
+        postInterventionHabitatDetailsPage: details
+      }) => {
+        const project = await getCreatedAdvanceDifficultyProject(browser)
+        await openPiFeatureDetails(page, project.id, 'area', 'H002')
+
+        await expect(details.advanceYearsSelect).toHaveValue('5')
+        await expectDifficultyRows(details, 'Medium', 'Low (×1)')
+        await expect(details.habitatUnitsValue).toHaveText(
+          ADVANCE_DIFFICULTY_H002_UNITS
+        )
+
+        await details.advanceYearsSelect.selectOption('4')
+        await expectDifficultyRows(details, 'Medium', 'Medium (×0.67)')
+
+        await details.advanceYearsSelect.selectOption('30')
+        await expectDifficultyRows(details, 'Medium', 'Low (×1)')
+
+        await details.targetConditionSelect.selectOption({
+          label: 'Choose target condition'
+        })
+        await expectDifficultyRows(details, 'Medium', '')
+        // The changes are display only until Save.
+        await expect(details.habitatUnitsValue).toHaveText(
+          ADVANCE_DIFFICULTY_H002_UNITS
+        )
+      })
+
+      // H030 is Tall forbs enhanced from Fairly Poor to Good (3 years). Tall
+      // forbs are Low to create but Medium to enhance, so a Standard
+      // difficulty read from the creation band would show Low.
+      test('an Enhanced area habitat shows its enhancement band as its standard difficulty, and its applied one follows the advance', async ({
+        browser,
+        page,
+        postInterventionHabitatDetailsPage: details
+      }) => {
+        const project = await getDefaultSiteProject(browser)
+        await openPiFeatureDetails(page, project.id, 'area', 'H030')
+
+        await expectDifficultyRows(details, 'Medium', 'Medium (×0.67)')
+
+        await details.advanceYearsSelect.selectOption('3')
+        await expectDifficultyRows(details, 'Medium', 'Low (×1)')
+
+        // A delay never changes the band.
+        await details.advanceYearsSelect.selectOption('0')
+        await details.delayYearsSelect.selectOption('3')
+        await expectDifficultyRows(details, 'Medium', 'Medium (×0.67)')
+      })
+
+      // Vertical area habitats keep the read-only page, which shows the band
+      // the backend stores with each priced feature (proposed.standardDifficulty,
+      // backend PR #850) rather than one from the reference data. V005,
+      // Artificial features of hard structures created to Moderate (4 years)
+      // 30+ years in advance, is priced at Low (x1) but is Medium to create.
+      // V002, a Ground based green wall enhanced to Moderate with a 5-year
+      // delay, keeps its Medium enhancement band.
+      //
+      // Sole witness for proposed.standardDifficulty reaching a page from a
+      // real upload. The backend fills it in (src/utilities/features/
+      // standard-difficulty.js), but standard-difficulty.test.js builds its
+      // features by hand, no integration test uploads a file and reads it
+      // back, and the frontend's view-only view model tests are handed mocked
+      // features. Do not delete without a backend integration test in
+      // ../bng-metric-backend/integration-tests/ that uploads a
+      // post-intervention file and asserts proposed.standardDifficulty on a
+      // Created and an Enhanced feature.
+      test('the read-only pages show the stored standard band beside the applied one', async ({
+        browser,
+        page,
+        postInterventionHabitatDetailsPage: details
+      }) => {
+        const project = await getDefaultSiteProject(browser)
+        const read = [
+          { ref: 'V005', standard: 'Medium', applied: 'Low (×1)' },
+          { ref: 'V002', standard: 'Medium', applied: 'Medium (×0.67)' }
+        ]
+        for (const { ref, standard, applied } of read) {
+          await openPiFeatureDetails(page, project.id, 'area', ref)
+          await expect(piDetailsHeading(page, ref)).toBeVisible()
+          await expect(details.saveButton).toBeHidden()
+          await expectDifficultyRows(details, standard, applied)
+        }
       })
     }
   )
