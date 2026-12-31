@@ -2,9 +2,11 @@
 // of the product of its displayed inputs.
 const UNITS_DISPLAY_ROUNDING = 0.005
 // The inputs are displayed rounded too (size to 7–10 significant figures, the
-// time-to-target score to 10 digits), and the product scales that rounding.
-// 0.5% of the product leaves headroom for far coarser inputs than today's,
-// while staying well under the 10–15% a mispriced strategic significance adds.
+// time-to-target score to 3 dp since frontend PR #671, BMD-1271), and the
+// product scales that rounding. At 3 dp the score is off by at most 0.0005,
+// under 0.16% of the smallest score (0.320 at 30+ years), so 0.5% of the
+// product still leaves headroom, while staying well under the 10–15% a
+// mispriced strategic significance adds.
 const INPUT_ROUNDING_RATIO = 0.005
 // Two totals' difference against two rows' difference: four units figures,
 // each rounded to 2 dp on its own (a total is its exact sum rounded, not the
