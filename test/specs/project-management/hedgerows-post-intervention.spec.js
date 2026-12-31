@@ -91,8 +91,10 @@ const LABEL_AND_SCORE = /^[^()]+ \(-?\d+(\.\d+)?\)$/
 const DIFFICULTY_BAND = /^(Very Low|Low|Medium|High|Very High)$/
 // A time over the metric's 30 years reads "30+ years".
 const YEARS = /^\d+\+? years?$/
-// "{n} year(s) ({multiplier})" — the Final time to target shape.
-const YEARS_AND_SCORE = /^\d+\+? years? \(-?\d+(\.\d+)?\)$/
+// "{n} year(s) ({multiplier})" — the Final time to target shape, its
+// multiplier always to 3 decimal places, trailing zeros kept: "0 years
+// (1.000)" (frontend PR #671, BMD-1271).
+const YEARS_AND_SCORE = /^\d+\+? years? \(\d\.\d{3}\)$/
 const FIXED_STRATEGIC_SIGNIFICANCE = 'Low (1)'
 
 // Column sets from `buildColumns` in

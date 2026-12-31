@@ -105,7 +105,11 @@ row showing the raw normalised value.
   forms and the edit forms' live re-derivation (`formatTimeMultiplier` /
   `formatWordedFinalTimeToTarget` in `src/shared/time-multiplier-display.js`, frontend PR
   #671, BMD-1271). Display only: the backend stores and prices on the full multiplier, so
-  units delivered are unchanged.
+  units delivered are unchanged. Every page type pins an exact 3 dp value: the edit forms'
+  on-load value sets, the advance/delay and target-condition tests, a Created tree's edit
+  form (T005 `30+ years (0.320)`, the tree comment test), and the read-only vertical page
+  (V005 `0 years (1.000)`, V002 `6 years (0.808)`, in the BMD-1273 read-only test, its
+  sole witness: `area-view-only-view-model.test.js` asserts no final time).
 - "Habitat units delivered" is `formatHabitatUnits(feature.units)`
   — 2 decimal places, capped at 7 significant figures.
 

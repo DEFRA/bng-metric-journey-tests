@@ -721,7 +721,8 @@ const SERVICE_TEMPLATE_RENAMED_RETAINED_AREA = 'H050'
 const SERVICE_TEMPLATE_DUPLICATE_REF = { ref: 'H029', typed: 'H002' }
 const SERVICE_TEMPLATE_CREATED_TREE = {
   ref: 'T005',
-  comment: 'Delayed: work starts 30 or more years after the losses'
+  comment: 'Delayed: work starts 30 or more years after the losses',
+  finalTime: '30+ years (0.320)'
 }
 // BMD-1211: a tree's broad habitat is fixed as Individual trees. The default
 // site's Created tree T005 (Urban tree) is offered both tree habitat types,
@@ -789,6 +790,9 @@ const SWITCHED_TREE_LINES = [
 // BMD-1273: the two difficulty rows, by label.
 const STANDARD_DIFFICULTY = 'Standard difficulty'
 const APPLIED_DIFFICULTY = 'Applied difficulty multiplier'
+// The final time to target's label: an edit form names its multiplier.
+const FINAL_TIME_EDIT = 'Final time to target condition (multiplier)'
+const FINAL_TIME_READ_ONLY = 'Final time to target condition'
 // created-advance-difficulty.gpkg's H002, as the Natural England metric
 // workbook prices it (created-advance-difficulty.xlsx, A-2 Y12: 78.2176).
 const ADVANCE_DIFFICULTY_H002_UNITS = '78.22'
@@ -2379,6 +2383,10 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
         const rowBefore = await areaRowByRef(page, projectId, ref)
 
         await openPiFeatureDetails(page, projectId, 'area', ref)
+        // A tree's final time to target, to 3 decimal places (BMD-1271).
+        await expect(details.lockedValue(FINAL_TIME_EDIT)).toHaveText(
+          SERVICE_TEMPLATE_CREATED_TREE.finalTime
+        )
         await expect(details.commentInput).toHaveValue(imported)
         await expect(details.commentHint).toHaveText(CREATED_COMMENT_HINT)
         await expect(details.viewBaselineLink).toHaveCount(0)
@@ -5070,6 +5078,14 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
       // ../bng-metric-backend/integration-tests/ that uploads a
       // post-intervention file and asserts proposed.standardDifficulty on a
       // Created and an Enhanced feature.
+      //
+      // Also the sole journey witness for the read-only page's final time to
+      // target, its multiplier to 3 decimal places (frontend PR #671,
+      // BMD-1271): the backend stores V005's as "0 years (1)" and V002's as
+      // "6 years (0.8075396961)". The edit forms' value comes through the same
+      // builder (view-only-shared.js), but area-view-only-view-model.test.js
+      // asserts no final time at all. Do not delete without a frontend test of
+      // the vertical page's finalTimeToTargetDisplay.
       test('the read-only pages show the stored standard band beside the applied one', async ({
         browser,
         page,
@@ -5077,14 +5093,27 @@ test.describe('habitat-details', { tag: '@habitat-details' }, () => {
       }) => {
         const project = await getDefaultSiteProject(browser)
         const read = [
-          { ref: 'V005', standard: 'Medium', applied: 'Low (×1)' },
-          { ref: 'V002', standard: 'Medium', applied: 'Medium (×0.67)' }
+          {
+            ref: 'V005',
+            standard: 'Medium',
+            applied: 'Low (×1)',
+            finalTime: '0 years (1.000)'
+          },
+          {
+            ref: 'V002',
+            standard: 'Medium',
+            applied: 'Medium (×0.67)',
+            finalTime: '6 years (0.808)'
+          }
         ]
-        for (const { ref, standard, applied } of read) {
+        for (const { ref, standard, applied, finalTime } of read) {
           await openPiFeatureDetails(page, project.id, 'area', ref)
           await expect(piDetailsHeading(page, ref)).toBeVisible()
           await expect(details.saveButton).toBeHidden()
           await expectDifficultyRows(details, standard, applied)
+          await expect(details.lockedValue(FINAL_TIME_READ_ONLY)).toHaveText(
+            finalTime
+          )
         }
       })
     }
