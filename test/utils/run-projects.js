@@ -128,8 +128,9 @@ export function getBaselineStageIncompleteProject(browser) {
 
 /**
  * The default site: every unit type, on all three tabs and priced, with its
- * vertical area habitats and trees. Its area habitats (267.48 -> 230.88 units)
- * and watercourses (7.65 -> 2.45, against 8.42 required) fall short of the 10%
+ * vertical area habitats and trees. Its area habitats (267.35 -> 230.80 units
+ * on the project summary, which leaves the vertical area habitats out) and
+ * watercourses (7.65 -> 2.62, against 8.42 required) fall short of the 10%
  * target, and its area and watercourse trading rules are not met. Its
  * hedgerows clear the target (23.40 -> 26.67), so a hedgerow shortfall uses
  * the small site. Its Created R005 has blank timing, saved as 0 and priced
